@@ -662,7 +662,7 @@ function editCustModal(id, c) {
   $('#ecx', m).onclick = () => m.remove();
   $('#ecf', m).onsubmit = ev => { ev.preventDefault(); act($('button[type=submit]', m), async () => {
     await rpc('api_update_customer', {p_id:id, p_name:$('#ecn', m).value, p_contact:$('#ecp', m).value, p_address:$('#eca', m).value, p_category:$('#ecc', m).value});
-    m.remove(); toast('Na-save'); custDetail($('#view'), id);
+    m.remove(); toast('Saved'); custDetail($('#view'), id);
   }); };
 }
 function creditModal(id, cr) {
