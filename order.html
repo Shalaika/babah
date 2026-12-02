@@ -15,6 +15,8 @@ header img{height:54px;display:block;margin:0 auto 8px}
 header h1{margin:0;font-size:1.25rem;font-weight:900}
 header p{margin:4px 0 0;font-size:.9rem;opacity:.8}
 .area{display:inline-block;margin-top:12px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:6px 14px;font-weight:800;font-size:.85rem}
+.perks{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:10px}.perks span{font-size:.74rem;font-weight:700;opacity:.85;border-radius:999px;background:rgba(255,255,255,.1);padding:4px 10px}
+.contact{margin:18px 0 0;background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 16px}.contact h3{margin:0 0 4px;font-size:1rem}.contact p{margin:0 0 10px;color:var(--muted);font-size:.85rem}.contact a{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 12px;margin-top:6px;border-radius:12px;background:var(--bg);color:var(--ink);text-decoration:none;font-weight:800;font-size:1.05rem}.contact a small{font-weight:700;color:var(--muted);font-size:.78rem}
 .how{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 2px}.how div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 6px;text-align:center;font-size:.78rem;font-weight:700;line-height:1.25}.how b{display:grid;place-items:center;width:26px;height:26px;margin:0 auto 6px;border-radius:50%;background:var(--ink);color:#fff;font-size:.8rem}
 select{font:inherit;font-size:1rem;font-weight:500;text-transform:none;letter-spacing:0;color:var(--ink);border:1.5px solid var(--line);border-radius:14px;padding:12px;min-height:50px;width:100%;background:#fff}
 main{max-width:640px;margin:0 auto;padding:16px}
@@ -65,6 +67,7 @@ textarea{min-height:84px;resize:vertical}
   <h1>Mag-order ng LPG</h1>
   <p>Piliin ang kailangan mo. Deliver sa bahay mo.</p>
   <span class="area">📍 Hinahatid sa Taguig at Rizal</span>
+  <div class="perks"><span>Multi-brand LPG</span><span>Mabilis na delivery</span><span>Libreng check-up at installation</span></div>
 </header>
 <main id="main"><div class="muted" style="text-align:center;padding:30px">Sandali lang…</div></main>
 <div class="bar" id="bar" hidden><div class="in"><div class="t"><small id="cnt">Walang napili</small><b id="tot">₱0</b></div><button class="btn" id="go" disabled>Order na</button></div></div>
@@ -103,6 +106,7 @@ function draw() {
       ${na ? '' : `<div class="st"><button data-m="${p.id}" ${q ? '' : 'disabled'} aria-label="bawas">−</button><b>${q}</b><button data-a="${p.id}" aria-label="dagdag">+</button></div>`}</div>`;
   });
   h += prods.length ? '</div><p class="note">Bayad pagdating ng order (cash on delivery). Tatawagan ka namin para kumpirmahin.<br>Hinahatid lang sa <b>Taguig at Rizal</b>.</p>' : '<p class="muted" style="text-align:center;padding:30px">Wala pang produktong ibinebenta online. Subukan ulit mamaya.</p>';
+  h += '<div class="contact"><h3>May tanong? Tawagan kami</h3><p>Pwede ring tumawag para mag-order o magtanong tungkol sa tangke.</p><a href="tel:09618155911"><small>Smart</small>0961 815 5911</a><a href="tel:09958929795"><small>Globe</small>0995 892 9795</a><a href="tel:0289524639"><small>Landline</small>(02) 8-952-4639</a></div>';
   $('#main').innerHTML = h; drawBar();
 }
 document.addEventListener('click', e => {
