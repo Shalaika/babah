@@ -1,0 +1,854 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12243A">
+<title>BABAH LPG Trading</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+/* Direction: a counter-top ledger. Cool slate ground, navy ink, flame-orange for money owed TO us (receivables),
+   steel blue for money WE owe (payables), so the two never blur. */
+:root{
+  --bg:#EEF1F5; --surface:#FFFFFF; --surface2:#F6F8FB; --ink:#12243A; --muted:#5A6B80; --line:#D8DFE8;
+  --accent:#D9480F; --accent-ink:#FFFFFF; --ap:#1F5F99; --good:#16794C; --warn:#9A6200; --bad:#B42318;
+  --good-bg:#E3F4EB; --warn-bg:#FFF1D6; --bad-bg:#FDE7E4; --ap-bg:#E3EEF9; --ar-bg:#FDEBE3;
+  --font:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0D1620; --surface:#142130; --surface2:#1A2A3C; --ink:#E7EDF4; --muted:#92A3B7; --line:#26384C;
+    --accent:#FF7A45; --accent-ink:#1A0E07; --ap:#6BAAE6; --good:#46C48C; --warn:#E5B04A; --bad:#F27A6B;
+    --good-bg:#133325; --warn-bg:#382A0E; --bad-bg:#3B1B18; --ap-bg:#14293D; --ar-bg:#3A2013; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0D1620; --surface:#142130; --surface2:#1A2A3C; --ink:#E7EDF4; --muted:#92A3B7; --line:#26384C;
+  --accent:#FF7A45; --accent-ink:#1A0E07; --ap:#6BAAE6; --good:#46C48C; --warn:#E5B04A; --bad:#F27A6B;
+  --good-bg:#133325; --warn-bg:#382A0E; --bad-bg:#3B1B18; --ap-bg:#14293D; --ar-bg:#3A2013; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--font);-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+.num{font-variant-numeric:tabular-nums}
+h1,h2,h3{margin:0;line-height:1.2;text-wrap:balance}
+h2{font-size:1.25rem;font-weight:800;letter-spacing:-.01em}
+h3{font-size:1rem;font-weight:700}
+.wrap{max-width:1000px;margin:0 auto;padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px))}
+header.top{background:#12243A;color:#fff;padding-block:10px;position:sticky;top:0;z-index:20}
+header.top .wrap{display:flex;align-items:center;gap:12px;justify-content:space-between}
+.brand{font-weight:800;letter-spacing:.04em;display:flex;align-items:center;gap:10px}
+.brand i{width:12px;height:18px;background:linear-gradient(#FFB04A,#E8501A);border-radius:50% 50% 50% 50%/65% 65% 35% 35%;display:inline-block}
+.who{font-size:.8rem;opacity:.9;text-align:right;line-height:1.25}
+.who button{background:none;border:0;color:#fff;text-decoration:underline;padding:0;cursor:pointer;opacity:.85}
+nav.tabs{background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:46px;z-index:15}
+nav.tabs .wrap{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav.tabs a{padding:12px 14px;color:var(--muted);text-decoration:none;font-weight:600;white-space:nowrap;border-bottom:3px solid transparent;display:flex;align-items:center;gap:7px}
+nav.tabs a svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav.tabs a.on{color:var(--ink);border-color:var(--accent)}
+main{padding-block:16px 60px}
+.tiles{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));margin-top:14px}
+.tile{display:flex;flex-direction:column;gap:6px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;text-decoration:none;color:var(--ink);position:relative;min-height:120px}
+.tile svg{width:34px;height:34px;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tile b{font-size:1.15rem;font-weight:800}.tile span{color:var(--muted);font-size:.9rem}
+.tile:hover{border-color:var(--accent)}
+.tile .badge{position:absolute;top:12px;right:12px;background:var(--bad);color:#fff;border-radius:99px;min-width:26px;height:26px;display:grid;place-items:center;font-weight:800;font-size:.85rem;padding:0 7px}
+.steph{display:flex;align-items:center;gap:10px}.steph i{font-style:normal;background:var(--accent);color:var(--accent-ink);width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:.9rem;flex:none}
+@media (max-width:700px){
+  nav.tabs{position:fixed;left:0;right:0;bottom:0;top:auto;border-top:1px solid var(--line);border-bottom:0;z-index:30;padding-bottom:env(safe-area-inset-bottom,0px)}
+  nav.tabs .wrap{padding-left:0;padding-right:0;overflow-x:auto;justify-content:flex-start}
+  nav.tabs a{flex-direction:column;gap:2px;padding:8px 10px;font-size:.72rem;border-bottom:0;border-top:3px solid transparent;min-width:68px;justify-content:center}
+  nav.tabs a.on{border-top-color:var(--accent)}
+  main{padding-bottom:110px}
+  #toast{bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+.card.flat{background:var(--surface2)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>*{min-width:0}
+.grow{flex:1 1 180px}
+.between{justify-content:space-between}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.grid2{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr))}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+label.f>input,label.f>select,label.f>textarea{text-transform:none;letter-spacing:0;font-weight:500;color:var(--ink);font-size:1rem}
+input,select,textarea{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:11px 12px;width:100%;min-height:48px}
+input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--accent)}
+.chk{display:flex;gap:8px;align-items:center;font-weight:500;font-size:.95rem}
+button.btn{background:var(--ink);color:var(--surface);border:0;border-radius:10px;padding:12px 18px;font-weight:700;cursor:pointer;min-height:48px}
+button.btn.pri{background:var(--accent);color:var(--accent-ink)}
+button.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.btn.sm{padding:6px 10px;min-height:34px;font-size:.85rem}
+button.btn.good{background:var(--good);color:#fff}
+button.btn.bad{background:var(--bad);color:#fff}
+button.btn:disabled{opacity:.45;cursor:not-allowed}
+.muted{color:var(--muted)} .small{font-size:.82rem}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:.74rem;font-weight:700;white-space:nowrap}
+.pill.good{background:var(--good-bg);color:var(--good)} .pill.warn{background:var(--warn-bg);color:var(--warn)}
+.pill.bad{background:var(--bad-bg);color:var(--bad)} .pill.ap{background:var(--ap-bg);color:var(--ap)} .pill.mute{background:var(--surface2);color:var(--muted);border:1px solid var(--line)}
+.stat{padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--surface)}
+.stat .k{font-size:.74rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.stat .v{font-size:1.45rem;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}
+.stat.ap{background:var(--ap-bg);border-color:transparent} .stat.ap .v{color:var(--ap)}
+.stat.ar{background:var(--ar-bg);border-color:transparent} .stat.ar .v{color:var(--accent)}
+.sec{display:flex;align-items:baseline;gap:10px;margin:22px 0 10px}
+.sec h2{font-size:1.1rem}
+.sec .tag{font-size:.78rem;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th{font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.r,th.r{text-align:right}
+.scroll{overflow-x:auto}
+.item{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item .nm{font-weight:600}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper button{width:36px;height:36px;border-radius:8px;border:1px solid var(--line);background:var(--surface2);font-size:1.2rem;font-weight:700;cursor:pointer}
+.stepper b{min-width:26px;text-align:center}
+.price{width:104px;text-align:right}
+.total{display:flex;justify-content:space-between;padding:4px 0}
+.total.big{font-size:1.3rem;font-weight:800;border-top:2px solid var(--ink);margin-top:6px;padding-top:8px}
+.notice{padding:10px 12px;border-radius:8px;font-size:.9rem;margin:8px 0}
+.notice.warn{background:var(--warn-bg);color:var(--warn)} .notice.bad{background:var(--bad-bg);color:var(--bad)} .notice.good{background:var(--good-bg);color:var(--good)} .notice.info{background:var(--ap-bg);color:var(--ap)}
+.empty{text-align:center;color:var(--muted);padding:26px 10px}
+.list-btn{display:block;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:11px 12px;margin-bottom:8px;cursor:pointer}
+.list-btn:hover{border-color:var(--accent)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:50;max-width:min(92vw,520px);display:grid;gap:8px}
+#toast div{padding:11px 14px;border-radius:10px;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.25);background:var(--ink);color:var(--surface)}
+#toast div.err{background:var(--bad);color:#fff}
+.modal-bg{position:fixed;inset:0;background:rgba(10,20,32,.55);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.modal{background:var(--surface);width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:14px 14px 0 0;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+@media (min-width:700px){.modal-bg{align-items:center}.modal{border-radius:14px}}
+.login{max-width:420px;margin:8vh auto 0}
+.login .card{padding:22px}
+.receipt{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88rem;background:var(--surface);border:1px dashed var(--muted);border-radius:8px;padding:14px}
+.receipt hr{border:0;border-top:1px dashed var(--muted)}
+.receipt .l{display:flex;justify-content:space-between;gap:10px}
+.loading{padding:40px;text-align:center;color:var(--muted)}
+@media (max-width:520px){.item{grid-template-columns:1fr auto}.item .price{grid-column:1/-1;width:100%}}
+@media print{
+  body *{visibility:hidden} #receipt,#receipt *{visibility:visible}
+  #receipt{position:absolute;left:0;top:0;width:100%;border:0}
+}
+@media (prefers-reduced-motion:no-preference){.card{transition:border-color .15s}}
+</style>
+</head>
+<body>
+<div id="app"><div class="loading">Loading…</div></div>
+<div id="toast" aria-live="polite"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+"use strict";
+const SB_URL = "https://etqdttwqqpigmkdzdjbp.supabase.co";
+const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV0cWR0dHdxcXBpZ21rZHpkamJwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxODQ1NjgsImV4cCI6MjExMTc2MDU2OH0.-t3eN0gFLYcCenIptA9JSba5iRB6loMDOQiArxWcHno";
+const sb = window.supabase.createClient(SB_URL, SB_KEY, {auth:{persistSession:true,autoRefreshToken:true}});
+
+/* ---------- helpers ---------- */
+const $ = (s, r=document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const peso = n => '₱' + Number(n || 0).toLocaleString('en-PH', {minimumFractionDigits:2, maximumFractionDigits:2});
+const num = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
+const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'k' + Date.now() + Math.random().toString(16).slice(2));
+const fdate = d => { if (!d) return '—'; const x = new Date(String(d).length <= 10 ? d + 'T00:00:00' : d); return isNaN(x) ? d : x.toLocaleDateString('en-PH', {month:'short', day:'numeric', year:'numeric'}); };
+const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+const WARN = {
+  OVERDUE_BALANCE:'Has overdue balance', CREDIT_LIMIT_EXCEEDED:'Over credit limit', MULTIPLE_UNPAID_INVOICES:'Many unpaid invoices',
+  REPEATED_LATE_PAYMENTS:'Often pays late', ACCOUNT_SUSPENDED:'Credit account suspended', CREDIT_NOT_ALLOWED:'Credit not allowed',
+  ADDITIONAL_CREDIT_DISABLED:'No new credit while balance is open', MAX_OUTSTANDING_EXCEEDED:'Over maximum balance (owner approval)',
+  MANAGER_APPROVAL_REQUIRED:'Manager approval required', NO_CREDIT_ACCOUNT:'No credit account'
+};
+const ROLE_LABEL = {OWNER:'Owner', MANAGER:'Manager', CASHIER:'Cashier', LOADER:'Loader', ENCODER:'Encoder', ACCOUNTANT:'Accountant'};
+const METHODS = [['CASH','Cash'],['GCASH','GCash'],['MAYA','Maya'],['BANK_TRANSFER','Bank transfer']];
+const CATEGORIES = [['WALK_IN','Walk-in'],['REGULAR','Regular'],['WHOLESALE','Wholesale'],['RESELLER','Reseller'],['COMMERCIAL','Commercial'],['DELIVERY','Delivery']];
+const CHANNELS = [['COUNTER','Counter'],['DELIVERY','Delivery'],['WHOLESALE','Wholesale'],['RESELLER','Reseller']];
+
+function toast(msg, err) {
+  const d = document.createElement('div'); if (err) d.className = 'err'; d.textContent = msg;
+  $('#toast').appendChild(d); setTimeout(() => d.remove(), err ? 7000 : 3500);
+}
+function clean(msg) {
+  msg = String(msg || 'Something went wrong');
+  if (/Invalid login/i.test(msg)) return 'Wrong email or password.';
+  if (/not authorized for this action/i.test(msg)) return 'Your role is not allowed to do this.';
+  if (/No employee account/i.test(msg)) return 'This login is not set up as an employee. Ask the owner.';
+  if (/duplicate key value/i.test(msg)) return 'That already exists (duplicate).';
+  if (/insufficient|not enough stock|negative stock/i.test(msg)) return 'Kulang ang stock sa branch na ito. (Not enough stock.)';
+  if (/Failed to fetch|NetworkError|Load failed/i.test(msg)) return 'Walang internet. Subukan ulit pagbalik ng signal. (No internet connection.)';
+  if (/JWT|expired|not authenticated/i.test(msg)) return 'Nag-expire ang login. Pakilog in ulit. (Please log in again.)';
+  return msg.replace(/^ERROR:\s*/, '');
+}
+async function rpc(fn, args) {
+  const {data, error} = await sb.rpc(fn, args || {});
+  if (error) { const e = new Error(clean(error.message)); e.raw = error; throw e; }
+  return data;
+}
+async function act(btn, fn) {           // run an async action with a disabled button and an error toast
+  if (btn) btn.disabled = true;
+  try { return await fn(); }
+  catch (e) { toast(e.message, true); }
+  finally { if (btn && btn.isConnected) btn.disabled = false; }
+}
+const opts = (list, sel) => list.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(sel) ? ' selected' : ''}>${esc(l)}</option>`).join('');
+const statusPill = s => ({PAID:'<span class="pill good">Paid</span>',PARTIALLY_PAID:'<span class="pill warn">Partly paid</span>',UNPAID:'<span class="pill bad">Unpaid</span>',
+  RECEIVED:'<span class="pill good">Stock received</span>',PARTIALLY_RECEIVED:'<span class="pill warn">Partly received</span>',PENDING:'<span class="pill mute">Not received</span>'}[s] || esc(s));
+
+/* ---------- state ---------- */
+const S = {me:null, setup:null, stock:[], route:'', sell:null, collect:null, cust:null, sup:null};
+const has = (...roles) => S.me && (S.me.role === 'OWNER' || roles.includes(S.me.role));
+const ICON = {
+  home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
+  sell:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a1 1 0 001 .6h9.2a1 1 0 001-.8L21 7H6"/>',
+  collect:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v.01M18 14v.01"/>',
+  customers:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 010 6.8M18 14.4c2.2.6 3.5 2.6 3.5 5.6"/>',
+  suppliers:'<path d="M1 6h13v10H1z"/><path d="M14 9h4.5L22 12.5V16h-8"/><circle cx="6" cy="18" r="2"/><circle cx="17.5" cy="18" r="2"/>',
+  approvals:'<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>',
+  dashboard:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  setup:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>'
+};
+const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
+// [id, short label, tile title, tile hint, allowed?]
+const TABS = [
+  ['home','Home','Home','',() => true],
+  ['sell','Benta','Bagong Benta','Mag-benta ng LPG, cash o utang',() => has('CASHIER','MANAGER','ENCODER')],
+  ['collect','Singil','Tumanggap ng Bayad','Bayad ng customer sa utang nila',() => has('CASHIER','MANAGER','ACCOUNTANT')],
+  ['customers','Customer','Mga Customer','Hanapin o magdagdag ng customer',() => has('CASHIER','MANAGER','ENCODER','ACCOUNTANT')],
+  ['suppliers','Supplier','Supplier at Stock','Pag-load ng LPG, tanggap ng stock, bayad sa supplier',() => has('MANAGER','LOADER','ENCODER','ACCOUNTANT')],
+  ['approvals','Approval','Mga Approval','Hiling na kailangan ng pahintulot',() => has('CASHIER','MANAGER','ENCODER')],
+  ['dashboard','Ulat','Dashboard (Ulat)','Utang, bayad, kita at stock',() => has('MANAGER','ACCOUNTANT')],
+  ['setup','Setup','Setup','Branch, empleyado, produkto, presyo, backup',() => has()]
+].map(t => ({id:t[0], label:t[1], title:t[2], hint:t[3], ok:t[4]}));
+const branchName = id => (S.setup.branches.find(b => b.id === id) || {}).name || '—';
+const prodName = p => `${p.brand} ${Number(p.size_kg)}kg${p.kind === 'CYLINDER_OUTRIGHT' ? ' (cylinder)' : ''}`;
+const stockOf = (branch, product) => (S.stock.find(s => s.branch_id === branch && s.product_id === product) || {qty:0}).qty;
+
+/* ---------- auth + boot ---------- */
+async function boot() {
+  const {data} = await sb.auth.getSession();
+  if (data && data.session) { await enter(); } else { await showLogin(); }
+  sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') { S.me = null; showLogin(); } });
+}
+async function showLogin() {
+  let needs = false;
+  try { needs = (await rpc('api_setup_status')).needs_setup; } catch (e) {}
+  $('#app').innerHTML = `
+  <div class="wrap"><div class="login">
+    <div class="brand" style="color:var(--ink);margin-bottom:14px"><i></i> BABAH LPG TRADING</div>
+    <form class="card" id="loginForm" autocomplete="on">
+      <h2>${needs ? 'First-time setup' : 'Log in'}</h2>
+      <p class="muted small" style="margin:6px 0 14px">${needs ? 'Create the owner account. You need the setup code from Claude.' : 'Use the email and password the owner gave you.'}</p>
+      ${needs ? `<label class="f">Setup code<input id="lcode" required autocapitalize="characters" autocomplete="off"></label><br>
+      <label class="f">Your name<input id="lname" required autocomplete="name"></label><br>` : ''}
+      <label class="f">Email<input id="lemail" type="email" required autocomplete="username"></label><br>
+      <label class="f">Password${needs ? ' (8+ characters)' : ''}<input id="lpass" type="password" required minlength="${needs ? 8 : 1}" autocomplete="${needs ? 'new-password' : 'current-password'}"></label><br>
+      <button class="btn pri" style="width:100%" type="submit">${needs ? 'Create owner account' : 'Log in'}</button>
+    </form>
+  </div></div>`;
+  $('#loginForm').addEventListener('submit', async ev => {
+    ev.preventDefault(); const btn = $('#loginForm button');
+    await act(btn, async () => {
+      const email = $('#lemail').value.trim(), password = $('#lpass').value;
+      if (needs) {
+        await rpc('api_bootstrap_owner', {p_code:$('#lcode').value.trim(), p_name:$('#lname').value.trim(), p_email:email, p_password:password});
+      }
+      const {error} = await sb.auth.signInWithPassword({email, password});
+      if (error) throw new Error(clean(error.message));
+      await enter();
+    });
+  });
+}
+async function enter() {
+  try {
+    S.me = await rpc('api_me');
+    S.setup = await rpc('api_setup_data');
+    S.stock = await rpc('api_stock');
+  } catch (e) {
+    toast(e.message, true); await sb.auth.signOut(); return;
+  }
+  S.sell = null; S.collect = null;
+  $('#app').innerHTML = `
+  <header class="top"><div class="wrap">
+    <div class="brand"><i></i> BABAH LPG</div>
+    <div class="who"><b>${esc(S.me.name)}</b> · ${esc(ROLE_LABEL[S.me.role] || S.me.role)}<br>${esc(S.me.branch_name || '')} · <button id="logout">Log out</button></div>
+  </div></header>
+  <nav class="tabs"><div class="wrap" id="tabs"></div></nav>
+  <main class="wrap" id="view"></main>`;
+  $('#logout').onclick = () => sb.auth.signOut();
+  window.onhashchange = route;
+  if (!location.hash || !TABS.some(t => '#' + t.id === location.hash && t.ok())) location.hash = '#home';
+  route();
+}
+function route() {
+  const id = location.hash.slice(1); const tab = TABS.find(t => t.id === id && t.ok());
+  if (!tab) return;
+  S.route = id;
+  $('#tabs').innerHTML = TABS.filter(t => t.ok()).map(t => `<a href="#${t.id}" class="${t.id === id ? 'on' : ''}">${svg(t.id)}<span>${t.label}</span></a>`).join('');
+  window.scrollTo(0, 0);
+  const v = $('#view'); v.innerHTML = '<div class="loading">Loading…</div>';
+  const fn = {home:vHome, dashboard:vDashboard, sell:vSell, collect:vCollect, customers:vCustomers, suppliers:vSuppliers, approvals:vApprovals, setup:vSetup}[id];
+  Promise.resolve(fn(v)).catch(e => { v.innerHTML = `<div class="notice bad">${esc(e.message)}</div>`; });
+}
+async function refreshBase() { S.setup = await rpc('api_setup_data'); S.stock = await rpc('api_stock'); }
+
+/* ---------- modal ---------- */
+function modal(html) {
+  const bg = document.createElement('div'); bg.className = 'modal-bg';
+  bg.innerHTML = `<div class="modal" role="dialog" aria-modal="true">${html}</div>`;
+  bg.addEventListener('mousedown', e => { if (e.target === bg) bg.remove(); });
+  document.body.appendChild(bg); return bg;
+}
+
+/* ---------- HOME ---------- */
+async function vHome(v) {
+  const hr = new Date().getHours(), greet = hr < 12 ? 'Magandang umaga' : hr < 18 ? 'Magandang hapon' : 'Magandang gabi';
+  let pending = 0;
+  if (has('MANAGER')) { try { pending = (await rpc('api_approvals')).pending.length; } catch (e) {} }
+  v.innerHTML = `<h2>${greet}, ${esc(S.me.name)}!</h2><p class="muted" style="margin:4px 0 0">Piliin kung ano ang gagawin.</p>
+  <div class="tiles">${TABS.filter(t => t.id !== 'home' && t.ok()).map(t => `<a class="tile" href="#${t.id}">${svg(t.id)}<b>${esc(t.title)}</b><span>${esc(t.hint)}</span>${t.id === 'approvals' && pending ? `<em class="badge" style="font-style:normal">${pending}</em>` : ''}</a>`).join('')}</div>
+  <div class="card flat" style="margin-top:16px"><b>Paalala:</b> Hindi mabubura ang naitalang benta o bayad. Kung may maling pasok, sabihin sa manager o owner para maitama nang may talaan.</div>`;
+}
+
+/* ---------- SELL ---------- */
+function newSell() {
+  return {mode:'walkin', customer:null, items:{}, prices:{}, discount:'', paid:null, method:'CASH', ref:'', branch:S.me.branch_id,
+          channel:'COUNTER', approvalId:null, approvalState:null, check:null, reqId:uuid(), done:null, results:[], q:'', showReg:false};
+}
+function sellTotals() {
+  const s = S.sell; let gross = 0;
+  for (const p of S.setup.products) { const q = s.items[p.id] || 0; if (q > 0) gross += q * num(s.prices[p.id] ?? p.default_price); }
+  const disc = Math.min(num(s.discount), gross), total = gross - disc;
+  const paid = s.paid === null ? total : Math.min(Math.max(num(s.paid), 0), total);
+  return {gross, disc, total, paid, balance: Math.round((total - paid) * 100) / 100};
+}
+async function vSell(v) {
+  if (!S.sell) S.sell = newSell();
+  const s = S.sell;
+  if (s.done) { return renderSellDone(v); }
+  const branches = S.setup.branches;
+  v.innerHTML = `
+  <h2>New sale</h2>
+  <div class="card">
+    <div class="row between"><h3 class="steph"><i>1</i> Sino ang bibili?</h3>
+      <div class="row"><button class="btn sm ${s.mode === 'walkin' ? '' : 'ghost'}" data-a="mode" data-v="walkin">Walk-in (pay now)</button>
+      <button class="btn sm ${s.mode === 'reg' ? '' : 'ghost'}" data-a="mode" data-v="reg">Registered customer</button></div></div>
+    <div id="custBox" style="margin-top:10px"></div>
+  </div>
+  <div class="card"><h3 class="steph"><i>2</i> Ano ang binili?</h3><div id="lines"></div></div>
+  <div class="grid2">
+    <div class="card"><h3 class="steph"><i>3</i> Magkano ang binayad?</h3>
+      <div class="grid" style="margin-top:8px">
+        <label class="f">Paid now (₱)<input id="paid" inputmode="decimal" placeholder="Full amount"></label>
+        <label class="f">Method<select id="method">${opts(METHODS, s.method)}</select></label>
+        <label class="f" id="refWrap">Reference no.<input id="ref" placeholder="GCash/Maya/bank ref"></label>
+      </div>
+      <div class="row" style="margin-top:8px"><button class="btn sm ghost" data-a="payfull">Pay in full</button><button class="btn sm ghost" data-a="paynone">Pay later (credit)</button></div>
+      <div class="grid" style="margin-top:12px">
+        <label class="f">Discount (₱)<input id="disc" inputmode="decimal" placeholder="0"></label>
+        <label class="f">Branch<select id="branch">${opts(branches.map(b => [b.id, b.name]), s.branch)}</select></label>
+        <label class="f">Channel<select id="channel">${opts(CHANNELS, s.channel)}</select></label>
+      </div>
+    </div>
+    <div class="card"><h3>Summary</h3><div id="sumBox"></div></div>
+  </div>
+  <div id="creditBox"></div>
+  <div class="row" style="margin-top:6px"><button class="btn pri grow" id="submitSale" style="min-height:50px;font-size:1.05rem">Record sale</button></div>`;
+  renderCustBox(); renderLines(); renderSummary(); bindSell(v);
+  $('#paid').value = s.paid === null ? '' : s.paid; $('#ref').value = s.ref; $('#disc').value = s.discount;
+  toggleRef();
+}
+function toggleRef() { const w = $('#refWrap'); if (w) w.style.display = S.sell.method === 'CASH' ? 'none' : ''; }
+function renderCustBox() {
+  const s = S.sell, b = $('#custBox'); if (!b) return;
+  if (s.mode === 'walkin') { b.innerHTML = '<div class="muted small">Anonymous cash sale. The customer must pay in full. For credit, switch to “Registered customer”.</div>'; return; }
+  const sel = s.customer;
+  b.innerHTML = `
+    ${sel ? `<div class="notice info row between"><span><b>${esc(sel.full_name)}</b> · ${esc(sel.code)} · owes ${peso(sel.receivable)}</span><button class="btn sm ghost" data-a="clearcust">Change</button></div>` : `
+    <div class="row"><input id="cq" class="grow" placeholder="Search name, phone or code" value="${esc(s.q)}"><button class="btn sm ghost" data-a="newcust">+ New customer</button></div>
+    <div id="cres" style="margin-top:8px">${s.results.map((c, i) => `<button class="list-btn" data-a="pickcust" data-i="${i}"><b>${esc(c.full_name)}</b> <span class="muted small">${esc(c.code)} · ${esc(c.contact_no || '')}</span>
+      <div class="small ${c.overdue_receivable > 0 ? '' : 'muted'}">${c.receivable > 0 ? 'Owes ' + peso(c.receivable) : 'No balance'}${c.overdue_receivable > 0 ? ' · <b style="color:var(--bad)">overdue ' + peso(c.overdue_receivable) + '</b>' : ''}</div></button>`).join('')}</div>`}`;
+  const cq = $('#cq'); if (cq) cq.oninput = debounce(async () => { S.sell.q = cq.value; S.sell.results = await rpc('api_search_customers', {p_q:cq.value}).catch(() => []); renderCustBox(); const n = $('#cq'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 300);
+}
+function renderLines() {
+  const s = S.sell, box = $('#lines'); if (!box) return;
+  const prods = S.setup.products;
+  if (!prods.length) { box.innerHTML = '<div class="empty">No products yet. The owner adds products in Setup.</div>'; return; }
+  box.innerHTML = prods.map(p => {
+    const q = s.items[p.id] || 0, st = stockOf(s.branch, p.id);
+    return `<div class="item"><div><div class="nm">${esc(prodName(p))}</div><div class="small ${st <= 0 ? '' : 'muted'}" ${st <= 0 ? 'style="color:var(--bad)"' : ''}>${st} in stock here</div></div>
+      <div class="stepper"><button data-a="dec" data-p="${p.id}" aria-label="less">−</button><b class="num">${q}</b><button data-a="inc" data-p="${p.id}" aria-label="more">+</button></div>
+      <input class="price num" data-price="${p.id}" inputmode="decimal" placeholder="Price" value="${esc(s.prices[p.id] ?? p.default_price ?? '')}"></div>`;
+  }).join('');
+}
+function renderSummary() {
+  const s = S.sell, t = sellTotals(), box = $('#sumBox'); if (!box) return;
+  const credit = t.balance > 0;
+  box.innerHTML = `<div class="total"><span>Items</span><span class="num">${peso(t.gross)}</span></div>
+    ${t.disc > 0 ? `<div class="total"><span>Discount</span><span class="num">− ${peso(t.disc)}</span></div>` : ''}
+    <div class="total big"><span>Total</span><span class="num">${peso(t.total)}</span></div>
+    <div class="total"><span>Paid now</span><span class="num">${peso(t.paid)}</span></div>
+    <div class="total" style="font-weight:800;color:${credit ? 'var(--accent)' : 'var(--good)'}"><span>${credit ? 'Customer will owe' : 'Fully paid'}</span><span class="num">${peso(t.balance)}</span></div>`;
+  renderCredit();
+}
+const runCreditCheck = debounce(async () => {
+  const s = S.sell; const t = sellTotals();
+  if (!s || s.mode !== 'reg' || !s.customer || t.balance <= 0) { if (s) s.check = null; return renderCredit(); }
+  try { s.check = await rpc('api_credit_check', {p_customer:s.customer.customer_id, p_amount:t.balance}); } catch (e) { s.check = null; }
+  renderCredit();
+}, 400);
+function renderCredit() {
+  const s = S.sell, box = $('#creditBox'); if (!box) return; const t = sellTotals();
+  if (t.balance <= 0) { box.innerHTML = ''; return; }
+  if (s.mode === 'walkin') { box.innerHTML = '<div class="notice warn">Credit needs a registered customer. Switch to “Registered customer”, or collect the full amount.</div>'; return; }
+  if (!s.customer) { box.innerHTML = '<div class="notice warn">Pick the customer who will owe this balance.</div>'; return; }
+  const c = s.check; if (!c) { box.innerHTML = '<div class="muted small">Checking credit…</div>'; runCreditCheck(); return; }
+  const chips = (c.warnings || []).map(w => `<span class="pill ${/SUSPENDED|NOT_ALLOWED|DISABLED|NO_CREDIT/.test(w) ? 'bad' : 'warn'}">${esc(WARN[w] || w)}</span>`).join(' ');
+  let body = '';
+  if (c.blocked) body = '<div class="notice bad"><b>Credit is blocked for this customer.</b> Collect the full amount, or ask the owner to change their credit settings.</div>';
+  else if (c.requires_approval) {
+    const st = s.approvalState;
+    if (!s.approvalId) body = `<div class="notice warn"><b>Needs ${c.required_role === 'OWNER' ? 'owner' : 'manager'} approval.</b> <button class="btn sm" data-a="askapproval">Ask for approval</button></div>`;
+    else if (st === 'APPROVED') body = '<div class="notice good"><b>Approved.</b> You can record the sale.</div>';
+    else if (st === 'REJECTED') body = '<div class="notice bad"><b>Rejected.</b> Collect payment or change the amount. <button class="btn sm ghost" data-a="resetapproval">OK</button></div>';
+    else body = '<div class="notice info">Waiting for approval… <button class="btn sm ghost" data-a="checkapproval">Check now</button></div>';
+  }
+  box.innerHTML = `<div class="card flat"><div class="row" style="gap:6px"><b>Credit check</b> ${chips || '<span class="pill good">No warnings</span>'}</div>
+    <div class="small muted" style="margin-top:4px">Currently owes ${peso(c.outstanding)} → would owe ${peso(c.projected)}</div>${body}</div>`;
+}
+function bindSell(v) {
+  v.onclick = async e => {
+    const b = e.target.closest('[data-a]'); if (!b) return; const s = S.sell, a = b.dataset.a;
+    if (a === 'mode') { s.mode = b.dataset.v; s.customer = null; s.check = null; s.approvalId = null; s.approvalState = null; if (s.mode === 'walkin') { s.paid = null; $('#paid').value = ''; } renderCustBox(); renderSummary(); vSellHead(); }
+    else if (a === 'inc' || a === 'dec') { const id = +b.dataset.p; s.items[id] = Math.max(0, (s.items[id] || 0) + (a === 'inc' ? 1 : -1)); renderLines(); renderSummary(); }
+    else if (a === 'payfull') { s.paid = null; $('#paid').value = ''; renderSummary(); }
+    else if (a === 'paynone') { s.paid = 0; $('#paid').value = '0'; renderSummary(); }
+    else if (a === 'clearcust') { s.customer = null; s.check = null; s.approvalId = null; renderCustBox(); renderSummary(); }
+    else if (a === 'pickcust') { s.customer = s.results[+b.dataset.i]; s.check = null; renderCustBox(); renderSummary(); }
+    else if (a === 'newcust') { newCustomerModal(c => { s.customer = {customer_id:c.id, full_name:c.name, code:c.code, receivable:0}; renderCustBox(); renderSummary(); }); }
+    else if (a === 'askapproval') await act(b, async () => { const t = sellTotals(); s.approvalId = await rpc('api_request_approval', {p_customer:s.customer.customer_id, p_branch:s.branch, p_amount:t.balance}); s.approvalState = 'PENDING'; toast('Approval requested. Ask the manager to approve.'); renderCredit(); });
+    else if (a === 'checkapproval') await act(b, checkApproval);
+    else if (a === 'resetapproval') { s.approvalId = null; s.approvalState = null; renderCredit(); }
+  };
+  v.oninput = e => {
+    const s = S.sell, t = e.target;
+    if (t.id === 'paid') { s.paid = t.value === '' ? null : t.value; renderSummary(); }
+    else if (t.id === 'disc') { s.discount = t.value; renderSummary(); }
+    else if (t.id === 'ref') s.ref = t.value;
+    else if (t.dataset.price) { s.prices[t.dataset.price] = t.value; renderSummary(); }
+  };
+  v.onchange = e => {
+    const s = S.sell, t = e.target;
+    if (t.id === 'method') { s.method = t.value; toggleRef(); }
+    else if (t.id === 'branch') { s.branch = +t.value; renderLines(); }
+    else if (t.id === 'channel') s.channel = t.value;
+  };
+  $('#submitSale').onclick = ev => act(ev.target, () => submitSale(false));
+}
+function vSellHead() {}
+async function checkApproval() {
+  const s = S.sell; if (!s.approvalId) return;
+  const r = await rpc('api_approvals'); const m = (r.mine || []).find(x => x.id === s.approvalId);
+  if (!m) return toast('Approval not found.', true);
+  s.approvalState = m.status; if (m.status === 'APPROVED' && m.consumed_at) { s.approvalState = 'PENDING'; s.approvalId = null; }
+  renderCredit(); toast(m.status === 'PENDING' ? 'Still waiting for approval.' : 'Approval: ' + m.status.toLowerCase());
+}
+function confirmSaleModal(t, items, cid) {
+  const s = S.sell, who = s.mode === 'walkin' ? 'Walk-in (cash)' : s.customer.full_name;
+  const m = modal(`<h3>Tama ba ang benta?</h3><p class="muted small" style="margin-top:2px">Hindi na ito mababago pagkatapos i-save.</p>
+    <div class="card flat"><div><b>${esc(who)}</b></div>
+    ${items.map(i => `<div class="total"><span>${i.qty} × ${esc(prodName(S.setup.products.find(p => p.id === i.product_id)))}</span><span class="num">${peso(i.qty * i.unit_price)}</span></div>`).join('')}
+    ${t.disc > 0 ? `<div class="total"><span>Discount</span><span class="num">− ${peso(t.disc)}</span></div>` : ''}
+    <div class="total big"><span>Total</span><span class="num">${peso(t.total)}</span></div>
+    <div class="total"><span>Binayad ngayon</span><span class="num">${peso(t.paid)}</span></div>
+    ${t.balance > 0 ? `<div class="total" style="color:var(--accent);font-weight:800"><span>Uutang</span><span class="num">${peso(t.balance)}</span></div>` : ''}</div>
+    <div class="row"><button class="btn pri grow" id="cs-yes">Oo, i-save</button><button class="btn ghost" id="cs-no">Balik</button></div>`);
+  $('#cs-no', m).onclick = () => m.remove();
+  $('#cs-yes', m).onclick = ev => act(ev.target, async () => { try { await submitSale(true); } finally { m.remove(); } });
+}
+async function submitSale(confirmed) {
+  const s = S.sell, t = sellTotals();
+  const items = S.setup.products.filter(p => (s.items[p.id] || 0) > 0).map(p => ({product_id:p.id, qty:s.items[p.id], unit_price:num(s.prices[p.id] ?? p.default_price)}));
+  if (!items.length) throw new Error('Add at least one item.');
+  if (items.some(i => !(i.unit_price >= 0) || s.prices[i.product_id] === '')) throw new Error('Every item needs a price.');
+  if (t.total <= 0) throw new Error('Total must be more than ₱0.');
+  if (t.balance > 0 && (s.mode === 'walkin' || !s.customer)) throw new Error('Credit needs a registered customer.');
+  if (t.paid > 0 && s.method !== 'CASH' && !s.ref.trim()) throw new Error('Enter the payment reference number.');
+  const cid = s.mode === 'walkin' ? S.setup.cash_customer_id : s.customer.customer_id;
+  const needsApproval = t.balance > 0 && s.check && s.check.requires_approval;
+  if (!confirmed) return confirmSaleModal(t, items, cid);
+  const r = await rpc('api_create_invoice', {p_customer:cid, p_branch:s.branch, p_channel:s.channel, p_items:items, p_discount:t.disc, p_initial:t.paid,
+    p_method:s.method, p_reference:s.ref.trim() || null, p_client_request_id:s.reqId, p_approval:needsApproval ? s.approvalId : null});
+  s.done = {...r, customer:s.mode === 'walkin' ? 'Walk-in' : s.customer.full_name, method:s.method, lines:items.map(i => ({name:prodName(S.setup.products.find(p => p.id === i.product_id)), qty:i.qty, price:i.unit_price}))};
+  S.stock = await rpc('api_stock');
+  renderSellDone($('#view'));
+}
+function receiptHtml(title, lines, rows) {
+  return `<div class="receipt" id="receipt"><div style="text-align:center"><b>BABAH LPG TRADING</b><br>${esc(title)}<br>${esc(new Date().toLocaleString('en-PH'))}</div><hr>
+  ${lines.map(l => `<div class="l"><span>${esc(l[0])}</span><span>${esc(l[1])}</span></div>`).join('')}<hr>
+  ${rows.map(l => `<div class="l"${l[2] ? ' style="font-weight:800"' : ''}><span>${esc(l[0])}</span><span>${esc(l[1])}</span></div>`).join('')}<hr><div style="text-align:center">Salamat po!</div></div>`;
+}
+function renderSellDone(v) {
+  const d = S.sell.done, owed = d.outstanding > 0;
+  v.innerHTML = `<h2>Sale recorded</h2><div class="notice ${owed ? 'warn' : 'good'}"><b>${esc(d.invoice_no)}</b> · ${owed ? 'Customer owes ' + peso(d.outstanding) + ' (due ' + fdate(d.due_date) + ')' : 'Fully paid'}</div>
+  ${receiptHtml('Sales invoice ' + d.invoice_no, d.lines.map(l => [`${l.qty} × ${l.name}`, peso(l.qty * l.price)]),
+    [['Customer', d.customer], ['Total', peso(d.total), true], ['Paid', peso(d.paid)], ['Balance', peso(d.outstanding)], ['Due', owed ? fdate(d.due_date) : '—']])}
+  <div class="row" style="margin-top:12px"><button class="btn pri grow" id="again">New sale</button><button class="btn ghost" id="prn">Print receipt</button></div>`;
+  $('#again').onclick = () => { S.sell = newSell(); vSell($('#view')); };
+  $('#prn').onclick = () => window.print();
+}
+
+/* ---------- new customer modal ---------- */
+function newCustomerModal(done) {
+  const m = modal(`<h3>New customer</h3><p class="muted small">Name and phone number are required for anyone who can owe money.</p>
+  <form id="ncf"><label class="f">Full name<input id="ncn" required></label><br>
+  <label class="f">Mobile number<input id="ncp" required inputmode="tel"></label><br>
+  <label class="f">Address (optional)<input id="nca"></label><br>
+  <label class="f">Category<select id="ncc">${opts(CATEGORIES, 'REGULAR')}</select></label><br>
+  <div class="row"><button class="btn pri grow" type="submit">Save customer</button><button class="btn ghost" type="button" id="ncx">Cancel</button></div></form>
+  <p class="small muted" style="margin-bottom:0">New customers start with no credit limit, so the first credit sale needs approval until the owner sets their limit.</p>`);
+  $('#ncx', m).onclick = () => m.remove();
+  $('#ncf', m).onsubmit = ev => { ev.preventDefault(); act($('button[type=submit]', m), async () => {
+    const name = $('#ncn', m).value.trim();
+    const id = await rpc('api_register_customer', {p_name:name, p_contact:$('#ncp', m).value.trim(), p_address:$('#nca', m).value.trim() || null, p_category:$('#ncc', m).value});
+    const list = await rpc('api_search_customers', {p_q:name}); const c = list.find(x => x.customer_id === id);
+    m.remove(); toast('Customer saved'); done({id, name, code:c ? c.code : ''});
+  }); };
+}
+
+/* ---------- COLLECT ---------- */
+function newCollect() { return {q:'', results:[], cust:null, detail:null, checked:{}, amount:null, method:'CASH', ref:'', key:uuid(), advance:false, done:null}; }
+async function vCollect(v) {
+  if (!S.collect) S.collect = newCollect();
+  const c = S.collect;
+  if (c.done) return renderCollectDone(v);
+  if (!c.detail) {
+    if (!c.results.length && !c.q) c.results = await rpc('api_search_customers', {p_q:''});
+    v.innerHTML = `<h2>Collect payment</h2><div class="card"><input id="cq" placeholder="Search customer by name, phone or code" value="${esc(c.q)}" autocomplete="off">
+      <div style="margin-top:10px" id="cres"></div></div>`;
+    const draw = () => { $('#cres').innerHTML = c.results.length ? c.results.map((r, i) => `<button class="list-btn" data-i="${i}"><div class="row between"><b>${esc(r.full_name)}</b><span class="num" style="font-weight:800;color:${r.receivable > 0 ? 'var(--accent)' : 'var(--muted)'}">${peso(r.receivable)}</span></div>
+      <div class="small muted">${esc(r.code)} · ${esc(r.contact_no || '')} · ${r.open_invoices} open invoice${r.open_invoices === 1 ? '' : 's'}${r.overdue_receivable > 0 ? ' · <b style="color:var(--bad)">overdue</b>' : ''}</div></button>`).join('') : '<div class="empty">No customers found.</div>'; };
+    draw();
+    $('#cq').oninput = debounce(async e => { c.q = e.target.value; c.results = await rpc('api_search_customers', {p_q:c.q}).catch(() => []); draw(); }, 300);
+    $('#cres').onclick = async e => { const b = e.target.closest('[data-i]'); if (!b) return; c.cust = c.results[+b.dataset.i];
+      c.detail = await rpc('api_customer_detail', {p_id:c.cust.customer_id}); c.checked = {}; c.detail.open_invoices.forEach(i => c.checked[i.invoice_id] = true); c.amount = null; c.key = uuid(); vCollect($('#view')); };
+    return;
+  }
+  const d = c.detail, inv = d.open_invoices;
+  v.innerHTML = `<div class="row between"><h2>${esc(d.customer.full_name)}</h2><button class="btn sm ghost" id="back">← Other customer</button></div>
+  <div class="muted small">${esc(d.customer.code)} · ${esc(d.customer.contact_no || '')}</div>
+  <div class="grid" style="margin:12px 0"><div class="stat ar"><div class="k">Owes</div><div class="v">${peso(d.balance.receivable)}</div></div>
+    <div class="stat"><div class="k">Overdue</div><div class="v" style="color:${d.balance.overdue_receivable > 0 ? 'var(--bad)' : 'inherit'}">${peso(d.balance.overdue_receivable)}</div></div>
+    <div class="stat"><div class="k">Advance on file</div><div class="v">${peso(d.balance.advance_available)}</div></div></div>
+  ${inv.length ? `<div class="card"><h3>Pick invoices to pay</h3><div id="invs">${inv.map(i => `<label class="item" style="grid-template-columns:auto 1fr auto;cursor:pointer"><input type="checkbox" data-inv="${i.invoice_id}" ${c.checked[i.invoice_id] ? 'checked' : ''}>
+      <span><b>${esc(i.invoice_no)}</b> <span class="muted small">${fdate(i.invoice_date)} · due ${fdate(i.due_date)}</span> ${i.is_overdue ? `<span class="pill bad">${i.days_overdue}d overdue</span>` : ''}${i.payment_status === 'PARTIALLY_PAID' ? ' <span class="pill warn">Partly paid</span>' : ''}</span>
+      <span class="num" style="font-weight:700">${peso(i.outstanding)}</span></label>`).join('')}</div></div>
+  <div class="card"><div class="grid"><label class="f">Amount received (₱)<input id="amt" inputmode="decimal"></label>
+    <label class="f">Method<select id="cm">${opts(METHODS, c.method)}</select></label>
+    <label class="f" id="crefW">Reference no.<input id="cref" placeholder="GCash/Maya/bank ref"></label></div>
+    <div id="allocBox"></div></div>
+  <button class="btn pri" id="doCollect" style="width:100%;min-height:50px;font-size:1.05rem">Record payment</button>` : `<div class="card empty">Nothing to collect. This customer has no unpaid invoices.</div>`}
+  <div class="sec"><h2>Recent activity</h2></div>
+  <div class="card scroll"><table><thead><tr><th>Date</th><th>Entry</th><th class="r">Amount</th><th class="r">Balance</th></tr></thead><tbody>
+  ${d.ledger.slice(0, 12).map(l => `<tr><td>${fdate(l.entry_date)}</td><td>${{INVOICE:'Sale ' + esc(l.invoice_no || ''),COLLECTION:'Payment ' + esc(l.payment_ref || '') + ' (' + esc(l.method || '') + ')',ADVANCE_RECEIVED:'Advance received',ADVANCE_APPLIED:'Advance applied',COLLECTION_REVERSAL:'Payment reversed'}[l.entry_type] || esc(l.entry_type)}</td>
+    <td class="r num">${peso(l.ar_delta || l.advance_delta)}</td><td class="r num">${peso(l.running_receivable)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">No activity yet.</td></tr>'}</tbody></table></div>`;
+  $('#back').onclick = () => { S.collect = newCollect(); vCollect($('#view')); };
+  if (!inv.length) return;
+  const sumChecked = () => inv.filter(i => c.checked[i.invoice_id]).reduce((a, i) => a + num(i.outstanding), 0);
+  const alloc = () => { let left = c.amount === null ? sumChecked() : num(c.amount); const out = [];
+    for (const i of inv.filter(i => c.checked[i.invoice_id])) { const a = Math.min(left, num(i.outstanding)); if (a > 0) { out.push({invoice_id:i.invoice_id, amount:Math.round(a * 100) / 100, no:i.invoice_no}); left = Math.round((left - a) * 100) / 100; } }
+    return {out, excess:Math.max(0, Math.round(left * 100) / 100)}; };
+  const drawAlloc = () => { const {out, excess} = alloc(); const amt = c.amount === null ? sumChecked() : num(c.amount);
+    $('#allocBox').innerHTML = `<div class="small" style="margin-top:10px">${out.map(o => `<div class="total"><span>${esc(o.no)}</span><span class="num">${peso(o.amount)}</span></div>`).join('')}</div>
+    ${excess > 0 ? `<div class="notice warn">${peso(excess)} is more than the selected invoices. It can be kept as a customer advance, which needs a manager or owner. <label class="chk" style="margin-top:6px"><input type="checkbox" id="adv" ${c.advance ? 'checked' : ''}> Keep ${peso(excess)} as customer advance</label></div>` : ''}
+    <div class="total big"><span>Receiving</span><span class="num">${peso(amt)}</span></div>
+    ${d.balance.receivable - Math.min(amt, d.balance.receivable) >= 0 ? `<div class="small muted">Balance after: ${peso(Math.max(0, d.balance.receivable - out.reduce((a, o) => a + o.amount, 0)))}</div>` : ''}`;
+    const ad = $('#adv'); if (ad) ad.onchange = () => c.advance = ad.checked; };
+  const toggleRef2 = () => $('#crefW').style.display = c.method === 'CASH' ? 'none' : '';
+  $('#invs').onchange = e => { const id = e.target.dataset.inv; if (id) { c.checked[id] = e.target.checked; c.amount = null; $('#amt').value = ''; drawAlloc(); } };
+  $('#amt').oninput = e => { c.amount = e.target.value === '' ? null : e.target.value; drawAlloc(); };
+  $('#amt').placeholder = peso(sumChecked()).replace('₱', '');
+  $('#cm').onchange = e => { c.method = e.target.value; toggleRef2(); };
+  $('#cref').oninput = e => c.ref = e.target.value;
+  toggleRef2(); drawAlloc();
+  $('#doCollect').onclick = ev => act(ev.target, async () => {
+    const {out, excess} = alloc(); const amt = c.amount === null ? sumChecked() : num(c.amount);
+    if (amt <= 0) throw new Error('Enter the amount received.');
+    if (c.method !== 'CASH' && !c.ref.trim()) throw new Error('Enter the payment reference number.');
+    if (excess > 0 && !c.advance) throw new Error('The amount is more than the invoices. Tick “Keep as customer advance” or lower the amount.');
+    const r = await rpc('api_collect', {p_customer:d.customer.id, p_branch:S.me.branch_id, p_method:c.method, p_amount:amt, p_reference:c.ref.trim() || null,
+      p_allocations:out.map(o => ({invoice_id:o.invoice_id, amount:o.amount})), p_key:c.key, p_authorize_advance:excess > 0});
+    c.done = {...r, customer:d.customer.full_name, method:c.method, out, excess}; renderCollectDone($('#view'));
+  });
+}
+function renderCollectDone(v) {
+  const r = S.collect.done;
+  v.innerHTML = `<h2>Payment recorded</h2><div class="notice good"><b>${esc(r.receipt_no)}</b> · ${peso(r.amount)} received. Remaining balance: <b>${peso(r.balance_after)}</b></div>
+  ${receiptHtml('Collection receipt ' + r.receipt_no, r.out.map(o => ['Paid ' + o.no, peso(o.amount)]).concat(r.excess > 0 ? [['Advance', peso(r.excess)]] : []),
+    [['Customer', r.customer], ['Method', r.method], ['Received', peso(r.amount), true], ['Balance now', peso(r.balance_after)]])}
+  <div class="row" style="margin-top:12px"><button class="btn pri grow" id="again">Another payment</button><button class="btn ghost" id="prn">Print receipt</button></div>`;
+  $('#again').onclick = () => { S.collect = newCollect(); vCollect($('#view')); };
+  $('#prn').onclick = () => window.print();
+}
+
+/* ---------- CUSTOMERS ---------- */
+async function vCustomers(v) {
+  const st = S.cust = S.cust || {q:'', id:null};
+  if (st.id) return custDetail(v, st.id);
+  const load = async () => { const r = await rpc('api_search_customers', {p_q:st.q}); $('#clist').innerHTML = r.length ? r.map(c => `<button class="list-btn" data-id="${c.customer_id}"><div class="row between"><b>${esc(c.full_name)}</b><span class="num" style="font-weight:800;color:${c.receivable > 0 ? 'var(--accent)' : 'var(--muted)'}">${peso(c.receivable)}</span></div>
+    <div class="small muted">${esc(c.code)} · ${esc(c.contact_no || '')} · ${esc((CATEGORIES.find(x => x[0] === c.category) || [])[1] || c.category)}${c.overdue_receivable > 0 ? ' · <b style="color:var(--bad)">overdue ' + peso(c.overdue_receivable) + '</b>' : ''}</div></button>`).join('') : '<div class="empty">No customers yet.</div>'; };
+  v.innerHTML = `<div class="row between"><h2>Customers</h2><button class="btn sm pri" id="nc">+ New customer</button></div>
+    <div class="card" style="margin-top:10px"><input id="cq" placeholder="Search name, phone or code" value="${esc(st.q)}" autocomplete="off"><div id="clist" style="margin-top:10px"></div></div>`;
+  $('#cq').oninput = debounce(e => { st.q = e.target.value; load(); }, 300);
+  $('#nc').onclick = () => newCustomerModal(c => { st.id = c.id; vCustomers($('#view')); });
+  $('#clist').onclick = e => { const b = e.target.closest('[data-id]'); if (b) { st.id = +b.dataset.id; vCustomers($('#view')); } };
+  await load();
+}
+async function custDetail(v, id) {
+  const d = await rpc('api_customer_detail', {p_id:id}), cr = d.credit || {}, chk = d.check || {};
+  const chips = (chk.warnings || []).map(w => `<span class="pill ${/SUSPENDED|NOT_ALLOWED|DISABLED|NO_CREDIT/.test(w) ? 'bad' : 'warn'}">${esc(WARN[w] || w)}</span>`).join(' ');
+  v.innerHTML = `<div class="row between"><h2>${esc(d.customer.full_name)}</h2><button class="btn sm ghost" id="back">← All customers</button></div>
+  <div class="muted small">${esc(d.customer.code)} · ${esc(d.customer.contact_no || '')} · ${esc(d.customer.address || 'No address')}</div>
+  <div class="grid" style="margin:12px 0"><div class="stat ar"><div class="k">Owes</div><div class="v">${peso(d.balance.receivable)}</div></div>
+    <div class="stat"><div class="k">Overdue</div><div class="v">${peso(d.balance.overdue_receivable)}</div></div>
+    <div class="stat"><div class="k">Advance</div><div class="v">${peso(d.balance.advance_available)}</div></div></div>
+  <div class="card"><div class="row between"><h3>Credit</h3>${has() ? '<button class="btn sm" id="terms">Change credit settings</button>' : ''}</div>
+    <div class="small" style="margin-top:6px">Status: <b>${esc(cr.status || '—')}</b> · Limit <b>${peso(cr.credit_limit)}</b>${cr.max_outstanding != null ? ' · Max balance <b>' + peso(cr.max_outstanding) + '</b>' : ''} · Terms <b>${cr.payment_terms_days ?? '—'} days</b>
+    ${cr.require_manager_approval ? ' · Needs manager approval' : ''}${cr.allow_additional_credit === false ? ' · No new credit while owing' : ''}</div>
+    <div class="row" style="gap:6px;margin-top:8px">${chips}</div></div>
+  <div class="sec"><h2>Unpaid invoices</h2></div>
+  <div class="card scroll"><table><thead><tr><th>Invoice</th><th>Due</th><th class="r">Total</th><th class="r">Balance</th></tr></thead><tbody>
+  ${d.open_invoices.map(i => `<tr><td>${esc(i.invoice_no)}</td><td>${fdate(i.due_date)} ${i.is_overdue ? `<span class="pill bad">${i.days_overdue}d late</span>` : ''}</td><td class="r num">${peso(i.total_amount)}</td><td class="r num"><b>${peso(i.outstanding)}</b></td></tr>`).join('') || '<tr><td colspan="4" class="muted">Nothing unpaid.</td></tr>'}</tbody></table></div>
+  <div class="sec"><h2>Ledger</h2><span class="tag">all branches, newest first</span></div>
+  <div class="card scroll"><table><thead><tr><th>Date</th><th>Entry</th><th>Branch</th><th class="r">Amount</th><th class="r">Balance</th></tr></thead><tbody>
+  ${d.ledger.map(l => `<tr><td>${fdate(l.entry_date)}</td><td>${{INVOICE:'Sale ' + esc(l.invoice_no || ''),COLLECTION:'Payment ' + esc(l.payment_ref || '') + ' · ' + esc(l.method || ''),ADVANCE_RECEIVED:'Advance received',ADVANCE_APPLIED:'Advance applied',COLLECTION_REVERSAL:'Payment reversed'}[l.entry_type] || esc(l.entry_type)}</td>
+  <td class="small">${esc(branchName(l.event_branch_id))}${l.originating_branch_id !== l.event_branch_id ? ' <span class="muted">(sold at ' + esc(branchName(l.originating_branch_id)) + ')</span>' : ''}</td>
+  <td class="r num">${peso(l.ar_delta || l.advance_delta)}</td><td class="r num">${peso(l.running_receivable)}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">No activity yet.</td></tr>'}</tbody></table></div>`;
+  $('#back').onclick = () => { S.cust.id = null; vCustomers($('#view')); };
+  const tb = $('#terms'); if (tb) tb.onclick = () => creditModal(id, cr);
+}
+function creditModal(id, cr) {
+  const m = modal(`<h3>Credit settings</h3><form id="crf">
+  <label class="chk"><input type="checkbox" id="cra" ${cr.credit_allowed !== false ? 'checked' : ''}> Allow credit (pay later) for this customer</label><br>
+  <div class="grid"><label class="f">Credit limit (₱)<input id="crl" inputmode="decimal" value="${cr.credit_limit ?? 0}"></label>
+  <label class="f">Max balance (₱, optional)<input id="crm" inputmode="decimal" value="${cr.max_outstanding ?? ''}" placeholder="No cap"></label>
+  <label class="f">Payment terms (days)<input id="crt" inputmode="numeric" value="${cr.payment_terms_days ?? 7}"></label>
+  <label class="f">Account status<select id="crs">${opts([['ACTIVE','Active'],['SUSPENDED','Suspended (no credit)'],['CLOSED','Closed']], cr.status || 'ACTIVE')}</select></label></div><br>
+  <label class="chk"><input type="checkbox" id="crq" ${cr.require_manager_approval ? 'checked' : ''}> Every credit sale needs manager approval</label><br>
+  <label class="chk"><input type="checkbox" id="crd" ${cr.allow_additional_credit !== false ? 'checked' : ''}> Allow new credit while a balance is still open</label><br>
+  <label class="f">Reason for change<input id="crr" placeholder="Optional note"></label><br>
+  <p class="small muted">Going over the credit limit needs manager approval. Going over the max balance needs the owner.</p>
+  <div class="row"><button class="btn pri grow" type="submit">Save</button><button class="btn ghost" type="button" id="crx">Cancel</button></div></form>`);
+  $('#crx', m).onclick = () => m.remove();
+  $('#crf', m).onsubmit = ev => { ev.preventDefault(); act($('button[type=submit]', m), async () => {
+    await rpc('api_set_credit_terms', {p_customer:id, p_allowed:$('#cra', m).checked, p_limit:num($('#crl', m).value), p_max:$('#crm', m).value === '' ? null : num($('#crm', m).value),
+      p_terms:parseInt($('#crt', m).value || '0', 10), p_require_approval:$('#crq', m).checked, p_allow_additional:$('#crd', m).checked, p_status:$('#crs', m).value, p_reason:$('#crr', m).value || null});
+    m.remove(); toast('Credit settings saved'); vCustomers($('#view'));
+  }); };
+}
+
+/* ---------- SUPPLIERS ---------- */
+async function vSuppliers(v) {
+  const r = await rpc('api_loadings', {p_only_open:false}), L = r.loadings;
+  const owed = L.reduce((a, l) => a + num(l.outstanding_payable), 0);
+  v.innerHTML = `<div class="row between"><h2>Supplier loadings</h2><button class="btn sm pri" id="nl">+ New loading</button></div>
+  <div class="grid" style="margin:12px 0"><div class="stat ap"><div class="k">We owe suppliers</div><div class="v">${peso(owed)}</div></div>
+   <div class="stat"><div class="k">Open loadings</div><div class="v">${L.filter(l => num(l.outstanding_payable) > 0).length}</div></div>
+   <div class="stat"><div class="k">Overdue</div><div class="v" style="color:${L.some(l => l.is_overdue) ? 'var(--bad)' : 'inherit'}">${peso(L.filter(l => l.is_overdue).reduce((a, l) => a + num(l.outstanding_payable), 0))}</div></div></div>
+  ${L.length ? L.map(l => `<div class="card"><div class="row between"><div><b>${esc(l.loading_ref)}</b> · ${esc(l.supplier_name)}<div class="small muted">${fdate(l.loaded_at)} · ${esc(branchName(l.receiving_branch_id))} · due ${fdate(l.due_date)}</div></div>
+    <div style="text-align:right"><div class="num" style="font-weight:800;font-size:1.15rem;color:${num(l.outstanding_payable) > 0 ? 'var(--ap)' : 'var(--good)'}">${peso(l.outstanding_payable)}</div><div class="small muted">of ${peso(l.total_amount)}</div></div></div>
+    <div class="row" style="margin-top:8px;gap:6px">${statusPill(l.payment_status)} ${statusPill(l.receipt_status)} ${l.is_overdue ? `<span class="pill bad">${l.days_overdue}d overdue</span>` : ''}</div>
+    <div class="row" style="margin-top:10px">${l.receipt_status !== 'RECEIVED' ? `<button class="btn sm" data-rcv="${l.loading_id}">Confirm stock received</button>` : ''}
+    ${num(l.outstanding_payable) > 0 && has('MANAGER','ACCOUNTANT') ? `<button class="btn sm pri" data-pay="${l.loading_id}">Record payment</button>` : ''}</div></div>`).join('') : '<div class="card empty">No loadings yet. Press “New loading” when stock is loaded from the supplier.</div>'}
+  <div class="sec"><h2>Supplier aging</h2><span class="tag">money we owe, by how late</span></div>${agingTable(r.aging, 'supplier_name')}`;
+  $('#nl').onclick = () => loadingModal();
+  v.onclick = async e => {
+    const rb = e.target.closest('[data-rcv]'), pb = e.target.closest('[data-pay]');
+    if (rb) await act(rb, async () => receiveModal(+rb.dataset.rcv, L.find(x => x.loading_id === +rb.dataset.rcv)));
+    if (pb) payModal(L.find(x => x.loading_id === +pb.dataset.pay));
+  };
+}
+function agingTable(rows, nameKey) {
+  if (!rows || !rows.length) return '<div class="card empty">Nothing outstanding.</div>';
+  const cols = [['not_yet_due','Not yet due'],['d1_7','1–7 d'],['d8_15','8–15 d'],['d16_30','16–30 d'],['d31_60','31–60 d'],['over_60','60+ d']];
+  const tot = k => rows.reduce((a, r) => a + num(r[k]), 0);
+  return `<div class="card scroll"><table><thead><tr><th>${nameKey === 'supplier_name' ? 'Supplier' : 'Customer'}</th>${cols.map(c => `<th class="r">${c[1]}</th>`).join('')}<th class="r">Total</th></tr></thead><tbody>
+  ${rows.map(r => `<tr><td>${esc(r[nameKey])}</td>${cols.map(c => `<td class="r num" ${c[0] !== 'not_yet_due' && num(r[c[0]]) > 0 ? 'style="color:var(--bad);font-weight:700"' : ''}>${num(r[c[0]]) ? peso(r[c[0]]) : '—'}</td>`).join('')}<td class="r num"><b>${peso(r.total)}</b></td></tr>`).join('')}
+  <tr><td><b>All</b></td>${cols.map(c => `<td class="r num"><b>${tot(c[0]) ? peso(tot(c[0])) : '—'}</b></td>`).join('')}<td class="r num"><b>${peso(tot('total'))}</b></td></tr></tbody></table></div>`;
+}
+function loadingModal() {
+  const S0 = S.setup; if (!S0.suppliers.length || !S0.products.length) return toast('Add a supplier and a product first (Setup tab, owner).', true);
+  let rows = [{p:S0.products[0].id, q:'', c:''}];
+  const m = modal(`<h3>New supplier loading</h3><form id="lf">
+  <div class="grid"><label class="f">Supplier<select id="lsup">${opts(S0.suppliers.map(s => [s.id, s.name]), '')}</select></label>
+  <label class="f">Receiving branch<select id="lbr">${opts(S0.branches.map(b => [b.id, b.name]), S.me.branch_id)}</select></label></div>
+  <h3 style="margin-top:14px">Items loaded</h3><div id="lrows"></div><button type="button" class="btn sm ghost" id="addrow">+ Add item</button>
+  <div class="total big"><span>Total</span><span class="num" id="ltot">₱0.00</span></div>
+  <div class="grid" style="margin-top:10px"><label class="f">Paid now (₱, optional)<input id="lpaid" inputmode="decimal" placeholder="0"></label>
+  <label class="f">Method<select id="lmeth">${opts(METHODS, 'CASH')}</select></label>
+  <label class="f" id="lrefW" style="display:none">Reference no.<input id="lref"></label></div>
+  <div class="grid" style="margin-top:10px"><label class="f">Due date (optional)<input id="ldue" type="date"></label><label class="f">Supplier invoice / receipt no.<input id="ldoc"></label></div>
+  <label class="f" style="margin-top:10px">Notes<input id="lnote"></label><br>
+  <p class="small muted">Stock is added to inventory only after you press “Confirm stock received”.</p>
+  <div class="row"><button class="btn pri grow" type="submit">Save loading</button><button class="btn ghost" type="button" id="lx">Cancel</button></div></form>`);
+  const draw = () => { $('#lrows', m).innerHTML = rows.map((r, i) => `<div class="row" style="margin-bottom:6px;flex-wrap:nowrap"><select data-i="${i}" data-k="p" style="flex:2">${opts(S0.products.map(p => [p.id, prodName(p)]), r.p)}</select>
+    <input data-i="${i}" data-k="q" inputmode="numeric" placeholder="Qty" value="${esc(r.q)}" style="flex:1;min-width:60px"><input data-i="${i}" data-k="c" inputmode="decimal" placeholder="Cost each" value="${esc(r.c)}" style="flex:1;min-width:80px">
+    ${rows.length > 1 ? `<button type="button" class="btn sm ghost" data-del="${i}" aria-label="remove">✕</button>` : ''}</div>`).join(''); tot(); };
+  const tot = () => { $('#ltot', m).textContent = peso(rows.reduce((a, r) => a + num(r.q) * num(r.c), 0)); };
+  draw();
+  $('#lrows', m).oninput = e => { const t = e.target; if (t.dataset.k) { rows[+t.dataset.i][t.dataset.k] = t.value; tot(); } };
+  $('#lrows', m).onchange = e => { const t = e.target; if (t.dataset.k === 'p') rows[+t.dataset.i].p = +t.value; };
+  $('#lrows', m).onclick = e => { const b = e.target.closest('[data-del]'); if (b) { rows.splice(+b.dataset.del, 1); draw(); } };
+  $('#addrow', m).onclick = () => { rows.push({p:S0.products[0].id, q:'', c:''}); draw(); };
+  $('#lmeth', m).onchange = e => $('#lrefW', m).style.display = e.target.value === 'CASH' ? 'none' : '';
+  $('#lx', m).onclick = () => m.remove();
+  $('#lf', m).onsubmit = ev => { ev.preventDefault(); act($('button[type=submit]', m), async () => {
+    const items = rows.filter(r => num(r.q) > 0).map(r => ({product_id:r.p, qty:parseInt(r.q, 10), unit_cost:num(r.c)}));
+    if (!items.length) throw new Error('Add at least one item with a quantity.');
+    const paid = num($('#lpaid', m).value), meth = $('#lmeth', m).value;
+    if (paid > 0 && meth !== 'CASH' && !$('#lref', m).value.trim()) throw new Error('Enter the payment reference number.');
+    const r = await rpc('api_create_loading', {p_supplier:+$('#lsup', m).value, p_branch:+$('#lbr', m).value, p_items:items, p_initial:paid, p_method:meth,
+      p_reference:$('#lref', m).value.trim() || null, p_notes:$('#lnote', m).value || null, p_due:$('#ldue', m).value || null, p_doc_ref:$('#ldoc', m).value || null});
+    m.remove(); toast('Saved ' + r.loading_ref + '. Confirm stock when it arrives.'); vSuppliers($('#view'));
+  }); };
+}
+async function receiveModal(id, l) {
+  const items = await rpc('api_loading_items', {p_loading:id}).then(x => x.filter(i => i.remaining > 0));
+  if (!items.length) return toast('Everything is already received.');
+  const m = modal(`<h3>Confirm stock received</h3><p class="muted small">${esc(l.loading_ref)} · ${esc(l.supplier_name)}. Enter what actually arrived. You can receive in parts.</p><form id="rf">
+  ${items.map(i => `<div class="item" style="grid-template-columns:1fr auto"><div><div class="nm">${esc(i.brand)} ${Number(i.size_kg)}kg</div><div class="small muted">${i.remaining} still to receive of ${i.qty} · ${peso(i.unit_cost)} each</div></div>
+    <input class="price num" data-item="${i.id}" inputmode="numeric" value="${i.remaining}" style="width:90px"></div>`).join('')}
+  <div class="row" style="margin-top:12px"><button class="btn pri grow" type="submit">Add to stock</button><button class="btn ghost" type="button" id="rx">Cancel</button></div></form>`);
+  $('#rx', m).onclick = () => m.remove();
+  $('#rf', m).onsubmit = ev => { ev.preventDefault(); act($('button[type=submit]', m), async () => {
+    const lines = [...m.querySelectorAll('[data-item]')].map(i => ({loading_item_id:+i.dataset.item, qty:parseInt(i.value || '0', 10)})).filter(x => x.qty > 0);
+    if (!lines.length) throw new Error('Enter a quantity.');
+    const r = await rpc('api_confirm_receipt', {p_loading:id, p_lines:lines}); S.stock = await rpc('api_stock');
+    m.remove(); toast('Stock added · ' + r.receipt_ref); vSuppliers($('#view'));
+  }); };
+}
+function payModal(l) {
+  const m = modal(`<h3>Pay supplier</h3><p class="muted small">${esc(l.loading_ref)} · ${esc(l.supplier_name)} · balance <b>${peso(l.outstanding_payable)}</b></p><form id="pf">
+  <div class="grid"><label class="f">Amount (₱)<input id="pa" inputmode="decimal" value="${l.outstanding_payable}"></label>
+  <label class="f">Method<select id="pm">${opts(METHODS, 'CASH')}</select></label>
+  <label class="f" id="prW" style="display:none">Reference no.<input id="pr"></label></div><br>
+  <div class="row"><button class="btn pri grow" type="submit">Record payment</button><button class="btn ghost" type="button" id="px">Cancel</button></div></form>`);
+  const key = uuid();
+  $('#pm', m).onchange = e => $('#prW', m).style.display = e.target.value === 'CASH' ? 'none' : '';
+  $('#px', m).onclick = () => m.remove();
+  $('#pf', m).onsubmit = ev => { ev.preventDefault(); act($('button[type=submit]', m), async () => {
+    const amt = num($('#pa', m).value), meth = $('#pm', m).value;
+    if (amt <= 0) throw new Error('Enter the amount.');
+    if (meth !== 'CASH' && !$('#pr', m).value.trim()) throw new Error('Enter the payment reference number.');
+    const r = await rpc('api_pay_supplier', {p_supplier:l.supplier_id, p_branch:S.me.branch_id, p_method:meth, p_reference:$('#pr', m).value.trim() || null,
+      p_allocations:[{loading_id:l.loading_id, amount:amt}], p_key:key});
+    m.remove(); toast('Paid · ' + r.payment_ref); vSuppliers($('#view'));
+  }); };
+}
+
+/* ---------- APPROVALS ---------- */
+async function vApprovals(v) {
+  const r = await rpc('api_approvals');
+  v.innerHTML = `<h2>Approvals</h2>
+  ${has('MANAGER') ? `<div class="sec"><h2>Waiting for you</h2></div>${r.pending.length ? r.pending.map(a => `<div class="card"><div class="row between"><div><b>${esc(a.full_name)}</b> wants credit of <b class="num">${peso(a.requested_amount)}</b>
+    <div class="small muted">Asked by ${esc(a.requested_by_name)} · ${new Date(a.created_at).toLocaleString('en-PH')} · needs ${esc(a.required_role.toLowerCase())}</div></div></div>
+    <div class="row" style="gap:6px;margin-top:8px">${(a.reason_codes || []).map(w => `<span class="pill warn">${esc(WARN[w] || w)}</span>`).join('')}</div>
+    <div class="row" style="margin-top:10px"><button class="btn good grow" data-ok="${a.id}">Approve</button><button class="btn bad grow" data-no="${a.id}">Reject</button></div></div>`).join('') : '<div class="card empty">Nothing waiting.</div>'}` : ''}
+  <div class="sec"><h2>My requests</h2><span class="tag">last 2 days</span></div>
+  ${r.mine.length ? r.mine.map(a => `<div class="card row between"><span><b>${esc(a.full_name)}</b> · <span class="num">${peso(a.requested_amount)}</span></span>
+    <span>${a.status === 'APPROVED' ? (a.consumed_at ? '<span class="pill mute">Used</span>' : '<span class="pill good">Approved</span>') : a.status === 'REJECTED' ? '<span class="pill bad">Rejected</span>' : '<span class="pill warn">Waiting</span>'}</span></div>`).join('') : '<div class="card empty">No requests.</div>'}`;
+  v.onclick = async e => {
+    const ok = e.target.closest('[data-ok]'), no = e.target.closest('[data-no]'), b = ok || no; if (!b) return;
+    await act(b, async () => { await rpc('api_decide_approval', {p_id:+(ok ? ok.dataset.ok : no.dataset.no), p_approve:!!ok, p_notes:null}); toast(ok ? 'Approved' : 'Rejected'); vApprovals($('#view')); });
+  };
+}
+
+/* ---------- DASHBOARD ---------- */
+async function vDashboard(v) {
+  const d = await rpc('api_dashboard'), s = d.summary, bad = d.recon.filter(r => num(r.difference) !== 0);
+  v.innerHTML = `<h2>Owner dashboard</h2><p class="muted small" style="margin:4px 0 0">Money we owe and money owed to us are shown separately and are never netted off.</p>
+  ${bad.length ? `<div class="notice bad"><b>Books do not reconcile.</b> ${bad.map(b => esc(b.check) + ' (' + peso(b.difference) + ')').join('; ')}</div>` : '<div class="notice good">✓ Books reconcile: ledgers, invoices and payments all agree.</div>'}
+  <div class="sec"><h2 style="color:var(--ap)">Accounts payable</h2><span class="tag">what BABAH owes suppliers</span></div>
+  <div class="grid"><div class="stat ap"><div class="k">Total owed</div><div class="v">${peso(s.total_supplier_payables)}</div></div>
+   <div class="stat"><div class="k">Overdue</div><div class="v" style="color:${num(s.overdue_supplier_balances) > 0 ? 'var(--bad)' : 'inherit'}">${peso(s.overdue_supplier_balances)}</div></div>
+   <div class="stat"><div class="k">Unpaid / partly paid</div><div class="v">${s.unpaid_loadings} / ${s.partially_paid_loadings}</div></div>
+   <div class="stat"><div class="k">Paid today</div><div class="v">${peso(s.supplier_payments_today)}</div></div>
+   <div class="stat"><div class="k">Paid this month</div><div class="v">${peso(s.supplier_payments_month)}</div></div></div>
+  <div class="sec"><h2 style="color:var(--accent)">Accounts receivable</h2><span class="tag">what customers owe BABAH</span></div>
+  <div class="grid"><div class="stat ar"><div class="k">Total owed to us</div><div class="v">${peso(s.total_customer_receivables)}</div></div>
+   <div class="stat"><div class="k">Overdue</div><div class="v" style="color:${num(s.overdue_customer_balances) > 0 ? 'var(--bad)' : 'inherit'}">${peso(s.overdue_customer_balances)}</div></div>
+   <div class="stat"><div class="k">Customers overdue</div><div class="v">${s.customers_overdue}</div></div>
+   <div class="stat"><div class="k">Collected today</div><div class="v">${peso(s.collections_today)}</div></div>
+   <div class="stat"><div class="k">Collected this month</div><div class="v">${peso(s.collections_month)}</div></div></div>
+  <div class="sec"><h2>Cash vs. sales</h2><span class="tag">a credit sale is revenue but not yet cash</span></div>
+  <div class="grid"><div class="stat"><div class="k">Cash sales</div><div class="v">${peso(s.cash_sales)}</div></div><div class="stat"><div class="k">Credit sales</div><div class="v">${peso(s.credit_sales)}</div></div>
+   <div class="stat"><div class="k">Supplier purchases</div><div class="v">${peso(s.supplier_purchases)}</div></div>
+   <div class="stat"><div class="k">Cash collected (all time)</div><div class="v">${peso(s.total_collections)}</div></div>
+   <div class="stat"><div class="k">Paid to suppliers (all time)</div><div class="v">${peso(s.total_supplier_payments)}</div></div></div>
+  <div class="sec"><h2>By branch</h2></div>
+  <div class="card scroll"><table><thead><tr><th>Branch</th><th class="r">We owe</th><th class="r">Owed to us</th><th class="r">Overdue (customers)</th><th class="r">Collected</th><th class="r">Paid suppliers</th></tr></thead><tbody>
+  ${d.branches.map(b => `<tr><td><b>${esc(b.name)}</b></td><td class="r num" style="color:var(--ap)">${peso(b.payables)}</td><td class="r num" style="color:var(--accent)">${peso(b.receivables)}</td><td class="r num">${peso(b.overdue_receivables)}</td><td class="r num">${peso(b.collections_received)}</td><td class="r num">${peso(b.supplier_payments_made)}</td></tr>`).join('')}</tbody></table></div>
+  <div class="sec"><h2>Customers who owe us</h2><span class="tag">by how late</span></div>${agingTable(d.customer_aging, 'customer_name')}
+  <div class="sec"><h2>Overdue invoices</h2></div>
+  <div class="card scroll"><table><thead><tr><th>Customer</th><th>Invoice</th><th>Late</th><th class="r">Balance</th></tr></thead><tbody>${d.overdue_invoices.map(i => `<tr><td>${esc(i.customer_name)}</td><td>${esc(i.invoice_no)}</td><td>${i.days_overdue} days</td><td class="r num"><b>${peso(i.outstanding)}</b></td></tr>`).join('') || '<tr><td colspan="4" class="muted">None. 🎉</td></tr>'}</tbody></table></div>
+  <div class="sec"><h2>Supplier balances to pay</h2></div>${agingTable(d.supplier_aging, 'supplier_name')}
+  <div class="card scroll"><table><thead><tr><th>Loading</th><th>Supplier</th><th>Due</th><th>Status</th><th class="r">Balance</th></tr></thead><tbody>${d.payables_due.map(p => `<tr><td>${esc(p.loading_ref)}</td><td>${esc(p.supplier_name)}</td><td>${fdate(p.due_date)} ${p.is_overdue ? '<span class="pill bad">late</span>' : ''}</td><td>${statusPill(p.payment_status)}</td><td class="r num"><b>${peso(p.outstanding_payable)}</b></td></tr>`).join('') || '<tr><td colspan="5" class="muted">Nothing owed.</td></tr>'}</tbody></table></div>
+  <div class="sec"><h2>Stock on hand</h2></div>
+  <div class="card scroll"><table><thead><tr><th>Branch</th><th>Product</th><th class="r">Qty</th><th class="r">Avg cost</th></tr></thead><tbody>${d.stock.map(k => `<tr><td>${esc(k.branch_name)}</td><td>${esc(k.brand)} ${Number(k.size_kg)}kg</td><td class="r num"><b>${k.qty_on_hand}</b></td><td class="r num">${peso(k.avg_cost)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">No stock yet. Record a supplier loading first.</td></tr>'}</tbody></table></div>`;
+}
+
+/* ---------- SETUP (owner) ---------- */
+async function vSetup(v) {
+  await refreshBase(); const st = S.setup;
+  v.innerHTML = `<h2>Setup</h2><p class="muted small">Only the owner sees this page.</p>
+  <div class="grid2">
+  <div class="card"><h3>Branches</h3>${st.branches.map(b => `<div class="item" style="grid-template-columns:1fr auto"><span>${esc(b.name)}</span><span class="pill mute">${esc(b.code)}</span></div>`).join('')}
+    <form id="fb" class="row" style="margin-top:10px;flex-wrap:nowrap"><input id="bc" placeholder="Code (e.g. B2)" style="flex:1" required><input id="bn" placeholder="Branch name" style="flex:2" required><button class="btn sm pri">Add</button></form></div>
+  <div class="card"><h3>Suppliers</h3>${st.suppliers.map(s => `<div class="item" style="grid-template-columns:1fr auto"><span>${esc(s.name)}</span><span class="pill mute">${s.payment_terms_days} days</span></div>`).join('') || '<div class="muted small">None yet. Add your LPG supplier (for example, the family LPG store).</div>'}
+    <form id="fs" class="row" style="margin-top:10px"><input id="sc" placeholder="Code" style="flex:1" required><input id="sn" placeholder="Supplier name" style="flex:2" required><input id="st" placeholder="Terms (days)" inputmode="numeric" style="flex:1" value="7"><button class="btn sm pri">Add</button></form></div></div>
+  <div class="card"><h3>Products & prices</h3><div class="scroll">${st.products.map(p => `<div class="item" style="grid-template-columns:1fr auto auto"><span>${esc(prodName(p))}</span>
+    <input class="price num" data-pp="${p.id}" inputmode="decimal" value="${p.default_price ?? ''}" placeholder="Price"><button class="btn sm ghost" data-sp="${p.id}">Save</button></div>`).join('') || '<div class="muted small">No products yet.</div>'}</div>
+    <form id="fp" class="grid" style="margin-top:10px;align-items:end"><label class="f">Brand<input id="pb" placeholder="e.g. Gasul" required></label><label class="f">Size (kg)<input id="pz" inputmode="decimal" placeholder="11" required></label>
+    <label class="f">Type<select id="pk"><option value="LPG_REFILL">LPG refill</option><option value="CYLINDER_OUTRIGHT">Cylinder (outright)</option></select></label>
+    <label class="f">Price (₱)<input id="pp" inputmode="decimal" required></label><button class="btn pri">Add product</button></form></div>
+  <div class="card"><h3>Employees</h3><div class="scroll"><table><thead><tr><th>Name</th><th>Role</th><th>Branch</th><th>Email</th><th></th></tr></thead><tbody>
+  ${st.employees.map(e => `<tr><td>${esc(e.full_name)}</td><td>${esc(ROLE_LABEL[e.role] || e.role)}</td><td>${esc(branchName(e.branch_id))}</td><td class="small">${esc(e.email || '')}</td>
+    <td class="r" style="white-space:nowrap">${e.is_active ? '' : '<span class="pill bad">Off</span> '}<button class="btn sm ghost" data-rp="${e.id}">Reset password</button> ${e.role !== 'OWNER' ? `<button class="btn sm ghost" data-tg="${e.id}" data-on="${e.is_active ? 1 : 0}">${e.is_active ? 'Deactivate' : 'Activate'}</button>` : ''}</td></tr>`).join('')}</tbody></table></div>
+  <form id="fe" class="grid" style="margin-top:12px;align-items:end"><label class="f">Name<input id="en" required></label>
+    <label class="f">Role<select id="er"><option value="CASHIER">Cashier</option><option value="MANAGER">Manager</option><option value="LOADER">Loader</option><option value="ENCODER">Encoder</option><option value="ACCOUNTANT">Accountant</option></select></label>
+    <label class="f">Branch<select id="eb">${opts(st.branches.map(b => [b.id, b.name]), S.me.branch_id)}</select></label>
+    <label class="f">Email (their login)<input id="ee" type="email" required></label><label class="f">Starting password (8+)<input id="ep" minlength="8" required></label><button class="btn pri">Add employee</button></form>
+    <p class="small muted" style="margin-bottom:0">No email is sent. Give the person their email and starting password in person.</p></div>`;
+  v.insertAdjacentHTML('beforeend', `<div class="card"><h3>Backup (Excel)</h3><p class="small muted">Downloads one Excel file with every record: customers, invoices, payments, ledgers, supplier loadings and journals. Save a copy to Google Drive every week.</p><button class="btn pri" id="bk">Download backup</button></div>`);
+  $('#bk').onclick = ev => act(ev.target, async () => {
+    if (!window.XLSX) throw new Error('Excel tool did not load. Check your internet and refresh.');
+    const data = await rpc('api_export_all'); const wb = XLSX.utils.book_new(); let n = 0;
+    for (const [name, rows] of Object.entries(data)) {
+      const flat = rows.map(r => { const o = {}; for (const k in r) o[k] = (r[k] !== null && typeof r[k] === 'object') ? JSON.stringify(r[k]) : r[k]; return o; });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(flat.length ? flat : [{}]), name.slice(0, 31)); n += rows.length;
+    }
+    const d = new Date(); const stamp = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    XLSX.writeFile(wb, 'BABAH-backup-' + stamp + '.xlsx'); toast('Backup downloaded (' + n + ' records)');
+  });
+  const reload = () => vSetup($('#view'));
+  const go = (id, fn, msg) => $(id).addEventListener('submit', ev => { ev.preventDefault(); act($(id + ' button'), async () => { await fn(); toast(msg); reload(); }); });
+  go('#fb', () => rpc('api_add_branch', {p_code:$('#bc').value, p_name:$('#bn').value}), 'Branch added');
+  go('#fs', () => rpc('api_add_supplier', {p_code:$('#sc').value, p_name:$('#sn').value, p_terms:parseInt($('#st').value || '0', 10)}), 'Supplier added');
+  go('#fp', () => rpc('api_add_product', {p_brand:$('#pb').value, p_size:num($('#pz').value), p_kind:$('#pk').value, p_price:num($('#pp').value)}), 'Product added');
+  go('#fe', () => rpc('api_add_employee', {p_name:$('#en').value, p_role:$('#er').value, p_branch:+$('#eb').value, p_email:$('#ee').value, p_password:$('#ep').value}), 'Employee added');
+  v.onclick = async e => {
+    const sp = e.target.closest('[data-sp]'), rp = e.target.closest('[data-rp]'), tg = e.target.closest('[data-tg]');
+    if (sp) await act(sp, async () => { await rpc('api_set_product_price', {p_id:+sp.dataset.sp, p_price:num($(`[data-pp="${sp.dataset.sp}"]`).value)}); toast('Price saved'); await refreshBase(); });
+    if (rp) { const m = modal(`<h3>Reset password</h3><form id="rpf"><label class="f">New password (8+ characters)<input id="rpn" minlength="8" required></label><br><div class="row"><button class="btn pri grow">Save</button><button type="button" class="btn ghost" id="rpx">Cancel</button></div></form>`);
+      $('#rpx', m).onclick = () => m.remove(); $('#rpf', m).onsubmit = ev => { ev.preventDefault(); act($('button', m), async () => { await rpc('api_reset_password', {p_employee:+rp.dataset.rp, p_password:$('#rpn', m).value}); m.remove(); toast('Password changed'); }); }; }
+    if (tg) await act(tg, async () => { await rpc('api_set_employee_active', {p_id:+tg.dataset.tg, p_active:tg.dataset.on !== '1'}); toast('Updated'); reload(); });
+  };
+}
+
+boot();
+</script>
+</body>
+</html>
