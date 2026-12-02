@@ -667,7 +667,7 @@ async function custDetail(v, id) {
   const d = await rpc('api_customer_detail', {p_id:id}), cr = d.credit || {}, chk = d.check || {};
   const chips = (chk.warnings || []).map(w => `<span class="pill ${/SUSPENDED|NOT_ALLOWED|DISABLED|NO_CREDIT/.test(w) ? 'bad' : 'warn'}">${esc(WARN[w] || w)}</span>`).join(' ');
   v.innerHTML = `<div class="row between"><h2>${esc(d.customer.full_name)}</h2><button class="btn sm ghost" id="back">← All customers</button></div>
-  <div class="row" style="gap:6px;margin:6px 0">${has('MANAGER','ENCODER','STAFF') ? '<button class="btn sm" id="editc">✎ I-edit</button>' : ''}${has('MANAGER','ENCODER','STAFF') ? '<button class="btn sm ghost" id="delc">🗑 Burahin</button>' : ''}</div>
+  <div class="row" style="gap:6px;margin:6px 0">${has('MANAGER','ENCODER','STAFF') ? '<button class="btn sm" id="editc">✎ I-edit</button>' : ''}${has('MANAGER') ? '<button class="btn sm ghost" id="delc">🗑 Burahin</button>' : ''}</div>
   <div class="muted small">${esc(d.customer.code)} · ${esc(d.customer.contact_no || '')} · ${esc(d.customer.address || 'No address')}</div>
   <div class="grid" style="margin:12px 0"><div class="stat ar"><div class="k">Owes</div><div class="v">${peso(d.balance.receivable)}</div></div>
     <div class="stat"><div class="k">Overdue</div><div class="v">${peso(d.balance.overdue_receivable)}</div></div>
