@@ -234,6 +234,7 @@ const ICON = {
   sell:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a1 1 0 001 .6h9.2a1 1 0 001-.8L21 7H6"/>',
   collect:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v.01M18 14v.01"/>',
   customers:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 010 6.8M18 14.4c2.2.6 3.5 2.6 3.5 5.6"/>',
+  records:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M4 15h16M10 4v16"/>',
   expenses:'<path d="M12 3v18M16.5 7.5C15.5 6.3 14 5.7 12 5.7c-2.5 0-4 1.2-4 2.9 0 4 8.5 2 8.5 6 0 1.8-1.7 3.1-4.5 3.1-2 0-3.7-.7-4.7-2"/>',
   hiram:'<rect x="7" y="8" width="10" height="13" rx="4"/><path d="M9.5 8V5.5a2.5 2.5 0 015 0V8M5 14h2M17 14h2"/>',
   stock:'<path d="M3 8l9-5 9 5v9l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v9"/>',
@@ -255,6 +256,7 @@ const TABS = [
   ['expenses','Gastos','Gastos at Kabuuan ng Araw','Itala ang gastos, tingnan ang kabuuan ng araw',() => has('CASHIER','MANAGER','ENCODER','STAFF','ACCOUNTANT')],
   ['approvals','Approval','Mga Approval','Hiling na kailangan ng pahintulot',() => has('CASHIER','MANAGER','ENCODER','STAFF')],
   ['dashboard','Ulat','Dashboard (Ulat)','Utang, bayad, kita at stock',() => has('MANAGER','ACCOUNTANT')],
+  ['records','Talaan','Talaan (lahat ng detalye)','Lahat ng tala na parang Excel, may search at download',() => has('MANAGER','ACCOUNTANT')],
   ['setup','Setup','Setup','Branch, empleyado, produkto, presyo, backup',() => has()]
 ].map(t => ({id:t[0], label:t[1], title:t[2], hint:t[3], ok:t[4]}));
 const branchName = id => (S.setup.branches.find(b => b.id === id) || {}).name || '—';
@@ -330,7 +332,7 @@ function route() {
   $('#tabs').innerHTML = navTabs.map(t => `<a href="#${t.id}" class="${(t.more ? t.on : t.id === id) ? 'on' : ''}">${t.more ? '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>' : svg(t.id)}<span>${t.label}</span></a>`).join('');
   window.scrollTo(0, 0);
   const v = $('#view'); v.innerHTML = '<div class="loading">Loading…</div>';
-  const fn = {home:vHome, dashboard:vDashboard, sell:vSell, collect:vCollect, customers:vCustomers, suppliers:vSuppliers, stock:vStock, hiram:vHiram, expenses:vExpenses, approvals:vApprovals, setup:vSetup}[id];
+  const fn = {home:vHome, dashboard:vDashboard, sell:vSell, collect:vCollect, customers:vCustomers, suppliers:vSuppliers, stock:vStock, hiram:vHiram, expenses:vExpenses, approvals:vApprovals, records:vRecords, setup:vSetup}[id];
   Promise.resolve(fn(v)).catch(e => { v.innerHTML = `<div class="notice bad">${esc(e.message)}</div>`; });
 }
 async function refreshBase() { S.setup = await rpc('api_setup_data'); S.stock = await rpc('api_stock'); }
@@ -1047,6 +1049,39 @@ async function vDashboard(v) {
 }
 
 /* ---------- SETUP (owner) ---------- */
+
+const REC_NAMES = {customers:'Customers', customer_invoices:'Benta (invoice)', customer_invoice_items:'Benta - items', customer_payments:'Bayad ng customer', customer_payment_allocations:'Bayad - saan napunta', customer_advances:'Advance ng customer', customer_ledger:'Ledger ng customer',
+  supplier_loading_transactions:'Loading sa supplier', supplier_loading_items:'Loading - items', stock_receipts:'Natanggap na stock', supplier_payments:'Bayad sa supplier', supplier_ledger:'Ledger ng supplier',
+  inventory_balances:'Stock ngayon', inventory_movements:'Galaw ng stock', stock_counts:'Bilang ng stock', stock_count_lines:'Bilang - detalye', cylinder_loans:'Hiram na tangke', expenses:'Gastos',
+  products:'Produkto', suppliers:'Supplier', branches:'Branch', employees:'Empleyado', accounts:'Accounts (libro)', journal_entries:'Journal', journal_lines:'Journal - linya'};
+async function vRecords(v) {
+  v.innerHTML = '<h2>Talaan</h2><div class="card"><div class="muted">Kinukuha ang lahat ng tala…</div></div>';
+  const data = await rpc('api_records'); const keys = Object.keys(REC_NAMES).filter(k => data[k]);
+  const st = S.rec || (S.rec = {t:'customer_invoices', q:''});
+  if (!data[st.t]) st.t = keys[0];
+  const fmt = x => x === null || x === undefined ? '' : (typeof x === 'object' ? JSON.stringify(x) : String(x));
+  const draw = () => {
+    const rows = data[st.t], q = st.q.trim().toLowerCase();
+    const cols = rows.length ? Object.keys(rows[0]) : [];
+    const shown = (q ? rows.filter(r => cols.some(c => fmt(r[c]).toLowerCase().includes(q))) : rows).slice(0, 300);
+    $('#rtab').innerHTML = shown.length ? `<table><thead><tr>${cols.map(c => `<th style="position:sticky;top:0;background:var(--card,#fff);white-space:nowrap">${esc(c)}</th>`).join('')}</tr></thead><tbody>${shown.map(r => `<tr>${cols.map(c => `<td style="white-space:nowrap">${esc(fmt(r[c]))}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '<div class="empty">Walang laman.</div>';
+    $('#rcnt').textContent = `${shown.length} ng ${rows.length} (pinakabago muna${rows.length > 300 && !q ? ', 300 lang ang ipinapakita — i-download para makita lahat' : ''})`;
+  };
+  v.innerHTML = `<div class="row between"><h2>Talaan</h2><button class="btn sm" id="rdl">⬇ I-download lahat (Excel)</button></div>
+    <div class="card"><select id="rsel">${keys.map(k => `<option value="${k}" ${k === st.t ? 'selected' : ''}>${esc(REC_NAMES[k])} (${data[k].length})</option>`).join('')}</select>
+    <input id="rq" placeholder="Hanapin sa talaang ito…" value="${esc(st.q)}" style="margin-top:8px" autocomplete="off">
+    <div class="small muted" id="rcnt" style="margin:6px 0"></div><div id="rtab" style="overflow:auto;max-height:65vh"></div></div>`;
+  draw();
+  $('#rsel').onchange = e => { st.t = e.target.value; draw(); };
+  $('#rq').oninput = e => { st.q = e.target.value; draw(); };
+  $('#rdl').onclick = ev => act(ev.target, async () => {
+    if (!window.XLSX) throw new Error('Hindi nag-load ang Excel tool. Refresh at subukan ulit.');
+    const wb = XLSX.utils.book_new();
+    for (const k of keys) { const flat = data[k].map(r => { const o = {}; for (const c in r) o[c] = (r[c] !== null && typeof r[c] === 'object') ? JSON.stringify(r[c]) : r[c]; return o; });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(flat.length ? flat : [{}]), REC_NAMES[k].replace(/[\\\/\?\*\[\]:]/g, '').slice(0, 31)); }
+    XLSX.writeFile(wb, 'BABAH-talaan-' + manilaToday() + '.xlsx'); toast('Na-download');
+  });
+}
 async function vSetup(v) {
   await refreshBase(); const st = S.setup;
   v.innerHTML = `<h2>Setup</h2><p class="muted small">Only the owner sees this page.</p>
