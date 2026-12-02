@@ -480,7 +480,7 @@ async function vSell(v) {
   if (s.done) { return renderSellDone(v); }
   const branches = S.setup.branches;
   v.innerHTML = `
-  <h2>Bagong benta</h2>
+  <h2>Bagong benta <small class="muted" style="font-size:.7rem;font-weight:500">v32</small></h2>
   <div class="card">
     <div class="seg compact"><button data-a="mode" data-v="walkin" class="${s.mode === 'walkin' ? 'on' : ''}">Walang account <small>cash lang</small></button>
       <button data-a="mode" data-v="reg" class="${s.mode === 'reg' ? 'on' : ''}">May account <small>pwedeng utang</small></button></div>
@@ -579,7 +579,8 @@ function renderSummary() {
   const s = S.sell, t = sellTotals(), box = $('#sumBox'); if (!box) return;
   const credit = t.balance > 0;
   box.innerHTML = `<div class="t num">${peso(t.total)}</div>
-    <div class="s num">Bayad ${peso(t.paid)} · <b style="color:${credit ? 'var(--accent)' : 'var(--good)'}">${credit ? 'Utang ' + peso(t.balance) : 'Bayad na'}</b></div>`;
+    <div class="s num">Bayad ${peso(t.paid)} · <b style="color:${credit ? 'var(--accent)' : 'var(--good)'}">${credit ? 'Utang ' + peso(t.balance) : 'Bayad na'}</b></div>
+    ${num(s.tend) >= t.paid && num(s.tend) > 0 && s.method === 'CASH' ? `<div class="num" style="font-weight:800;color:var(--good)">Sukli ${peso(num(s.tend) - t.paid)}</div>` : ''}`;
   document.querySelectorAll('[data-a=payfull]').forEach(b => b.classList.toggle('on', s.paid === null));
   document.querySelectorAll('[data-a=paynone]').forEach(b => b.classList.toggle('on', s.paid !== null && num(s.paid) === 0));
   renderCredit(); renderSukli();
@@ -618,7 +619,7 @@ function bindSell(v) {
     else if (a === 'reason') { s.reason = b.dataset.v; renderSukli(); }
     else if (a === 'add') { const id = +b.dataset.p; s.items[id] = (s.items[id] || 0) + 1; renderLines(); renderSummary(); }
     else if (a === 'editprice') { const id = +b.dataset.p; s.editPrice[id] = true; renderLines(); const i = document.querySelector('[data-price="' + id + '"]'); if (i) i.focus(); }
-    else if (a === 'tend') { const t = sellTotals(); s.tend = b.dataset.v === 'exact' ? String(t.paid) : b.dataset.v; $('#tend').value = s.tend; renderSukli(); }
+    else if (a === 'tend') { const t = sellTotals(); s.tend = b.dataset.v === 'exact' ? String(t.paid) : b.dataset.v; $('#tend').value = s.tend; renderSummary(); }
     else if (a === 'inc' || a === 'dec') { const id = +b.dataset.p; s.items[id] = Math.max(0, (s.items[id] || 0) + (a === 'inc' ? 1 : -1)); clampXtra(s); renderLines(); renderSummary(); }
     else if (a === 'swap' || a === 'lend') { const id = +b.dataset.p, q = s.items[id] || 0;
       const bump = () => { const cur = s[a][id] || 0; s[a][id] = cur >= q ? 0 : cur + 1; renderLines(); };
@@ -642,7 +643,7 @@ function bindSell(v) {
   v.oninput = e => {
     const s = S.sell, t = e.target;
     if (t.id === 'paid') { s.paid = t.value === '' ? null : t.value; renderSummary(); }
-    else if (t.id === 'tend') { s.tend = t.value; renderSukli(); }
+    else if (t.id === 'tend') { s.tend = t.value; renderSummary(); }
     else if (t.id === 'final') { s.final = t.value; renderSummary(); }
     else if (t.id === 'ref') s.ref = t.value;
     else if (t.dataset.price) { s.prices[t.dataset.price] = t.value; renderSummary(); }
