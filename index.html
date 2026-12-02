@@ -489,7 +489,7 @@ async function vSell(v) {
   if (s.done) { return renderSellDone(v); }
   const branches = S.setup.branches;
   v.innerHTML = `
-  <h2>Bagong benta <small class="muted" style="font-size:.7rem;font-weight:500">v42</small></h2>
+  <h2>Bagong benta <small class="muted" style="font-size:.7rem;font-weight:500">v43</small></h2>
   <div class="card">
     <div class="seg compact"><button data-a="mode" data-v="walkin" class="${s.mode === 'walkin' ? 'on' : ''}">Walang account <small>cash lang</small></button>
       <button data-a="mode" data-v="reg" class="${s.mode === 'reg' ? 'on' : ''}">May account <small>pwedeng utang</small></button></div>
@@ -513,9 +513,9 @@ async function vSell(v) {
   </div>
   <div class="card">
     <div class="step"><span class="n">3</span>Bayad</div>
-    <div class="seg alt"><button data-a="payfull">Bayad na lahat</button><button data-a="paynone">Utang muna</button></div>
+    <div class="seg alt"><button data-a="payfull">Bayad na lahat</button><button data-a="paynone">Utang muna</button><button data-a="paypart">Bahagi lang</button></div>
     <div class="grid" style="margin-top:10px">
-      <label class="f">Kung kulang ang bayad: magkano ang binayad? (₱)<input id="paid" inputmode="decimal" placeholder="Buong halaga"></label>
+      <label class="f" id="paidWrap" style="display:none">Magkano ang binayad ngayon? (₱)<input id="paid" inputmode="decimal" placeholder="₱"></label>
       <label class="f">Paano nagbayad?<select id="method">${opts(METHODS, s.method)}</select></label>
       <label class="f" id="refWrap">Reference no.<input id="ref" placeholder="GCash/Maya/bank ref"></label>
     </div>
@@ -528,7 +528,7 @@ async function vSell(v) {
   <div id="creditBox"></div>
   <div class="sbar"><div id="sumBox"></div><button class="btn pri" id="submitSale">I-save</button></div>`;
   renderCustBox(); renderLines(); renderSummary(); bindSell(v);
-  $('#psearch').value = s.psq || ''; $('#paid').value = s.paid === null ? '' : s.paid; $('#tend').value = s.tend; $('#ref').value = s.ref; $('#final').value = s.final;
+  $('#psearch').value = s.psq || ''; if (s.partial) $('#paidWrap').style.display = ''; $('#paid').value = s.paid === null ? '' : s.paid; $('#tend').value = s.tend; $('#ref').value = s.ref; $('#final').value = s.final;
   toggleRef();
 }
 function toggleRef() { const w = $('#refWrap'); if (w) w.style.display = S.sell.method === 'CASH' ? 'none' : ''; }
@@ -612,8 +612,9 @@ function renderSummary() {
     ${t.total > 0 && s.method === 'CASH' ? '<button class="btn sm" data-a="calc" style="margin-top:4px">🧮 Sukli</button>' : ''}
     ${has('MANAGER') && t.total > 0 ? (() => { const pf = sellProfit(); return pf.missing ? '<div class="small muted">Tubo: wala pang puhunan ang ibang produkto</div>' : `<div class="small num" style="font-weight:800;color:${pf.profit >= 0 ? 'var(--good)' : 'var(--bad)'}">Tubo ${peso(pf.profit)}</div>`; })() : ''}
     ${num(s.tend) >= t.paid && num(s.tend) > 0 && s.method === 'CASH' ? `<div class="num" style="font-weight:800;color:var(--good)">Sukli ${peso(num(s.tend) - t.paid)}</div>` : ''}`;
-  document.querySelectorAll('[data-a=payfull]').forEach(b => b.classList.toggle('on', s.paid === null));
-  document.querySelectorAll('[data-a=paynone]').forEach(b => b.classList.toggle('on', s.paid !== null && num(s.paid) === 0));
+  document.querySelectorAll('[data-a=payfull]').forEach(b => b.classList.toggle('on', !s.partial && s.paid === null));
+  document.querySelectorAll('[data-a=paynone]').forEach(b => b.classList.toggle('on', !s.partial && s.paid !== null && num(s.paid) === 0));
+  document.querySelectorAll('[data-a=paypart]').forEach(b => b.classList.toggle('on', !!s.partial));
   renderCredit(); renderSukli();
 }
 const runCreditCheck = debounce(async () => {
@@ -644,7 +645,7 @@ function renderCredit() {
 function bindSell(v) {
   v.onclick = async e => {
     const b = e.target.closest('[data-a]'); if (!b) return; const s = S.sell, a = b.dataset.a;
-    if (a === 'mode') { s.mode = b.dataset.v; s.customer = null; s.check = null; s.approvalId = null; s.approvalState = null; if (s.mode === 'walkin') { s.paid = null; $('#paid').value = ''; } renderCustBox(); renderSummary(); vSellHead(); }
+    if (a === 'mode') { s.mode = b.dataset.v; s.customer = null; s.check = null; s.approvalId = null; s.approvalState = null; if (s.mode === 'walkin') { s.paid = null; s.partial = false; $('#paid').value = ''; $('#paidWrap').style.display = 'none'; } renderCustBox(); renderSummary(); vSellHead(); }
     else if (a === 'brand') { s.brand = b.dataset.v; renderLines(); }
     else if (a === 'chan') { s.channel = b.dataset.v; document.querySelectorAll('[data-a=chan]').forEach(x => x.classList.toggle('on', x.dataset.v === s.channel)); renderSummary(); }
     else if (a === 'reason') { s.reason = b.dataset.v; renderSukli(); }
@@ -664,8 +665,9 @@ function bindSell(v) {
         $('#hnew', pm).onclick = () => { pm.remove(); newCustomerModal(c => { s.mode = 'reg'; s.customer = {customer_id:c.id, full_name:c.name, code:c.code, receivable:0}; s.check = null; renderCustBox(); renderSummary(); bump(); }); };
         return; }
       bump(); }
-    else if (a === 'payfull') { s.paid = null; $('#paid').value = ''; renderSummary(); }
-    else if (a === 'paynone') { s.paid = 0; $('#paid').value = '0'; renderSummary(); }
+    else if (a === 'payfull') { s.paid = null; s.partial = false; $('#paid').value = ''; $('#paidWrap').style.display = 'none'; renderSummary(); }
+    else if (a === 'paynone') { s.paid = 0; s.partial = false; $('#paid').value = '0'; $('#paidWrap').style.display = 'none'; renderSummary(); }
+    else if (a === 'paypart') { s.partial = true; if (s.paid === null || num(s.paid) === 0) { s.paid = ''; $('#paid').value = ''; } $('#paidWrap').style.display = ''; $('#paid').focus(); renderSummary(); }
     else if (a === 'clearcust') { s.customer = null; s.check = null; s.approvalId = null; renderCustBox(); renderSummary(); }
     else if (a === 'pickcust') { s.customer = s.results[+b.dataset.i]; s.check = null; renderCustBox(); renderSummary(); }
     else if (a === 'newcust') { newCustomerModal(c => { s.customer = {customer_id:c.id, full_name:c.name, code:c.code, receivable:0}; renderCustBox(); renderSummary(); }); }
@@ -675,7 +677,7 @@ function bindSell(v) {
   };
   v.oninput = e => {
     const s = S.sell, t = e.target;
-    if (t.id === 'paid') { s.paid = t.value === '' ? null : t.value; renderSummary(); }
+    if (t.id === 'paid') { s.paid = t.value === '' ? (s.partial ? 0 : null) : t.value; renderSummary(); }
     else if (t.id === 'psearch') { s.psq = t.value; renderLines(); }
     else if (t.id === 'tend') { s.tend = t.value; renderSummary(); }
     else if (t.id === 'final') { s.final = t.value; renderSummary(); }
