@@ -231,7 +231,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '52';
+const APP_VER = '53';
 (function () {
   const check = async () => {
     try {
@@ -457,11 +457,10 @@ async function vHome(v) {
   const isToday = st.date === manilaToday();
   v.innerHTML = `<div class="row between"><h2 style="margin:0">${isToday ? greet + ', ' + esc(S.me.name) + '!' : 'Transaksyon'}</h2></div>
   ${pending ? `<a class="notice info" href="#approvals" style="display:block;margin-top:8px;text-decoration:none;color:inherit"><b>${pending}</b> na hiling ang naghihintay ng approval →</a>` : ''}
-  <div class="txq">${quick.map(q => `<a href="#${q[0]}">${q[1]}</a>`).join('')}</div>
   <div class="tdrow"><button class="btn ghost sm" id="tprev" aria-label="Nakaraang araw">←</button>
     <input type="date" id="tdate" value="${st.date}" style="flex:1;min-width:0" max="${manilaToday()}"><button class="btn ghost sm" id="tnext" aria-label="Susunod na araw" ${isToday ? 'disabled' : ''}>→</button>${isToday ? '' : '<button class="btn ghost sm" id="ttoday">Ngayon</button>'}</div>
-  <div class="tstats"><div class="stat"><div class="k">Benta</div><div class="v num">${pesoS(sum('BENTA'))}</div></div>
-    <div class="stat"><div class="k">Natanggap</div><div class="v num">${pesoS(sum('SINGIL'))}</div></div>
+  <div class="tstats" style="grid-template-columns:repeat(${sum('SINGIL') + sum('BENTA') > 0 && Math.abs(sum('BENTA') - sum('SINGIL')) > 0.005 ? 3 : 2},1fr)"><div class="stat"><div class="k">Benta</div><div class="v num">${pesoS(sum('BENTA'))}</div></div>
+    ${Math.abs(sum('BENTA') - sum('SINGIL')) > 0.005 ? `<div class="stat"><div class="k">Natanggap</div><div class="v num">${pesoS(sum('SINGIL'))}</div></div>` : ''}
     <div class="stat"><div class="k">Lumabas</div><div class="v num">${pesoS(labas)}</div></div></div>
   <div class="chips">${TX_FILTERS.map(f => `<button class="chip ${st.f === f[0] ? 'on' : ''}" data-f="${f[0]}">${f[1]}</button>`).join('')}</div>
   <div class="card" style="padding:4px 12px;margin-top:8px">${shown.length ? shown.map((r, i) => {
