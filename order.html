@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="tl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mag-order | BABAH LPG Trading</title>
+<meta name="description" content="Mag-order ng LPG, deliver sa bahay mo.">
+<style>
+:root{--ink:#111827;--navy:#12243A;--red:#d92d20;--bg:#eef1f5;--card:#fff;--line:#d9dee6;--muted:#64748b;--ok:#15803d}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
+header{background:var(--navy);padding:14px 16px 18px;text-align:center;color:#fff}
+header img{height:54px;display:block;margin:0 auto 8px}
+header h1{margin:0;font-size:1.25rem;font-weight:900}
+header p{margin:4px 0 0;font-size:.9rem;opacity:.8}
+main{max-width:640px;margin:0 auto;padding:16px}
+h2{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:18px 2px 8px}
+.grid{display:grid;grid-template-columns:1fr;gap:10px}
+.p{display:flex;align-items:center;gap:12px;background:var(--card);border:1.5px solid var(--line);border-left:6px solid var(--bc,#334155);border-radius:16px;padding:12px 12px 12px 14px}
+.p.on{border-color:var(--bc);box-shadow:0 0 0 2px var(--bc)}
+.p .i{flex:1;min-width:0}
+.p .n{font-weight:900;font-size:1.05rem;line-height:1.2}
+.p .pr{font-weight:900;font-size:1.2rem;color:var(--bc);margin-top:2px}
+.p .out{display:inline-block;margin-top:4px;font-size:.78rem;font-weight:800;color:#b42318;background:#fde8e6;border-radius:999px;padding:2px 10px}
+.p.na{opacity:.6}
+.st{display:flex;align-items:center;gap:4px;flex:none}
+.st button{width:44px;height:44px;border-radius:50%;border:0;background:var(--ink);color:#fff;font-size:1.6rem;font-weight:800;line-height:1;cursor:pointer}
+.st button:disabled{opacity:.25}
+.st b{min-width:34px;text-align:center;font-size:1.3rem}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(15,23,42,.1);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));z-index:10}
+.bar .in{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.bar .t{flex:1;min-width:0}.bar small{display:block;color:var(--muted);font-weight:700;font-size:.78rem}.bar b{font-size:1.5rem;font-weight:900}
+.btn{border:0;border-radius:16px;min-height:54px;padding:0 22px;font-size:1.05rem;font-weight:900;cursor:pointer;background:var(--red);color:#fff}
+.btn:disabled{opacity:.4}
+.btn.ghost{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+.sheet{position:fixed;inset:0;background:rgba(10,20,32,.55);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.sheet.show{display:flex}
+.sheet .box{background:#fff;width:min(560px,100%);max-height:94vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+@media(min-width:640px){.sheet{align-items:center}.sheet .box{border-radius:20px}}
+.sheet h3{margin:0 0 4px;font-size:1.25rem}
+label{display:flex;flex-direction:column;gap:4px;margin-top:12px;font-size:.78rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+input,textarea{font:inherit;font-size:1rem;font-weight:500;text-transform:none;letter-spacing:0;color:var(--ink);border:1.5px solid var(--line);border-radius:14px;padding:12px;min-height:50px;width:100%;background:#fff}
+textarea{min-height:84px;resize:vertical}
+.sum{background:#f6f7f9;border-radius:14px;padding:10px 12px;margin-top:12px;font-size:.95rem}
+.sum div{display:flex;justify-content:space-between;gap:10px;padding:2px 0}
+.sum .tot{border-top:1.5px solid var(--ink);margin-top:6px;padding-top:6px;font-weight:900;font-size:1.15rem}
+.err{background:#fde8e6;color:#b42318;border-radius:12px;padding:10px 12px;margin-top:12px;font-weight:700;display:none}
+.row{display:flex;gap:10px;margin-top:16px}.row .btn{flex:1}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.done{text-align:center;padding:30px 10px}
+.done .ck{width:76px;height:76px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:2.4rem;margin:0 auto 12px}
+.done h2{font-size:1.5rem;color:var(--ink);text-transform:none;letter-spacing:0;margin:0 0 6px}
+.done .no{display:inline-block;background:#fff;border:1.5px dashed var(--ink);border-radius:12px;padding:8px 16px;font-weight:900;font-size:1.2rem;margin:10px 0}
+.muted{color:var(--muted)}
+.note{margin:14px 2px 0;font-size:.85rem;color:var(--muted);text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <img src="data:image/png;base64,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" alt="BABAH LPG Trading">
+  <h1>Mag-order ng LPG</h1>
+  <p>Piliin ang kailangan mo. Deliver sa bahay mo.</p>
+</header>
+<main id="main"><div class="muted" style="text-align:center;padding:30px">Sandali lang…</div></main>
+<div class="bar" id="bar" hidden><div class="in"><div class="t"><small id="cnt">Walang napili</small><b id="tot">₱0</b></div><button class="btn" id="go" disabled>Order na</button></div></div>
+
+<div class="sheet" id="sheet"><div class="box" id="box"></div></div>
+
+<script>
+const SB_URL = "https://etqdttwqqpigmkdzdjbp.supabase.co";
+const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV0cWR0dHdxcXBpZ21rZHpkamJwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxODQ1NjgsImV4cCI6MjExMTc2MDU2OH0.-t3eN0gFLYcCenIptA9JSba5iRB6loMDOQiArxWcHno";
+const BC = ['#d92d20','#111827','#64748b','#9f1d14','#334155','#e5484d'];
+const $ = s => document.querySelector(s);
+const peso = n => '₱' + Number(n).toLocaleString('en-PH', {maximumFractionDigits:2});
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function rpc(fn, body) {
+  const r = await fetch(SB_URL + '/rest/v1/rpc/' + fn, {method:'POST', headers:{apikey:SB_KEY, Authorization:'Bearer ' + SB_KEY, 'Content-Type':'application/json'}, body:JSON.stringify(body || {})});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.message || 'Hindi makakonekta. Subukan ulit.');
+  return j;
+}
+let prods = [], qty = {}, key = null;
+try { key = sessionStorage.getItem('okey'); } catch (e) {}
+if (!key) { key = 'W' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); try { sessionStorage.setItem('okey', key); } catch (e) {} }
+const nm = p => p.brand + ' ' + Number(p.size_kg) + 'kg';
+const color = p => { let h = 0; for (const ch of String(p.brand)) h = (h * 31 + ch.charCodeAt(0)) % 997; return BC[h % BC.length]; };
+function total() { return prods.reduce((a, p) => a + (qty[p.id] || 0) * Number(p.price), 0); }
+function count() { return prods.reduce((a, p) => a + (qty[p.id] || 0), 0); }
+function drawBar() {
+  const c = count(); $('#cnt').textContent = c ? c + ' piraso' : 'Walang napili'; $('#tot').textContent = peso(total()); $('#go').disabled = !c;
+}
+function draw() {
+  let brand = '', h = '';
+  prods.forEach(p => {
+    if (p.brand !== brand) { brand = p.brand; h += `<h2>${esc(brand)}</h2><div class="grid">`.replace(/^/, h ? '</div>' : ''); }
+    const q = qty[p.id] || 0, na = !p.available;
+    h += `<div class="p ${q ? 'on' : ''} ${na ? 'na' : ''}" style="--bc:${color(p)}"><div class="i"><div class="n">${esc(nm(p))}</div><div class="pr">${peso(p.price)}</div>${na ? '<span class="out">Ubos muna</span>' : ''}</div>
+      ${na ? '' : `<div class="st"><button data-m="${p.id}" ${q ? '' : 'disabled'} aria-label="bawas">−</button><b>${q}</b><button data-a="${p.id}" aria-label="dagdag">+</button></div>`}</div>`;
+  });
+  h += prods.length ? '</div><p class="note">Bayad pagdating ng order (cash on delivery). Tatawagan ka namin para kumpirmahin.</p>' : '<p class="muted" style="text-align:center;padding:30px">Wala pang produktong ibinebenta online. Subukan ulit mamaya.</p>';
+  $('#main').innerHTML = h; drawBar();
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-a]'), m = e.target.closest('[data-m]');
+  if (a) { const id = a.dataset.a; qty[id] = Math.min(20, (qty[id] || 0) + 1); draw(); }
+  if (m) { const id = m.dataset.m; qty[id] = Math.max(0, (qty[id] || 0) - 1); draw(); }
+});
+function openSheet(html) { $('#box').innerHTML = html; $('#sheet').classList.add('show'); }
+function closeSheet() { $('#sheet').classList.remove('show'); }
+$('#sheet').addEventListener('mousedown', e => { if (e.target.id === 'sheet') closeSheet(); });
+$('#go').onclick = () => {
+  const lines = prods.filter(p => qty[p.id]);
+  let saved = {}; try { saved = JSON.parse(localStorage.getItem('ocust') || '{}'); } catch (e) {}
+  openSheet(`<h3>Kumpletuhin ang order</h3><div class="sum">${lines.map(p => `<div><span>${qty[p.id]} × ${esc(nm(p))}</span><b>${peso(qty[p.id] * p.price)}</b></div>`).join('')}<div class="tot"><span>Total</span><span>${peso(total())}</span></div></div>
+    <form id="f" autocomplete="on"><label>Pangalan<input id="fn" name="name" autocomplete="name" value="${esc(saved.n || '')}" required></label>
+    <label>Cellphone number<input id="fp" name="tel" type="tel" inputmode="tel" autocomplete="tel" value="${esc(saved.p || '')}" placeholder="09xx xxx xxxx" required></label>
+    <label>Address ng deliver<textarea id="fa" name="address" autocomplete="street-address" placeholder="Bahay no., kalye, barangay, landmark" required>${esc(saved.a || '')}</textarea></label>
+    <label>Tala (hindi kailangan)<input id="fo" placeholder="hal. may palit-tangke, anong oras, atbp."></label>
+    <input class="hp" id="fw" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <div class="err" id="fe"></div>
+    <div class="row"><button class="btn ghost" type="button" id="fx">Balik</button><button class="btn" type="submit" id="fs">Ipadala ang order</button></div></form>`);
+  $('#fx').onclick = closeSheet;
+  $('#f').onsubmit = async ev => {
+    ev.preventDefault(); const er = $('#fe'); er.style.display = 'none';
+    if ($('#fw').value) return;
+    const b = $('#fs'); b.disabled = true; b.textContent = 'Ipinapadala…';
+    try {
+      const r = await rpc('public_place_order', {p_name:$('#fn').value, p_phone:$('#fp').value, p_address:$('#fa').value, p_notes:$('#fo').value, p_items:lines.map(p => ({product_id:p.id, qty:qty[p.id]})), p_key:key});
+      try { localStorage.setItem('ocust', JSON.stringify({n:$('#fn').value, p:$('#fp').value, a:$('#fa').value})); sessionStorage.removeItem('okey'); } catch (e) {}
+      $('#bar').hidden = true;
+      openSheet(`<div class="done"><div class="ck">✓</div><h2>Natanggap na ang order mo!</h2><div class="no">${esc(r.order_no)}</div><p>Total: <b>${peso(r.total)}</b> (bayad pagdating)</p><p class="muted">Tatawagan o imi-message ka namin para kumpirmahin at sabihin kung anong oras darating.</p><button class="btn" id="fd" style="width:100%;margin-top:10px">Sige, salamat!</button></div>`);
+      $('#fd').onclick = () => location.reload();
+    } catch (x) { er.textContent = x.message; er.style.display = 'block'; b.disabled = false; b.textContent = 'Ipadala ang order'; }
+  };
+};
+(async () => {
+  try { const c = await rpc('public_catalog'); prods = c.products || []; $('#bar').hidden = false; draw(); }
+  catch (e) { $('#main').innerHTML = '<p class="muted" style="text-align:center;padding:30px">Hindi ma-load ang mga produkto ngayon. I-refresh ang page o subukan ulit mamaya.</p>'; }
+})();
+</script>
+</body>
+</html>

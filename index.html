@@ -65,7 +65,7 @@ main{padding-block:16px 60px}
 .mtile b{font-size:1.02rem;font-weight:800;line-height:1.2}.mtile span{display:none;font-size:.82rem;opacity:.9;line-height:1.3}
 .mtile .badge{position:absolute;top:8px;right:8px;background:#fff;color:#d92d20;border-radius:99px;min-width:26px;height:26px;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:.85rem;padding:0 7px}
 .mtile:active{transform:scale(.97)}
-.c-sell{--tc:#d92d20}.c-collect{--tc:#111827}.c-expenses{--tc:#9f1d14}.c-customers{--tc:#334155}.c-suppliers,.c-stock{--tc:#1f2937}.c-hiram{--tc:#d92d20}.c-approvals{--tc:#b42318}.c-dashboard,.c-records{--tc:#475569}.c-setup{--tc:#64748b}
+.c-sell{--tc:#d92d20}.c-collect{--tc:#111827}.c-expenses{--tc:#9f1d14}.c-customers{--tc:#334155}.c-suppliers,.c-stock{--tc:#1f2937}.c-hiram{--tc:#d92d20}.c-approvals{--tc:#b42318}.c-orders{--tc:#d92d20}.c-dashboard,.c-records{--tc:#475569}.c-setup{--tc:#64748b}
 @media (min-width:701px){.mtiles{grid-template-columns:repeat(4,1fr);gap:14px}.mtile{min-height:130px;padding:18px}.mtile span{display:block}}
 .tiles{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));margin-top:14px}
 .tile{display:flex;flex-direction:column;gap:6px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;text-decoration:none;color:var(--ink);position:relative;min-height:120px}
@@ -371,7 +371,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '90';
+const APP_VER = '91';
 (function () {
   const check = async () => {
     try {
@@ -461,6 +461,7 @@ const ICON = {
   hiram:'<rect x="7" y="8" width="10" height="13" rx="4"/><path d="M9.5 8V5.5a2.5 2.5 0 015 0V8M5 14h2M17 14h2"/>',
   stock:'<path d="M3 8l9-5 9 5v9l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v9"/>',
   suppliers:'<path d="M1 6h13v10H1z"/><path d="M14 9h4.5L22 12.5V16h-8"/><circle cx="6" cy="18" r="2"/><circle cx="17.5" cy="18" r="2"/>',
+  orders:'<path d="M6 16V11a6 6 0 1112 0v5l1.5 2h-15z"/><path d="M10 21h4"/>',
   approvals:'<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>',
   dashboard:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   setup:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>'
@@ -472,6 +473,7 @@ const TABS = [
   ['menu','Menu','Menu','Lahat ng pahina',() => true],
   ['sell','Benta','Bagong Benta','Mag-benta ng LPG, cash o utang',() => has('CASHIER','MANAGER','ENCODER','STAFF')],
   ['collect','Singil','Tumanggap ng Bayad','Bayad ng customer sa utang nila',() => has('CASHIER','MANAGER','ACCOUNTANT','STAFF')],
+  ['orders','Online','Online Order','Order ng customer mula sa link (view at order)',() => has('CASHIER','MANAGER','ENCODER','STAFF')],
   ['customers','Customer','Mga Customer','Hanapin o magdagdag ng customer',() => has('CASHIER','MANAGER','ENCODER','ACCOUNTANT','STAFF')],
   ['suppliers','Supplier','Supplier at Stock','Pag-load ng LPG, tanggap ng stock, bayad sa supplier',() => has('MANAGER','LOADER','ENCODER','ACCOUNTANT','STAFF')],
   ['stock','Stock','Bilang ng Stock','Bilangin ang puno at walang laman, itama ang kulang o sobra',() => has('MANAGER','LOADER','ENCODER','STAFF')],
@@ -557,15 +559,24 @@ function route() {
   $('#tabs').innerHTML = navTabs.map(t => `<a href="#${t.id}" class="${(t.more ? t.on : t.id === id) ? 'on' : ''}">${t.more ? '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>' : svg(t.id)}<span>${t.label}</span></a>`).join('');
   window.scrollTo(0, 0);
   const v = $('#view'); v.innerHTML = '<div class="loading">Loading…</div>';
-  const fn = {home:vHome, dashboard:vDashboard, sell:vSell, collect:vCollect, customers:vCustomers, suppliers:vSuppliers, stock:vStock, hiram:vHiram, expenses:vExpenses, approvals:vApprovals, records:vRecords, setup:vSetup, menu:vMenu}[id];
+  const fn = {orders:vOrders, home:vHome, dashboard:vDashboard, sell:vSell, collect:vCollect, customers:vCustomers, suppliers:vSuppliers, stock:vStock, hiram:vHiram, expenses:vExpenses, approvals:vApprovals, records:vRecords, setup:vSetup, menu:vMenu}[id];
   freshBase(8000).then(() => fn(v)).catch(e => { v.innerHTML = `<div class="notice bad">${esc(e.message)}</div>`; });
 }
 async function refreshBase() { S.setup = await rpc('api_setup_data'); S.stock = await rpc('api_stock'); S.baseAt = Date.now(); }
 /* Laging bago ang laman: kung ano ang binago ng owner (presyo, produkto, customer, stock) lalabas din sa cashier */
 async function freshBase(maxAge) { if (!S.setup || Date.now() - (S.baseAt || 0) < maxAge) return; try { await refreshBase(); } catch (e) {} }
+async function checkOrders() {
+  if (!S.me || !TABS.find(t => t.id === 'orders').ok()) return;
+  const n = Number(await rpc('api_online_order_count')) || 0, was = S.onlineNew;
+  S.onlineNew = n;
+  document.querySelectorAll('[data-nav="orders"] .nbadge, a[href="#orders"] .nbadge').forEach(e => e.remove());
+  if (n && was !== undefined && n > was && S.route !== 'orders') toast('🛒 May bagong online order! (' + n + ')');
+  if (S.route === 'orders' && n !== was && !document.querySelector('.modal-bg')) { const v = $('#view'); if (v) vOrders(v); }
+}
 async function liveSync() {
   if (document.hidden || !S.me || !S.setup) return;
   try { await refreshBase(); } catch (e) { return; }
+  try { await checkOrders(); } catch (e) {}
   if (S.route === 'sell' && S.sell && !S.sell.done && !document.querySelector('.modal-bg') && $('#lines')) { try { renderLines(); renderSummary(); } catch (e) {} }
 }
 setInterval(liveSync, 30000);
@@ -585,11 +596,43 @@ async function vMenu(v) {
   let pending = 0;
   if (has('MANAGER')) { try { pending = (await rpc('api_approvals')).pending.length; } catch (e) {} }
   v.innerHTML = `<h2>${greet}, ${esc(S.me.name)}!</h2><p class="muted" style="margin:4px 0 0">Piliin kung ano ang gagawin.</p>
-  <div class="mtiles">${TABS.filter(t => t.id !== 'menu' && t.id !== 'home' && t.ok()).map(t => `<a class="mtile c-${t.id}" href="#${t.id}">${svg(t.id)}<b>${esc(t.label === 'Ulat' ? 'Ulat' : t.title.replace(/ \(.*\)/, ''))}</b><span>${esc(t.hint)}</span>${t.id === 'approvals' && pending ? `<em class="badge">${pending}</em>` : ''}</a>`).join('')}</div>
+  <div class="mtiles">${TABS.filter(t => t.id !== 'menu' && t.id !== 'home' && t.ok()).map(t => `<a class="mtile c-${t.id}" href="#${t.id}">${svg(t.id)}<b>${esc(t.label === 'Ulat' ? 'Ulat' : t.title.replace(/ \(.*\)/, ''))}</b><span>${esc(t.hint)}</span>${t.id === 'approvals' && pending ? `<em class="badge">${pending}</em>` : ''}${t.id === 'orders' && S.onlineNew ? `<em class="badge">${S.onlineNew}</em>` : ''}</a>`).join('')}</div>
   <button class="lo lo-menu" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8M6.3 6.8a8 8 0 1011.4 0"/></svg><span>Mag-logout</span></button>
   <div class="card flat" style="margin-top:16px"><b>Paalala:</b> Hindi mabubura ang naitalang benta o bayad. Kung may maling pasok, sabihin sa manager o owner para maitama nang may talaan.</div>`;
 }
 
+
+/* ---------- ONLINE ORDERS ---------- */
+const ORDER_LINK = 'https://shalaika.github.io/babah/order.html';
+async function vOrders(v) {
+  const st = S.ord || (S.ord = {f:'NEW'});
+  const rows = await rpc('api_online_orders', {p_status:st.f});
+  try { S.onlineNew = Number(await rpc('api_online_order_count')) || 0; } catch (e) {}
+  const when = t => new Date(t).toLocaleString('en-PH', {timeZone:'Asia/Manila', month:'short', day:'numeric', hour:'numeric', minute:'2-digit'});
+  v.innerHTML = `<h2>Online Order</h2>
+  <div class="card flat" style="margin-bottom:10px"><b>Link para sa customer</b><div class="small muted" style="margin:2px 0 8px">I-send sa Messenger, i-post sa Facebook page o i-print bilang QR.</div>
+    <div class="row"><input readonly id="olink" value="${ORDER_LINK}" style="flex:1;min-width:0"><button class="btn" id="ocopy">Kopyahin</button></div></div>
+  <div class="chips tchips">${[['NEW','Bago'],['DONE','Tapos na'],['CANCELLED','Kinansela'],['ALL','Lahat']].map(f => `<button class="chip ${st.f === f[0] ? 'on' : ''}" data-f="${f[0]}">${f[1]}${f[0] === 'NEW' && S.onlineNew ? ` <em>${S.onlineNew}</em>` : ''}</button>`).join('')}</div>
+  <div class="olist">${rows.length ? rows.map((o, i) => `<div class="card ord ${o.status}"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px"><div style="min-width:0"><b>${esc(o.customer_name)}</b> <span class="muted small">${esc(o.order_no)}</span><div class="small muted">${when(o.created_at)}</div></div><b class="num" style="font-size:1.2rem">${peso(o.total)}</b></div>
+    <div style="margin:8px 0">${(o.items || []).map(it => `<div>${it.qty} × ${esc(it.name)}</div>`).join('')}</div>
+    <div class="small"><a href="tel:${esc(o.phone_digits || o.phone)}"><b>${esc(o.phone)}</b></a><br>${esc(o.address)}${o.notes ? `<br><i>${esc(o.notes)}</i>` : ''}</div>
+    ${o.status === 'NEW' ? `<div class="row" style="margin-top:10px"><button class="btn pri grow" data-sell="${i}">Gawing benta</button><button class="btn ghost" data-x="${i}">Kanselahin</button></div>` : `<div class="small muted" style="margin-top:6px">${o.status === 'DONE' ? 'Tapos na' + (o.invoice_id ? '' : '') : 'Kinansela' + (o.cancel_reason ? ': ' + esc(o.cancel_reason) : '')}</div>`}</div>`).join('') : '<div class="tempty"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICON.orders + '</svg><b>Walang order</b><span>Lalabas dito ang order ng customer galing sa link.</span></div>'}</div>`;
+  $('#ocopy').onclick = async () => { try { await navigator.clipboard.writeText(ORDER_LINK); toast('Na-copy ang link'); } catch (e) { $('#olink').select(); toast('Piliin at kopyahin ang link'); } };
+  v.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { st.f = b.dataset.f; vOrders(v); });
+  v.querySelectorAll('[data-sell]').forEach(b => b.onclick = () => {
+    const o = rows[+b.dataset.sell], n = newSell();
+    n.channel = 'DELIVERY'; n.orderId = o.id; n.orderInfo = o.customer_name + ' · ' + o.order_no;
+    (o.items || []).forEach(it => { n.items[it.product_id] = (n.items[it.product_id] || 0) + Number(it.qty); n.prices[it.product_id] = Number(it.price); });
+    S.sell = n; location.hash = '#sell';
+  });
+  v.querySelectorAll('[data-x]').forEach(b => b.onclick = () => {
+    const o = rows[+b.dataset.x];
+    const m = modal(`<h3>Kanselahin ang ${esc(o.order_no)}?</h3><label>Dahilan<input id="orr" placeholder="hal. walang stock, hindi sumasagot"></label><div class="row" style="margin-top:12px"><button class="btn ghost" id="orn">Hindi</button><button class="btn pri grow" id="ory">Kanselahin</button></div>`);
+    $('#orn', m).onclick = () => m.remove();
+    $('#ory', m).onclick = e => { const why = $('#orr', m).value.trim(); if (!why) { toast('Isulat ang dahilan', true); return; }
+      act(e.target, async () => { await rpc('api_online_order_cancel', {p_id:o.id, p_reason:why}); m.remove(); toast('Nakansela ang order'); vOrders(v); }); };
+  });
+}
 
 /* ---------- TRANSAKSYON (home feed) ---------- */
 const TX_KIND = {BENTA:['🛒','Benta','var(--good)'], SINGIL:['💵','Singil','var(--good)'], LOADING:['🚚','Loading','var(--bad)'], BAYAD_SUPPLIER:['🏦','Bayad sa supplier','var(--bad)'], GASTOS:['🧾','Gastos','var(--bad)'], TANGKE:['📦','Tangke','var(--muted)'], STOCK:['📋','Bilang ng stock','var(--muted)']};
@@ -695,6 +738,7 @@ async function vSell(v) {
   const branches = S.setup.branches;
   v.innerHTML = `
   <h2>Bagong benta <small class="muted" style="font-size:.7rem;font-weight:500">v${APP_VER}</small></h2>
+  ${s.orderId ? `<div class="notice info">🛒 Online order: <b>${esc(s.orderInfo)}</b> — i-save para matapos ang order.</div>` : ''}
   <div class="card">
     <div class="seg compact"><button data-a="mode" data-v="walkin" class="${s.mode === 'walkin' ? 'on' : ''}">Walang Account<small>Cash Only</small></button>
       <button data-a="mode" data-v="reg" class="${s.mode === 'reg' ? 'on' : ''}">May Account<small>Pwedeng Utang</small></button></div>
@@ -947,6 +991,7 @@ async function submitSale(confirmed) {
   const r = await rpc('api_create_sale', {p_customer:cid, p_branch:s.branch, p_channel:s.channel, p_items:items, p_discount:t.disc, p_initial:t.paid,
     p_method:s.method, p_reference:s.ref.trim() || null, p_client_request_id:s.reqId, p_approval:needsApproval ? s.approvalId : null, p_swaps:xl('swap'), p_lends:xl('lend'), p_discount_reason:t.disc > 0 ? s.reason : null});
   bumpFav(items);
+  if (s.orderId) { try { await rpc('api_online_order_done', {p_id:s.orderId, p_invoice:r.invoice_id || null}); S.onlineNew = Math.max(0, (S.onlineNew || 1) - 1); } catch (e) {} }
   const tendN = num(s.tend);
   s.done = {...r, tend:(s.method === 'CASH' && tendN >= t.paid && tendN > 0) ? tendN : 0, customer:s.mode === 'walkin' ? 'Walk-in' : s.customer.full_name, method:s.method, lines:items.map(i => ({name:prodName(S.setup.products.find(p => p.id === i.product_id)), qty:i.qty, price:i.unit_price}))};
   S.stock = await rpc('api_stock');
