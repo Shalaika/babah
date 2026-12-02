@@ -328,7 +328,6 @@ td.r,th.r{text-align:right}
   nav.tabs a:hover{background:var(--surface2)}
   nav.tabs a.on{background:var(--ink);color:#fff;border-left:0}
   nav.tabs a.on svg{background:#d92d20;color:#fff}
-  nav.tabs a.on::after{content:'';position:absolute;right:12px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#d92d20}
   nav.tabs a[href="#suppliers"],nav.tabs a[href="#expenses"],nav.tabs a[href="#setup"]{margin-top:16px}
   nav.tabs a[href="#suppliers"]::before,nav.tabs a[href="#expenses"]::before,nav.tabs a[href="#setup"]::before{top:-11px}
 }
@@ -340,6 +339,20 @@ td.r,th.r{text-align:right}
   nav.tabs a.on svg{background:#fde8e6;color:#d92d20}
   nav.tabs a.on span{font-weight:900}
 }
+
+/* Logout: nasa ilalim ng menu */
+.navout{display:none}
+.lo{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px;border-radius:16px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font-weight:800;font-size:1rem;cursor:pointer}
+.lo svg{width:22px;height:22px;fill:none;stroke:#d92d20;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lo:active{background:#fde8e6}
+.lo-menu{margin-top:18px}
+@media (min-width:701px){
+  nav.tabs{display:flex;flex-direction:column}
+  nav.tabs .wrap{flex:none}
+  .navout{display:block;margin-top:auto;padding:16px 14px 20px}
+  .lo-menu{display:none}
+}
+.who button{display:none}
 </style>
 </head>
 <body>
@@ -348,7 +361,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '81';
+const APP_VER = '83';
 (function () {
   const check = async () => {
     try {
@@ -511,11 +524,11 @@ async function enter() {
   $('#app').innerHTML = `
   <header class="top"><div class="wrap">
     <div class="brand"><span class="logo"><img src="${LOGO}" alt="BABAH LPG Trading"></span></div>
-    <div class="who"><div class="wtxt"><b>${esc(S.me.name)}</b> · ${esc(ROLE_LABEL[S.me.role] || S.me.role)}<br>${esc(S.me.branch_name || '')}</div><button id="logout" aria-label="Mag-logout" title="Logout">⏻</button></div>
+    <div class="who"><div class="wtxt"><b>${esc(S.me.name)}</b> · ${esc(ROLE_LABEL[S.me.role] || S.me.role)}<br>${esc(S.me.branch_name || '')}</div></div>
   </div></header>
-  <nav class="tabs"><div class="wrap" id="tabs"></div></nav>
+  <nav class="tabs"><div class="wrap" id="tabs"></div><div class="navout"><button class="lo" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8M6.3 6.8a8 8 0 1011.4 0"/></svg><span>Mag-logout</span></button></div></nav>
   <main class="wrap" id="view"></main>`;
-  $('#logout').onclick = () => sb.auth.signOut();
+  document.addEventListener('click', e => { if (e.target.closest('.lo')) sb.auth.signOut(); });
   window.onhashchange = route;
   if (!location.hash || !TABS.some(t => '#' + t.id === location.hash && t.ok())) location.hash = has('MANAGER', 'ACCOUNTANT') ? '#home' : (TABS.find(t => t.id === 'sell' && t.ok()) ? '#sell' : '#home');
   route();
@@ -562,6 +575,7 @@ async function vMenu(v) {
   if (has('MANAGER')) { try { pending = (await rpc('api_approvals')).pending.length; } catch (e) {} }
   v.innerHTML = `<h2>${greet}, ${esc(S.me.name)}!</h2><p class="muted" style="margin:4px 0 0">Piliin kung ano ang gagawin.</p>
   <div class="mtiles">${TABS.filter(t => t.id !== 'menu' && t.id !== 'home' && t.ok()).map(t => `<a class="mtile c-${t.id}" href="#${t.id}">${svg(t.id)}<b>${esc(t.label === 'Ulat' ? 'Ulat' : t.title.replace(/ \(.*\)/, ''))}</b><span>${esc(t.hint)}</span>${t.id === 'approvals' && pending ? `<em class="badge">${pending}</em>` : ''}</a>`).join('')}</div>
+  <button class="lo lo-menu" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8M6.3 6.8a8 8 0 1011.4 0"/></svg><span>Mag-logout</span></button>
   <div class="card flat" style="margin-top:16px"><b>Paalala:</b> Hindi mabubura ang naitalang benta o bayad. Kung may maling pasok, sabihin sa manager o owner para maitama nang may talaan.</div>`;
 }
 
