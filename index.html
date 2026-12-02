@@ -289,7 +289,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '73';
+const APP_VER = '74';
 (function () {
   const check = async () => {
     try {
@@ -1091,8 +1091,11 @@ async function vStock(v, branchId) {
   <div class="sbar" style="margin-top:10px"><div id="scprev" class="small muted" style="flex:1"></div><button class="btn pri" id="scgo">${isOpen ? 'I-save ang panimulang stock' : 'I-save ang bilang'}</button></div>
   <div class="sec"><h2>Mga nakaraang bilang</h2></div>
   <div class="card scroll"><table><thead><tr><th>Petsa</th><th>Uri</th><th>Ref</th><th class="r">${blind ? '' : 'Pagkakaiba (₱)'}</th><th>Ni</th></tr></thead><tbody>
-  ${d.history.map(h => `<tr><td>${fdate(h.counted_at)}</td><td>${h.kind === 'OPENING' ? 'Panimula' : 'Bilang'}</td><td>${esc(h.count_ref)}</td><td class="r num">${h.variance_value == null ? '—' : peso(h.variance_value)}</td><td class="small">${esc(h.by_name || '')}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Wala pa.</td></tr>'}</tbody></table></div>`;
+  ${d.history.map(h => `<tr><td>${fdate(h.counted_at)}</td><td>${h.kind === 'OPENING' ? 'Panimula' : h.kind === 'CHECK' ? 'Tseke ng staff' : 'Bilang'}</td><td>${esc(h.count_ref)}</td><td class="r num">${h.variance_value == null ? '—' : peso(h.variance_value)}${h.kind === 'CHECK' && !blind ? (h.applied ? ' <span class="small muted">✔ naitama na</span>' : (h.diff_lines > 0 ? ` <button class="btn sm pri" data-apply="${h.id}">Itama ang stock</button>` : ' <span class="small muted">walang diff</span>')) : ''}</td><td class="small">${esc(h.by_name || '')}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Wala pa.</td></tr>'}</tbody></table></div>`;
   $('#sbr').onchange = e => vStock(v, +e.target.value);
+  $$('[data-apply]', v).forEach(b => b.onclick = () => { const m = modal(`<h3>Itama ang stock?</h3><p class="small muted">Idadagdag o ibabawas sa system ang pagkakaiba na nakita ng staff. Hindi na ito mababawi.</p><div class="row"><button class="btn pri grow" id="apy">Oo, itama</button><button class="btn ghost" id="apn">Hindi muna</button></div>`);
+    $('#apn', m).onclick = () => m.remove();
+    $('#apy', m).onclick = ev => act(ev.target, async () => { await rpc('api_apply_check', {p_check:+b.dataset.apply}); m.remove(); toast('Naitama ang stock'); S.stock = await rpc('api_stock'); vStock(v, bid); }); });
   $$('[data-m]', v).forEach(b => b.onclick = () => { S.stockMode = b.dataset.m; vStock(v, bid); });
   const collect = () => {
     const lines = [], diffs = []; let bad = null;
@@ -1126,12 +1129,12 @@ async function vStock(v, branchId) {
     const m = modal(`<h3>Tama ba ang bilang?</h3><p class="small muted">${branchName(bid)} · ${isOpen ? 'Panimulang stock' : 'Regular na bilang'}</p>
       <div class="card scroll"><table><thead><tr><th>Produkto</th>${blind ? '' : '<th class="r">System</th>'}<th class="r">Bilang</th>${blind ? '' : '<th class="r">Diff</th>'}</tr></thead><tbody>
       ${c.diffs.map(x => `<tr><td class="small">${esc(x.label)}</td>${blind ? '' : `<td class="r num">${x.sys}</td>`}<td class="r num">${x.n}</td>${blind ? '' : `<td class="r num" style="color:${x.d < 0 ? 'var(--bad)' : x.d > 0 ? 'var(--good,green)' : 'inherit'}"><b>${x.d > 0 ? '+' : ''}${x.d}</b></td>`}</tr>`).join('')}</tbody></table></div>
-      ${pcs.length ? `<p class="small"><b>💲 Bagong presyo:</b> ${pcs.map(x => esc(prodName(S.setup.products.find(p => p.id === x.pid))) + ' ₱' + x.pr).join(' · ')}</p>` : ''}<p class="small muted">Hindi na ito mababawi. Kung nagkamali, gagawa ng bagong bilang.</p>
+      ${pcs.length ? `<p class="small"><b>💲 Bagong presyo:</b> ${pcs.map(x => esc(prodName(S.setup.products.find(p => p.id === x.pid))) + ' ₱' + x.pr).join(' · ')}</p>` : ''}<p class="small muted">${blind && !isOpen ? 'Tseke lang ito. Hindi nito babaguhin ang stock sa system. Titingnan ng owner ang pagkakaiba.' : 'Hindi na ito mababawi. Kung nagkamali, gagawa ng bagong bilang.'}</p>
       <div class="row"><button class="btn pri grow" id="scy">Oo, i-save</button><button class="btn ghost" id="scn">Balikan</button></div>`);
     $('#scn', m).onclick = () => m.remove();
     $('#scy', m).onclick = ev => act(ev.target, async () => {
       const cid = await rpc('api_record_count', {p_branch:bid, p_kind:mode, p_lines:c.lines, p_notes:$('#snote').value.trim() || null, p_key:key});
-      m.remove(); toast('Saved'); S.stock = await rpc('api_stock'); S.stockMode = null;
+      m.remove(); toast(blind && !isOpen ? 'Naitala ang tseke. Hindi nagbago ang stock sa system.' : 'Saved'); S.stock = await rpc('api_stock'); S.stockMode = null;
       if (withP) { for (const x of pcs) { try { await rpc('api_set_product_price', {p_id:x.pid, p_price:x.pr}); } catch (e) {} } try { await refreshBase(); } catch (e) {} }
       let vars = []; if (!isOpen) { try { vars = await rpc('api_count_variances', {p_count:cid}); } catch (e) {} }
       if (vars.length) return askVarianceReasons(cid, vars, () => vStock(v, bid));
