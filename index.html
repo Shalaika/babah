@@ -1191,7 +1191,7 @@ async function vSetup(v) {
   await refreshBase(); const st = S.setup;
   v.innerHTML = `<h2>Setup</h2><p class="muted small">Only the owner sees this page.</p>
   <div class="grid2">
-  <div class="card"><h3>Branches</h3>${st.branches.map(b => `<div class="item" style="grid-template-columns:1fr auto"><span>${esc(b.name)}</span><span class="pill mute">${esc(b.code)}</span></div>`).join('')}
+  <div class="card"><h3>Branches</h3>${st.branches.map(b => `<div class="item" style="grid-template-columns:1fr auto"><span>${esc(b.name)}</span><span><span class="pill mute">${esc(b.code)}</span> <button class="btn sm ghost" data-rb="${b.id}|${esc(b.name)}" aria-label="Palitan ang pangalan">✎</button></span></div>`).join('')}
     <form id="fb" class="row" style="margin-top:10px;flex-wrap:nowrap"><input id="bc" placeholder="Code (e.g. B2)" style="flex:1" required><input id="bn" placeholder="Branch name" style="flex:2" required><button class="btn sm pri">Add</button></form></div>
   <div class="card"><h3>Suppliers</h3>${st.suppliers.map(s => `<div class="item" style="grid-template-columns:1fr auto auto"><span>${esc(s.name)}</span><span class="pill mute">${s.payment_terms_days} days</span> <button class="btn sm danger" data-del="sup|${s.id}|${esc(s.name)}" aria-label="Burahin">🗑</button></div>`).join('') || '<div class="muted small">None yet. Add your LPG supplier (for example, the family LPG store).</div>'}
     <form id="fs" class="row" style="margin-top:10px"><input id="sc" placeholder="Code" style="flex:1" required><input id="sn" placeholder="Supplier name" style="flex:2" required><input id="st" placeholder="Terms (days)" inputmode="numeric" style="flex:1" value="7"><button class="btn sm pri">Add</button></form></div></div>
@@ -1230,6 +1230,9 @@ async function vSetup(v) {
     if (sp) await act(sp, async () => { await rpc('api_set_product_price', {p_id:+sp.dataset.sp, p_price:num($(`[data-pp="${sp.dataset.sp}"]`).value)}); toast('Price saved'); await refreshBase(); });
     if (rp) { const m = modal(`<h3>Reset password</h3><form id="rpf"><label class="f">New password (8+ characters)<input id="rpn" minlength="8" required></label><br><div class="row"><button class="btn pri grow">Save</button><button type="button" class="btn ghost" id="rpx">Cancel</button></div></form>`);
       $('#rpx', m).onclick = () => m.remove(); $('#rpf', m).onsubmit = ev => { ev.preventDefault(); act($('button', m), async () => { await rpc('api_reset_password', {p_employee:+rp.dataset.rp, p_password:$('#rpn', m).value}); m.remove(); toast('Password changed'); }); }; }
+    const rb = e.target.closest('[data-rb]');
+    if (rb) { const [bid, ...bn] = rb.dataset.rb.split('|'); const m = modal(`<h3>Palitan ang pangalan ng branch</h3><form id="rbf"><label class="f">Pangalan<input id="rbn" required value="${esc(bn.join('|'))}"></label><br><div class="row"><button class="btn pri grow">I-save</button><button type="button" class="btn ghost" id="rbx">Kanselahin</button></div></form>`);
+      $('#rbx', m).onclick = () => m.remove(); $('#rbf', m).onsubmit = ev => { ev.preventDefault(); act($('button', m), async () => { await rpc('api_rename_branch', {p_id:+bid, p_name:$('#rbn', m).value}); m.remove(); toast('Saved'); await refreshBase(); reload(); }); }; }
     const dl = e.target.closest('[data-del]');
     if (dl) { const [kind, id, name] = dl.dataset.del.split('|'); const fn = {emp:'api_delete_employee', prod:'api_delete_product', sup:'api_delete_supplier'}[kind];
       const what = {emp:'empleyado', prod:'produkto', sup:'supplier'}[kind];
