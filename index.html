@@ -128,6 +128,10 @@ td.r,th.r{text-align:right}
 .stepper{display:flex;align-items:center;gap:6px}
 .stepper button{width:36px;height:36px;border-radius:8px;border:1px solid var(--line);background:var(--surface2);font-size:1.2rem;font-weight:700;cursor:pointer}
 .stepper b{min-width:26px;text-align:center}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none;margin:0 -2px}
+.chip{flex:none;padding:8px 13px;border-radius:999px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);font-weight:700;cursor:pointer;white-space:nowrap}
+.chip.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.chip .dot{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:#fff;font-size:.75rem;text-align:center;margin-left:4px}
 .stepper .qty{width:52px;height:36px;text-align:center;font-weight:800;font-size:1.05rem;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);padding:0}
 .price{width:96px;text-align:right;min-height:36px;padding:5px 8px}
 .pr{display:flex;align-items:center;gap:6px;margin-top:3px}
@@ -376,7 +380,7 @@ async function vSell(v) {
     <div class="seg alt"><button data-a="chan" data-v="COUNTER" class="${s.channel === 'COUNTER' ? 'on' : ''}">Kukunin sa counter<br><small>(W)</small></button>
       <button data-a="chan" data-v="DELIVERY" class="${s.channel === 'DELIVERY' ? 'on' : ''}">Ide-deliver<br><small>(D)</small></button></div>
   </div>
-  <div class="card"><div class="step"><span class="n">3</span>Ano ang bibilhin?<br><small>Pindutin ang + para magdagdag</small></div><div id="lines"></div></div>
+  <div class="card"><div class="step"><span class="n">3</span>Ano ang bibilhin?<br><small>Piliin ang brand, tapos + o i-type ang bilang</small></div><div id="lines"></div></div>
   <div class="card">
     <div class="step"><span class="n">4</span>Bayad</div>
     <div class="seg alt"><button data-a="payfull">Bayad na lahat</button><button data-a="paynone">Utang muna</button></div>
@@ -416,12 +420,21 @@ function renderLines() {
   const s = S.sell, box = $('#lines'); if (!box) return;
   const prods = S.setup.products;
   if (!prods.length) { box.innerHTML = '<div class="empty">No products yet. The owner adds products in Setup.</div>'; return; }
-  box.innerHTML = prods.map(p => {
+  const brands = [...new Set(prods.map(p => p.brand))];
+  if (!s.brand || (s.brand !== 'ALL' && !brands.includes(s.brand))) s.brand = brands.map(b => [b, prods.filter(p => p.brand === b).length]).sort((x, y) => y[1] - x[1])[0][0];
+  const picked = b => prods.filter(p => p.brand === b && (s.items[p.id] || 0) > 0).length;
+  const rowOf = p => {
     const q = s.items[p.id] || 0, st = stockOf(s.branch, p.id);
     return `<div class="item"><div><div class="nm">${esc(prodName(p))}</div>
       <div class="pr small"><span class="muted">₱</span><input class="price num" data-price="${p.id}" inputmode="decimal" placeholder="Presyo" value="${esc(s.prices[p.id] ?? p.default_price ?? '')}"><span class="${st <= 0 ? '' : 'muted'}" ${st <= 0 ? 'style="color:var(--bad)"' : ''}>Stock: ${st}</span></div></div>
       <div class="stepper"><button data-a="dec" data-p="${p.id}" aria-label="bawas">−</button><input class="qty num" data-qty="${p.id}" inputmode="numeric" value="${q}" aria-label="bilang"><button data-a="inc" data-p="${p.id}" aria-label="dagdag">+</button></div></div>`;
-  }).join('');
+  };
+  const shown = s.brand === 'ALL' ? prods : prods.filter(p => p.brand === s.brand);
+  const others = s.brand === 'ALL' ? [] : prods.filter(p => p.brand !== s.brand && (s.items[p.id] || 0) > 0);
+  box.innerHTML = `<div class="chips">${['ALL'].concat(brands).map(b => `<button class="chip ${s.brand === b ? 'on' : ''}" data-a="brand" data-v="${esc(b)}">${b === 'ALL' ? 'Lahat' : esc(b)}${b !== 'ALL' && picked(b) ? ' <span class="dot">' + picked(b) + '</span>' : ''}</button>`).join('')}</div>`
+    + shown.map(rowOf).join('')
+    + (others.length ? `<div class="small muted" style="margin:10px 0 2px">Napili na mula sa ibang brand</div>` + others.map(rowOf).join('') : '');
+  const ch = box.querySelector('.chips'), on = ch && ch.querySelector('.chip.on'); if (on) ch.scrollLeft = on.offsetLeft - ch.clientWidth / 2 + on.clientWidth / 2;
 }
 function renderSummary() {
   const s = S.sell, t = sellTotals(), box = $('#sumBox'); if (!box) return;
@@ -461,6 +474,7 @@ function bindSell(v) {
   v.onclick = async e => {
     const b = e.target.closest('[data-a]'); if (!b) return; const s = S.sell, a = b.dataset.a;
     if (a === 'mode') { s.mode = b.dataset.v; s.customer = null; s.check = null; s.approvalId = null; s.approvalState = null; if (s.mode === 'walkin') { s.paid = null; $('#paid').value = ''; } renderCustBox(); renderSummary(); vSellHead(); }
+    else if (a === 'brand') { s.brand = b.dataset.v; renderLines(); }
     else if (a === 'chan') { s.channel = b.dataset.v; renderSummary(); }
     else if (a === 'inc' || a === 'dec') { const id = +b.dataset.p; s.items[id] = Math.max(0, (s.items[id] || 0) + (a === 'inc' ? 1 : -1)); renderLines(); renderSummary(); }
     else if (a === 'payfull') { s.paid = null; $('#paid').value = ''; renderSummary(); }
@@ -486,7 +500,7 @@ function bindSell(v) {
     if (t.id === 'method') { s.method = t.value; toggleRef(); }
     else if (t.id === 'branch') { s.branch = +t.value; renderLines(); }
     else if (t.id === 'channel') s.channel = t.value;
-    else if (t.dataset.qty) { const n = parseInt(String(t.value).replace(/\D/g, ''), 10) || 0; s.items[t.dataset.qty] = n; t.value = n; renderSummary(); }
+    else if (t.dataset.qty) { const n = parseInt(String(t.value).replace(/\D/g, ''), 10) || 0; s.items[t.dataset.qty] = n; t.value = n; renderSummary(); renderLines(); }
   };
   $('#submitSale').onclick = ev => act(ev.target, () => submitSale(false));
 }
