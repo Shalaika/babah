@@ -83,9 +83,11 @@ details.more summary{cursor:pointer;font-weight:700;color:var(--muted);padding:6
 .sukli{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px}
 .sukliOut{font-size:1.5rem;font-weight:800;margin-top:6px;color:var(--good)}
 .xchip.on{background:var(--ink);color:#fff;border:1px solid var(--ink)}
-.txq{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin-top:10px}
+.txq{display:flex;gap:5px;margin-top:8px}.txq::-webkit-scrollbar{display:none}
 .modal a.btn{display:inline-flex;align-items:center;padding:10px 14px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--ink);min-height:44px;font-weight:600}
-.txq a{display:flex;align-items:center;justify-content:center;background:var(--accent);color:#fff;border-radius:10px;font-weight:700;min-height:46px;text-decoration:none;font-size:.95rem;padding:8px;text-align:center}
+.txq a{display:flex;flex:1 1 0;min-width:0;align-items:center;justify-content:center;gap:3px;background:var(--card,#fff);color:var(--ink);border:1px solid var(--line);border-radius:999px;font-weight:700;min-height:40px;text-decoration:none;font-size:.8rem;padding:6px 2px;white-space:nowrap}.txq a:first-child{background:var(--accent);color:#fff;border-color:var(--accent)}
+.tdrow{display:flex;gap:6px;margin:10px 0 8px;align-items:center}.tdrow .btn{min-width:44px;padding:0 10px}.tdrow input{flex:1;min-width:0;text-align:center;font-weight:700}
+.txm .tt{display:flex;gap:8px;justify-content:space-between;align-items:baseline}.txm .tt b{flex:1;min-width:0}.txm .tt .txa{font-size:1rem}.txrow{align-items:flex-start}.txi{margin-top:1px}.txmeta{font-size:.72rem}
 .tstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}.tstats .stat{padding:8px 10px;min-width:0}.tstats .k{font-size:.66rem}.tstats .v{font-size:.9rem}
 @media (min-width:701px){.tstats .v{font-size:1.3rem}}
 .txrow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 0;cursor:pointer;color:var(--ink)}
@@ -221,7 +223,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '49';
+const APP_VER = '50';
 (function () {
   const check = async () => {
     try {
@@ -248,6 +250,7 @@ const sb = window.supabase.createClient(SB_URL, SB_KEY, {auth:{persistSession:tr
 const $ = (s, r=document) => r.querySelector(s);
 const $$ = (s, r=document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pesoS = n => '₱' + Math.round(Number(n || 0)).toLocaleString('en-PH');
 const peso = n => '₱' + Number(n || 0).toLocaleString('en-PH', {minimumFractionDigits:2, maximumFractionDigits:2});
 const num = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'k' + Date.now() + Math.random().toString(16).slice(2));
@@ -447,17 +450,16 @@ async function vHome(v) {
   v.innerHTML = `<div class="row between"><h2 style="margin:0">${isToday ? greet + ', ' + esc(S.me.name) + '!' : 'Transaksyon'}</h2></div>
   ${pending ? `<a class="notice info" href="#approvals" style="display:block;margin-top:8px;text-decoration:none;color:inherit"><b>${pending}</b> na hiling ang naghihintay ng approval →</a>` : ''}
   <div class="txq">${quick.map(q => `<a href="#${q[0]}">${q[1]}</a>`).join('')}</div>
-  <div class="row" style="gap:8px;margin:10px 0"><button class="btn ghost sm" id="tprev" aria-label="Nakaraang araw">←</button>
+  <div class="tdrow"><button class="btn ghost sm" id="tprev" aria-label="Nakaraang araw">←</button>
     <input type="date" id="tdate" value="${st.date}" style="flex:1;min-width:0" max="${manilaToday()}"><button class="btn ghost sm" id="tnext" aria-label="Susunod na araw" ${isToday ? 'disabled' : ''}>→</button>${isToday ? '' : '<button class="btn ghost sm" id="ttoday">Ngayon</button>'}</div>
-  <div class="tstats"><div class="stat"><div class="k">Benta</div><div class="v num">${peso(sum('BENTA'))}</div></div>
-    <div class="stat"><div class="k">Singil</div><div class="v num">${peso(sum('SINGIL'))}</div></div>
-    <div class="stat"><div class="k">Labas</div><div class="v num">${peso(labas)}</div></div></div>
+  <div class="tstats"><div class="stat"><div class="k">Benta</div><div class="v num">${pesoS(sum('BENTA'))}</div></div>
+    <div class="stat"><div class="k">Singil</div><div class="v num">${pesoS(sum('SINGIL'))}</div></div>
+    <div class="stat"><div class="k">Labas</div><div class="v num">${pesoS(labas)}</div></div></div>
   <div class="chips">${TX_FILTERS.map(f => `<button class="chip ${st.f === f[0] ? 'on' : ''}" data-f="${f[0]}">${f[1]}</button>`).join('')}</div>
   <div class="card" style="padding:4px 12px;margin-top:8px">${shown.length ? shown.map((r, i) => {
     const k = TX_KIND[r.kind] || ['•', r.kind, 'var(--muted)'], t = new Date(r.ts).toLocaleTimeString('en-PH', {hour:'numeric', minute:'2-digit', timeZone:'Asia/Manila'});
     return `<button class="txrow" data-i="${i}" ${r.voided ? 'style="opacity:.5;text-decoration:line-through"' : ''}><span class="txi">${k[0]}</span>
-      <span class="txm"><b>${esc(r.title || r.party || k[1])}</b><span class="small muted">${esc(k[1])} · ${esc(r.ref || '')} · ${t}${r.by_name ? ' · ' + esc(r.by_name) : ''}</span>${r.detail ? `<span class="small txd">${esc(r.detail)}</span>` : ''}</span>
-      <span class="num txa" style="color:${k[2]}">${r.amount != null ? (r.dir === 'OUT' ? '− ' : '+ ') + peso(r.amount) : ''}</span></button>`; }).join('') : `<div class="empty">Wala pang transaksyon ${isToday ? 'ngayong araw' : 'sa araw na ito'}.</div>`}</div>`;
+      <span class="txm"><span class="tt"><b>${esc(r.title || r.party || k[1])}</b><span class="num txa" style="color:${k[2]}">${r.amount != null ? (r.dir === 'OUT' ? '−' : '+') + pesoS(r.amount) : ''}</span></span>${r.detail ? `<span class="small txd">${esc(r.detail)}</span>` : ''}<span class="muted txmeta">${t}${r.by_name ? ' · ' + esc(r.by_name) : ''} · ${esc(k[1])}${r.ref ? ' · ' + esc(r.ref) : ''}</span></span></button>`; }).join('') : `<div class="empty">Wala pang transaksyon ${isToday ? 'ngayong araw' : 'sa araw na ito'}.</div>`}</div>`;
   const go = d => { st.date = d; vHome(v); };
   $('#tprev').onclick = () => go(shiftDay(st.date, -1));
   $('#tnext').onclick = () => go(shiftDay(st.date, 1));
