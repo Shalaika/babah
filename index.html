@@ -75,10 +75,11 @@ details.more summary{cursor:pointer;font-weight:700;color:var(--muted);padding:6
 .seg.compact button{min-height:40px;padding:6px 8px}.seg.compact small{display:block;font-weight:500;opacity:.75;font-size:.72rem}
 .ptiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
 .ptile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--surface2);color:var(--ink);cursor:pointer;min-height:84px}
-.ptile.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.ptile.oos{opacity:.55}.ptile{min-height:76px}.ptile.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .ptile .tn{font-weight:700;font-size:.9rem;line-height:1.2}.ptile .tp{font-weight:800}.ptile .ts{font-size:.75rem;color:var(--muted)}
 .ptile .tq{position:absolute;top:-6px;right:-6px;min-width:24px;height:24px;border-radius:12px;background:var(--accent);color:#fff;font-weight:800;font-size:.85rem;display:flex;align-items:center;justify-content:center;padding:0 6px}
 .plink{border:0;background:none;cursor:pointer;font-size:1rem;padding:2px 6px;color:var(--muted)}
+.ckeys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.ckeys .btn{min-height:48px;font-weight:800}
 .sukli{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px}
 .sukliOut{font-size:1.5rem;font-weight:800;margin-top:6px;color:var(--good)}
 .xchip.on{background:var(--ink);color:#fff;border:1px solid var(--ink)}
@@ -488,7 +489,7 @@ async function vSell(v) {
   if (s.done) { return renderSellDone(v); }
   const branches = S.setup.branches;
   v.innerHTML = `
-  <h2>Bagong benta <small class="muted" style="font-size:.7rem;font-weight:500">v41</small></h2>
+  <h2>Bagong benta <small class="muted" style="font-size:.7rem;font-weight:500">v42</small></h2>
   <div class="card">
     <div class="seg compact"><button data-a="mode" data-v="walkin" class="${s.mode === 'walkin' ? 'on' : ''}">Walang account <small>cash lang</small></button>
       <button data-a="mode" data-v="reg" class="${s.mode === 'reg' ? 'on' : ''}">May account <small>pwedeng utang</small></button></div>
@@ -496,7 +497,7 @@ async function vSell(v) {
     <div class="seg alt compact"><button data-a="chan" data-v="COUNTER" class="${s.channel === 'COUNTER' ? 'on' : ''}">Walk-in</button>
       <button data-a="chan" data-v="DELIVERY" class="${s.channel === 'DELIVERY' ? 'on' : ''}">Ide-deliver</button></div>
   </div>
-  <div class="card"><div class="step"><span class="n">2</span>Ano ang bibilhin? <small>I-tap ang produkto = +1</small></div><div id="lines"></div></div>
+  <div class="card"><div class="step"><span class="n">2</span>Ano ang bibilhin? <small>I-tap ang produkto = +1</small></div><input id="psearch" type="search" placeholder="🔍 Hanapin ang produkto (hal. pryce 11)" style="width:100%;min-height:44px;margin:8px 0 2px"><div id="lines"></div></div>
   <div class="card" id="totCard">
     <div class="row between"><b>Total</b><b class="num" id="grossOut" style="font-size:1.3rem">₱0.00</b></div>
     <label class="f" style="margin-top:8px">May tawad? I-type ang final na presyo (₱)<input id="final" inputmode="decimal" placeholder="Iwanang blangko kung walang tawad"></label>
@@ -527,7 +528,7 @@ async function vSell(v) {
   <div id="creditBox"></div>
   <div class="sbar"><div id="sumBox"></div><button class="btn pri" id="submitSale">I-save</button></div>`;
   renderCustBox(); renderLines(); renderSummary(); bindSell(v);
-  $('#paid').value = s.paid === null ? '' : s.paid; $('#tend').value = s.tend; $('#ref').value = s.ref; $('#final').value = s.final;
+  $('#psearch').value = s.psq || ''; $('#paid').value = s.paid === null ? '' : s.paid; $('#tend').value = s.tend; $('#ref').value = s.ref; $('#final').value = s.final;
   toggleRef();
 }
 function toggleRef() { const w = $('#refWrap'); if (w) w.style.display = S.sell.method === 'CASH' ? 'none' : ''; }
@@ -552,12 +553,13 @@ function renderLines() {
   const prods = S.setup.products;
   if (!prods.length) { box.innerHTML = '<div class="empty">No products yet. The owner adds products in Setup.</div>'; return; }
   const brands = [...new Set(prods.map(p => p.brand))];
-  if (!s.brand || (s.brand !== 'ALL' && !brands.includes(s.brand))) s.brand = brands.map(b => [b, prods.filter(p => p.brand === b).length]).sort((x, y) => y[1] - x[1])[0][0];
+  if (!s.brand || (s.brand !== 'ALL' && !brands.includes(s.brand))) s.brand = 'ALL';
   const picked = b => prods.filter(p => p.brand === b && (s.items[p.id] || 0) > 0).length;
   const priceOf = p => s.prices[p.id] ?? p.default_price ?? '';
   const tile = p => {
     const q = s.items[p.id] || 0, st = stockOf(s.branch, p.id);
-    return `<button class="ptile ${q > 0 ? 'on' : ''}" data-a="add" data-p="${p.id}"><span class="tn">${esc(prodName(p))}</span><span class="tp num">${peso(num(priceOf(p)))}</span><span class="ts" ${st <= 0 ? 'style="color:var(--bad)"' : ''}>Stock ${st}</span>${q > 0 ? `<span class="tq">${q}</span>` : ''}</button>`;
+    const pr = num(priceOf(p));
+    return `<button class="ptile ${q > 0 ? 'on' : ''} ${st <= 0 ? 'oos' : ''}" data-a="add" data-p="${p.id}"><span class="tn">${esc(prodName(p))}</span><span class="tp num">${pr > 0 ? '₱' + pr.toLocaleString('en-PH', {maximumFractionDigits:2}) : 'Walang presyo'}</span><span class="ts" ${st <= 0 ? 'style="color:var(--bad)"' : ''}>${st <= 0 ? 'Ubos na' : st + ' pa'}</span>${q > 0 ? `<span class="tq">${q}</span>` : ''}</button>`;
   };
   const cartRow = p => {
     const q = s.items[p.id] || 0, edit = s.editPrice[p.id];
@@ -567,19 +569,38 @@ function renderLines() {
       <div class="xchips"><button class="xchip ${(s.swap[p.id] || 0) > 0 ? 'on' : ''}" data-a="swap" data-p="${p.id}">🔁 Palit-tangke ${(s.swap[p.id] || 0)}/${q}</button><button class="xchip ${(s.lend[p.id] || 0) > 0 ? 'on' : ''}" data-a="lend" data-p="${p.id}">📦 Hiram ang tangke ${(s.lend[p.id] || 0)}/${q}</button></div></div>`;
   };
   const favs = favIds().map(id => prods.find(p => p.id === id));
-  const shown = s.brand === 'ALL' ? prods : prods.filter(p => p.brand === s.brand);
+  const sq = (s.psq || '').toLowerCase().trim().split(/\s+/).filter(Boolean);
+  let shown = sq.length ? prods.filter(p => { const n = prodName(p).toLowerCase(); return sq.every(t => n.includes(t)); }) : (s.brand === 'ALL' ? prods : prods.filter(p => p.brand === s.brand));
+  const inStock = p => stockOf(s.branch, p.id) > 0 || (s.items[p.id] || 0) > 0;
+  const hiddenOos = (!sq.length && !s.showOOS) ? shown.filter(p => !inStock(p)) : [];
+  if (!sq.length && !s.showOOS) shown = shown.filter(inStock);
   const cart = prods.filter(p => (s.items[p.id] || 0) > 0);
   box.innerHTML = (favs.length >= 2 ? `<div class="small muted" style="margin:0 0 4px">⭐ Madalas bilhin</div><div class="ptiles">${favs.map(tile).join('')}</div>` : '')
     + `<div class="chips" style="margin-top:8px">${['ALL'].concat(brands).map(b => `<button class="chip ${s.brand === b ? 'on' : ''}" data-a="brand" data-v="${esc(b)}">${b === 'ALL' ? 'Lahat' : esc(b)}${b !== 'ALL' && picked(b) ? ' <span class="dot">' + picked(b) + '</span>' : ''}</button>`).join('')}</div>`
-    + `<div class="ptiles">${shown.map(tile).join('')}</div>`
+    + `<div class="ptiles">${shown.map(tile).join('') || '<div class="muted small" style="grid-column:1/-1;padding:8px 0">Walang nahanap. Subukan ang ibang salita o brand.</div>'}</div>`
+    + (hiddenOos.length ? `<button class="btn sm ghost" data-a="oos" style="margin-top:8px">+ ${hiddenOos.length} na ubos na ang stock</button>` : (s.showOOS && !sq.length ? '<button class="btn sm ghost" data-a="oos" style="margin-top:8px">− Itago ang ubos na</button>' : ''))
     + (cart.length ? `<div class="small muted" style="margin:12px 0 2px">🛒 Napili (${cart.length})</div>` + cart.map(cartRow).join('') : '');
   const ch = box.querySelector('.chips'), on = ch && ch.querySelector('.chip.on'); if (on) ch.scrollLeft = on.offsetLeft - ch.clientWidth / 2 + on.clientWidth / 2;
+}
+function calcModal() {
+  const s = S.sell, t = sellTotals();
+  const m = modal(`<h3>🧮 Sukli</h3><div class="row between" style="margin:6px 0"><span class="muted">Babayaran</span><b class="num" style="font-size:1.7rem">${peso(t.paid)}</b></div>
+    <label class="f">Magkano ang inabot?<input id="ct" class="num" inputmode="decimal" placeholder="₱" style="font-size:1.4rem;min-height:54px"></label>
+    <div class="ckeys">${['20', '50', '100', '200', '500', '1000'].map(k => `<button class="btn" data-k="${k}">₱${Number(k).toLocaleString('en-PH')}</button>`).join('')}<button class="btn ghost" data-k="exact">Eksakto</button></div>
+    <div id="cout" class="sukliOut" style="text-align:center;min-height:2.2rem"></div>
+    <button class="btn pri" id="cok" style="width:100%;min-height:52px;margin-top:8px">Sige</button>`);
+  const inp = $('#ct', m), out = $('#cout', m);
+  const upd = () => { const v = num(inp.value); s.tend = inp.value; out.innerHTML = !v ? '' : v >= t.paid ? `Sukli: <b class="num">${peso(v - t.paid)}</b>` : `<span style="color:var(--bad)">Kulang pa ${peso(t.paid - v)}</span>`; };
+  inp.value = s.tend || ''; upd(); inp.oninput = upd; setTimeout(() => inp.focus(), 50);
+  m.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; inp.value = b.dataset.k === 'exact' ? String(t.paid) : b.dataset.k; upd(); });
+  $('#cok', m).onclick = () => { m.remove(); const ti = $('#tend'); if (ti) ti.value = s.tend; renderSummary(); };
 }
 function renderSukli() {
   const s = S.sell, t = sellTotals(), box = $('#sukliBox'); if (!box) return;
   $('#grossOut').textContent = peso(t.gross); $('#discOut').textContent = t.disc > 0 ? `Tawad ₱${t.disc.toLocaleString('en-PH')} → babayaran: ${peso(t.total)}` : '';
   const rb = $('#reasonBox'); if (rb) { rb.hidden = !(t.disc > 0); rb.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.v === s.reason)); }
-  const show = s.method === 'CASH' && t.paid > 0; box.hidden = !show; if (!show) return;
+  const show = s.method === 'CASH'; box.hidden = !show; if (!show) return;
+  if (!(t.paid > 0)) { $('#sukliOut').innerHTML = '<span class="muted" style="font-size:.9rem;font-weight:500">Pumili muna ng produkto para makuha ang sukli.</span>'; return; }
   const tend = num(s.tend), out = $('#sukliOut');
   out.innerHTML = !tend ? '' : tend >= t.paid ? `Sukli: <b class="num">${peso(tend - t.paid)}</b>` : `<span style="color:var(--bad)">Kulang pa ${peso(t.paid - tend)}</span>`;
 }
@@ -588,6 +609,7 @@ function renderSummary() {
   const credit = t.balance > 0;
   box.innerHTML = `<div class="t num">${peso(t.total)}</div>
     <div class="s num">Bayad ${peso(t.paid)} · <b style="color:${credit ? 'var(--accent)' : 'var(--good)'}">${credit ? 'Utang ' + peso(t.balance) : 'Bayad na'}</b></div>
+    ${t.total > 0 && s.method === 'CASH' ? '<button class="btn sm" data-a="calc" style="margin-top:4px">🧮 Sukli</button>' : ''}
     ${has('MANAGER') && t.total > 0 ? (() => { const pf = sellProfit(); return pf.missing ? '<div class="small muted">Tubo: wala pang puhunan ang ibang produkto</div>' : `<div class="small num" style="font-weight:800;color:${pf.profit >= 0 ? 'var(--good)' : 'var(--bad)'}">Tubo ${peso(pf.profit)}</div>`; })() : ''}
     ${num(s.tend) >= t.paid && num(s.tend) > 0 && s.method === 'CASH' ? `<div class="num" style="font-weight:800;color:var(--good)">Sukli ${peso(num(s.tend) - t.paid)}</div>` : ''}`;
   document.querySelectorAll('[data-a=payfull]').forEach(b => b.classList.toggle('on', s.paid === null));
@@ -626,6 +648,8 @@ function bindSell(v) {
     else if (a === 'brand') { s.brand = b.dataset.v; renderLines(); }
     else if (a === 'chan') { s.channel = b.dataset.v; document.querySelectorAll('[data-a=chan]').forEach(x => x.classList.toggle('on', x.dataset.v === s.channel)); renderSummary(); }
     else if (a === 'reason') { s.reason = b.dataset.v; renderSukli(); }
+    else if (a === 'oos') { s.showOOS = !s.showOOS; renderLines(); }
+    else if (a === 'calc') calcModal();
     else if (a === 'add') { const id = +b.dataset.p; s.items[id] = (s.items[id] || 0) + 1; renderLines(); renderSummary(); }
     else if (a === 'editprice') { const id = +b.dataset.p; s.editPrice[id] = true; renderLines(); const i = document.querySelector('[data-price="' + id + '"]'); if (i) i.focus(); }
     else if (a === 'tend') { const t = sellTotals(); s.tend = b.dataset.v === 'exact' ? String(t.paid) : b.dataset.v; $('#tend').value = s.tend; renderSummary(); }
@@ -652,6 +676,7 @@ function bindSell(v) {
   v.oninput = e => {
     const s = S.sell, t = e.target;
     if (t.id === 'paid') { s.paid = t.value === '' ? null : t.value; renderSummary(); }
+    else if (t.id === 'psearch') { s.psq = t.value; renderLines(); }
     else if (t.id === 'tend') { s.tend = t.value; renderSummary(); }
     else if (t.id === 'final') { s.final = t.value; renderSummary(); }
     else if (t.id === 'ref') s.ref = t.value;
