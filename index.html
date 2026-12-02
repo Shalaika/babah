@@ -221,6 +221,22 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
+const APP_VER = '49';
+(function () {
+  const check = async () => {
+    try {
+      const r = await fetch(location.pathname + '?_=' + Date.now(), {cache:'no-store'}); const t = await r.text();
+      const m = t.match(/const APP_VER = '(\d+)'/); if (!m || m[1] === APP_VER || document.getElementById('updbar')) return;
+      const d = document.createElement('div'); d.id = 'updbar';
+      d.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:100;background:#d92518;color:#fff;border-radius:12px;padding:12px 14px;font-weight:800;text-align:center;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.3)';
+      d.textContent = '🔄 May bagong bersyon — pindutin dito para i-update';
+      d.onclick = () => { location.href = location.pathname + '?v=' + m[1] + location.hash; };
+      document.body.appendChild(d);
+    } catch (e) {}
+  };
+  setTimeout(check, 3000); setInterval(check, 300000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+})();
 "use strict";
 const SB_URL = "https://etqdttwqqpigmkdzdjbp.supabase.co";
 const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV0cWR0dHdxcXBpZ21rZHpkamJwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxODQ1NjgsImV4cCI6MjExMTc2MDU2OH0.-t3eN0gFLYcCenIptA9JSba5iRB6loMDOQiArxWcHno";
@@ -491,7 +507,7 @@ async function vSell(v) {
   if (s.done) { return renderSellDone(v); }
   const branches = S.setup.branches;
   v.innerHTML = `
-  <h2>Bagong benta <small class="muted" style="font-size:.7rem;font-weight:500">v48</small></h2>
+  <h2>Bagong benta <small class="muted" style="font-size:.7rem;font-weight:500">v${APP_VER}</small></h2>
   <div class="card">
     <div class="seg compact"><button data-a="mode" data-v="walkin" class="${s.mode === 'walkin' ? 'on' : ''}">Walang Account<small>Cash Only</small></button>
       <button data-a="mode" data-v="reg" class="${s.mode === 'reg' ? 'on' : ''}">May Account<small>Pwedeng Utang</small></button></div>
