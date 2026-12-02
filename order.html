@@ -75,13 +75,18 @@ main{max-width:1120px;margin:0 auto;padding:30px 18px 6px}
 .how li:before{counter-increment:s;content:counter(s);flex:none;width:38px;height:38px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-family:var(--fd);font-weight:800;font-size:1.1rem}
 .how b{display:block;font-size:1.02rem}.how span{color:var(--muted);font-size:.9rem}
 .blk{margin-top:38px}
-.how-wrap{background:#fff;border-radius:22px;padding:22px 20px}
+.how-wrap{background:#fff;border-radius:24px;padding:26px 20px;border-top:6px solid var(--red);box-shadow:0 10px 30px rgba(15,28,46,.08)}
+.how-wrap .sec{font-size:1.9rem}
+.how li:before{width:48px;height:48px;font-size:1.4rem;box-shadow:0 0 0 6px var(--tint)}
+.how b{font-size:1.15rem}.how span{font-size:.98rem}
 /* contact */
 .contact{background:var(--navy);color:#fff;border-radius:24px;padding:26px 20px;margin-top:38px}
-.contact h3{margin:0;font-family:var(--fd);font-size:1.7rem;font-weight:800;line-height:1.05}
+.contact{position:relative;overflow:hidden;box-shadow:0 18px 40px rgba(18,36,58,.35)}.contact:before{content:"";position:absolute;left:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(217,45,32,.55),rgba(217,45,32,0) 70%)}.contact>*{position:relative}
+.contact h3{margin:0;font-family:var(--fd);font-size:2.2rem;font-weight:800;line-height:1;letter-spacing:-.02em}
 .contact p{margin:8px 0 16px;color:#c9d4e3;max-width:46ch}
 .nums{display:grid;gap:10px}
 .nums a{display:flex;flex-direction:column;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:12px 16px;text-decoration:none;font-family:var(--fd);font-weight:800;font-size:1.45rem}
+.nums a.main{background:var(--red);border-color:var(--red);font-size:1.75rem;padding:16px 18px;box-shadow:0 8px 20px rgba(217,45,32,.4)}.nums a.main small{color:#ffd9d6}.nums a{transition:background .15s}.nums a:not(.main):hover{background:rgba(255,255,255,.15)}
 .nums small{font-family:var(--fb);font-weight:700;font-size:.78rem;color:#9fb0c6}
 .foot{text-align:center;margin:30px 0 0;color:var(--muted);font-size:.85rem;line-height:1.6}.foot b{color:var(--ink);font-family:var(--fd);font-size:1rem}.foot span{font-size:.78rem}
 /* bar */
@@ -129,7 +134,7 @@ textarea{min-height:84px;resize:vertical}
   .p .pic{height:190px}
   .how{grid-template-columns:repeat(3,1fr);gap:24px}.how li{flex-direction:column}
   .how-wrap{padding:32px}
-  .contact{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center;padding:38px}
+  .contact{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center;padding:48px}.contact h3{font-size:3rem}.contact p{font-size:1.1rem}.how-wrap{padding:38px}.how-wrap .sec{font-size:2.4rem}
   .contact p{margin-bottom:0}
 }
 @media(min-width:1000px){.grid{grid-template-columns:repeat(4,1fr)}.p .pr{font-size:1.8rem}}
@@ -193,7 +198,7 @@ function draw() {
     h += '</div><p class="note">Bayad pagdating ng order (cash on delivery). Tatawagan ka namin para kumpirmahin. <b>Libre ang delivery</b> sa Taguig, Rizal.</p>';
   } else h += '<p class="lead" style="text-align:center;padding:30px">Wala pang produktong ibinebenta online. Subukan ulit mamaya.</p>';
   h += '<div class="how-wrap blk" id="paano"><h2 class="sec" style="margin-bottom:16px">Paano mag-order</h2><ol class="how"><li><div><b>Piliin ang LPG</b><span>Brand, laki, at ilan ang kailangan mo.</span></div></li><li><div><b>Ilagay ang address</b><span>Pangalan, number, at kung saan ihahatid. Palit-tangke o bagong tangke.</span></div></li><li><div><b>Hintayin ang tawag</b><span>Kukumpirmahin namin at sasabihin kung anong oras darating.</span></div></li></ol></div>';
-  h += '<section class="contact" id="contact"><div><h3>May tanong? Tawagan kami.</h3><p>Pwede ring mag-order sa telepono, o magtanong sa presyo ng bagong tangke at sa libreng check-up at installation.</p></div><div class="nums"><a href="tel:09618155911"><small>Smart</small>0961 815 5911</a><a href="tel:09958929795"><small>Globe</small>0995 892 9795</a><a href="tel:0289524639"><small>Landline</small>(02) 8-952-4639</a></div></section>';
+  h += '<section class="contact" id="contact"><div><h3>May tanong? Tawagan kami.</h3><p>Pwede ring mag-order sa telepono, o magtanong sa presyo ng bagong tangke at sa libreng check-up at installation.</p></div><div class="nums"><a class="main" href="tel:09618155911"><small>Smart · Pindutin para tumawag</small>0961 815 5911</a><a href="tel:09958929795"><small>Globe</small>0995 892 9795</a><a href="tel:0289524639"><small>Landline</small>(02) 8-952-4639</a></div></section>';
   h += '<footer class="foot"><b>BABAH LPG TRADING</b><br>A quality that you can trust<br><span>© ' + new Date().getFullYear() + ' BABAH LPG Trading · Taguig, Rizal</span></footer>';
   $('#main').innerHTML = h; drawBar();
 }
