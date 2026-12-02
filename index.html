@@ -292,7 +292,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '76';
+const APP_VER = '77';
 (function () {
   const check = async () => {
     try {
@@ -1077,6 +1077,7 @@ async function vStock(v, branchId) {
   const bid = branchId || S.stockBranch || S.me.branch_id || S.setup.branches[0].id; S.stockBranch = bid;
   const d = await rpc('api_count_sheet', {p_branch:bid}), rows = d.rows, blind = !!d.blind;
   const mode = (!d.opening_done && has('MANAGER')) ? (S.stockMode || 'OPENING') : 'COUNT';
+  const histShown = (d.history || []).filter(h => h.kind === 'CHECK' && !h.applied && h.diff_lines > 0 && !blind);
   const isOpen = mode === 'OPENING', withP = isOpen || (!blind && has('MANAGER'));
   v.innerHTML = `<div class="row between"><h2>Bilang ng stock</h2>
     <label class="f" style="min-width:150px"><select id="sbr">${opts(S.setup.branches.map(b => [b.id, b.name]), bid)}</select></label></div>
@@ -1092,9 +1093,9 @@ async function vStock(v, branchId) {
     ${isOpen ? `<input class="cc num" inputmode="decimal" value="${r.avg_cost > 0 ? r.avg_cost : ''}" placeholder="₱" aria-label="Puhunan bawat isa"><input class="cp num" inputmode="decimal" value="${(S.setup.products.find(p => p.id === r.product_id) || {}).default_price ?? ''}" placeholder="₱" aria-label="Presyo ng benta">` : withP ? `<input class="cp num" inputmode="decimal" value="${(S.setup.products.find(p => p.id === r.product_id) || {}).default_price ?? ''}" placeholder="₱" aria-label="Presyo ng benta">` : ''}</div>`).join('')}</div>
   <details style="margin:10px 0"><summary class="small muted" style="cursor:pointer">+ Dagdag na tala (hindi kailangan)</summary><label class="f"><input id="snote" placeholder="hal. katapusan ng buwan, nasira, nawala"></label></details>
   <div class="sbar" style="margin-top:10px"><div id="scprev" class="small muted" style="flex:1"></div><button class="btn pri" id="scgo">${isOpen ? 'I-save ang panimulang stock' : 'I-save ang bilang'}</button></div>
-  <div class="sec"><h2>Mga nakaraang bilang</h2></div>
-  <div class="card scroll"><table><thead><tr><th>Petsa</th><th>Uri</th><th>Ref</th><th class="r">${blind ? '' : 'Pagkakaiba (₱)'}</th><th>Ni</th></tr></thead><tbody>
-  ${d.history.map(h => `<tr><td>${fdate(h.counted_at)}</td><td>${h.kind === 'OPENING' ? 'Panimula' : h.kind === 'CHECK' ? 'Tseke ng staff' : 'Bilang'}</td><td>${esc(h.count_ref)}</td><td class="r num">${h.variance_value == null ? '—' : peso(h.variance_value)}${h.kind === 'CHECK' && !blind ? (h.applied ? ' <span class="small muted">✔ naitama na</span>' : (h.diff_lines > 0 ? ` <button class="btn sm pri" data-apply="${h.id}">Itama ang stock</button>` : ' <span class="small muted">walang diff</span>')) : ''}</td><td class="small">${esc(h.by_name || '')}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Wala pa.</td></tr>'}</tbody></table></div>`;
+  ${histShown.length ? `<div class="sec"><h2>Naghihintay ng pag-aayos</h2></div>` : ''}
+  ${histShown.length ? `<div class="card scroll"><table><thead><tr><th>Petsa</th><th>Uri</th><th>Ref</th><th class="r">${blind ? '' : 'Pagkakaiba (₱)'}</th><th>Ni</th></tr></thead><tbody>
+  ${histShown.map(h => `<tr><td>${fdate(h.counted_at)}</td><td>${h.kind === 'OPENING' ? 'Panimula' : h.kind === 'CHECK' ? 'Tseke ng staff' : 'Bilang'}</td><td>${esc(h.count_ref)}</td><td class="r num">${h.variance_value == null ? '—' : peso(h.variance_value)}${h.kind === 'CHECK' && !blind ? (h.applied ? ' <span class="small muted">✔ naitama na</span>' : (h.diff_lines > 0 ? ` <button class="btn sm pri" data-apply="${h.id}">Itama ang stock</button>` : ' <span class="small muted">walang diff</span>')) : ''}</td><td class="small">${esc(h.by_name || '')}</td></tr>`).join('') || ''}</tbody></table></div>` : ''}`;
   $('#sbr').onchange = e => vStock(v, +e.target.value);
   $$('[data-apply]', v).forEach(b => b.onclick = () => { const m = modal(`<h3>Itama ang stock?</h3><p class="small muted">Idadagdag o ibabawas sa system ang pagkakaiba na nakita ng staff. Hindi na ito mababawi.</p><div class="row"><button class="btn pri grow" id="apy">Oo, itama</button><button class="btn ghost" id="apn">Hindi muna</button></div>`);
     $('#apn', m).onclick = () => m.remove();
