@@ -126,7 +126,7 @@ button.btn.danger{background:transparent;color:var(--bad);border:1px solid var(-
 }
 @media (max-width:700px){
   #sukliBox{display:none !important}
-  .seg.compact button{min-height:38px}.seg.compact small{display:inline;margin-left:4px}
+  .seg.compact button{min-height:38px;line-height:1.2}.seg.compact small{font-size:.74rem}.seg.compact small{display:block;margin-top:1px}
   .sbar{bottom:calc(66px + env(safe-area-inset-bottom,0px))}
   .tiles{grid-template-columns:repeat(2,1fr);gap:10px}
   .tile{min-height:0;padding:14px;gap:4px}.tile svg{width:28px;height:28px}.tile b{font-size:1rem}.tile span{display:none}
@@ -491,10 +491,10 @@ async function vSell(v) {
   if (s.done) { return renderSellDone(v); }
   const branches = S.setup.branches;
   v.innerHTML = `
-  <h2>Bagong benta <small class="muted" style="font-size:.7rem;font-weight:500">v46</small></h2>
+  <h2>Bagong benta <small class="muted" style="font-size:.7rem;font-weight:500">v47</small></h2>
   <div class="card">
-    <div class="seg compact"><button data-a="mode" data-v="walkin" class="${s.mode === 'walkin' ? 'on' : ''}">Walang account <small>cash lang</small></button>
-      <button data-a="mode" data-v="reg" class="${s.mode === 'reg' ? 'on' : ''}">May account <small>pwedeng utang</small></button></div>
+    <div class="seg compact"><button data-a="mode" data-v="walkin" class="${s.mode === 'walkin' ? 'on' : ''}">Walang Account<small>Cash Only</small></button>
+      <button data-a="mode" data-v="reg" class="${s.mode === 'reg' ? 'on' : ''}">May Account<small>Pwedeng Utang</small></button></div>
     <div id="custBox" style="margin:8px 0"></div>
     <div class="seg alt compact" style="margin-top:6px"><button data-a="chan" data-v="COUNTER" class="${s.channel === 'COUNTER' ? 'on' : ''}">Walk-in</button>
       <button data-a="chan" data-v="DELIVERY" class="${s.channel === 'DELIVERY' ? 'on' : ''}">Ide-deliver</button></div>
