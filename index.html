@@ -272,8 +272,8 @@ async function act(btn, fn) {           // run an async action with a disabled b
   finally { if (btn && btn.isConnected) btn.disabled = false; }
 }
 const opts = (list, sel) => list.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(sel) ? ' selected' : ''}>${esc(l)}</option>`).join('');
-const statusPill = s => ({PAID:'<span class="pill good">Paid</span>',PARTIALLY_PAID:'<span class="pill warn">Partly paid</span>',UNPAID:'<span class="pill bad">Unpaid</span>',
-  RECEIVED:'<span class="pill good">Stock received</span>',PARTIALLY_RECEIVED:'<span class="pill warn">Partly received</span>',PENDING:'<span class="pill mute">Not received</span>'}[s] || esc(s));
+const statusPill = s => ({PAID:'<span class="pill good">Bayad na</span>',PARTIALLY_PAID:'<span class="pill warn">Kulang pa ang bayad</span>',UNPAID:'<span class="pill bad">Hindi pa bayad</span>',
+  RECEIVED:'<span class="pill good">Natanggap na ang stock</span>',PARTIALLY_RECEIVED:'<span class="pill warn">Kulang pa ang natanggap</span>',PENDING:'<span class="pill mute">Hindi pa natatanggap</span>'}[s] || esc(s));
 
 /* ---------- state ---------- */
 const S = {me:null, setup:null, stock:[], route:'', sell:null, collect:null, cust:null, sup:null};
@@ -488,7 +488,7 @@ async function vSell(v) {
   if (s.done) { return renderSellDone(v); }
   const branches = S.setup.branches;
   v.innerHTML = `
-  <h2>Bagong benta <small class="muted" style="font-size:.7rem;font-weight:500">v40</small></h2>
+  <h2>Bagong benta <small class="muted" style="font-size:.7rem;font-weight:500">v41</small></h2>
   <div class="card">
     <div class="seg compact"><button data-a="mode" data-v="walkin" class="${s.mode === 'walkin' ? 'on' : ''}">Walang account <small>cash lang</small></button>
       <button data-a="mode" data-v="reg" class="${s.mode === 'reg' ? 'on' : ''}">May account <small>pwedeng utang</small></button></div>
@@ -1101,22 +1101,52 @@ async function vHiram(v) {
 }
 
 /* ---------- SUPPLIERS ---------- */
+function fixLoadingModal(l, done) {
+  if (!has('MANAGER')) {
+    const m = modal(`<h3>⚠ Mali ang ${esc(l.loading_ref)}?</h3><p class="muted">Hindi puwedeng baguhin ng staff ang loading o bayad sa supplier, para protektado ang talaan.</p>
+      <p>Sabihin sa <b>manager o owner</b> ang numerong ito: <b>${esc(l.loading_ref)}</b> at kung ano ang mali. Sila ang mag-aayos.</p><button class="btn pri" id="fx-ok" style="width:100%;min-height:50px">Sige</button>`);
+    $('#fx-ok', m).onclick = () => m.remove(); return;
+  }
+  const m = modal(`<h3>✎ Ayusin ang ${esc(l.loading_ref)}</h3><p class="muted small">${esc(l.supplier_name)} · ${peso(l.total_amount)}. Walang nabubura: ang pagtatama ay nakatala at makikita sa ulat.</p><div id="fx-body"><div class="muted">Kinukuha…</div></div>
+    <button class="btn ghost" id="fx-close" style="width:100%;margin-top:10px">Isara</button>`);
+  $('#fx-close', m).onclick = () => m.remove();
+  const askReason = (title, go) => {
+    const q = modal(`<h3>${title}</h3><label class="f">Bakit? (kailangan)<input id="fx-r" placeholder="hal. mali ang halaga, maling supplier"></label>
+      <div class="row" style="margin-top:10px"><button class="btn pri grow" id="fx-y">Oo, gawin</button><button class="btn ghost" id="fx-n">Balik</button></div>`);
+    $('#fx-n', q).onclick = () => q.remove();
+    $('#fx-y', q).onclick = ev => { const r = $('#fx-r', q).value.trim(); if (!r) return toast('Isulat muna ang dahilan.', true);
+      act(ev.target, async () => { try { await go(r); q.remove(); m.remove(); done(); } catch (e) { q.remove(); throw e; } }); };
+  };
+  (async () => {
+    let pays = []; try { pays = await rpc('api_loading_payments', {p_loading:l.loading_id}); } catch (e) {}
+    const active = pays.filter(p => !p.reversed);
+    $('#fx-body', m).innerHTML = `<div class="small" style="margin:6px 0"><b>Mga bayad sa loading na ito</b></div>
+      ${pays.length ? pays.map(p => `<div class="row between" style="padding:6px 0;border-bottom:1px solid var(--line)"><div><b>${esc(p.ref)}</b> · ${peso(p.amount)}<div class="small muted">${fdate(p.paid_at)} · ${esc(p.method)} · ${esc(p.by_name || '')}${p.reversed ? ' · <b style="color:var(--bad)">Naibalik na</b>' : ''}</div></div>
+        ${p.reversed ? '' : `<button class="btn sm" data-rp="${p.payment_id}">Ibalik ang bayad</button>`}</div>`).join('') : '<div class="muted small">Wala pang bayad.</div>'}
+      <div style="margin-top:14px"><button class="btn danger" id="fx-cancel" style="width:100%" ${active.length ? 'disabled' : ''}>🗑 Kanselahin ang buong loading</button>
+      ${active.length ? '<div class="small muted" style="margin-top:4px">Ibalik muna ang mga bayad sa itaas bago makansela.</div>' : '<div class="small muted" style="margin-top:4px">Aalisin sa utang at, kung natanggap na, ibabalik palabas ang stock.</div>'}</div>`;
+    $$('[data-rp]', m).forEach(b => b.onclick = () => askReason('Ibalik ang bayad na ito?', r => rpc('api_reverse_supplier_payment', {p_payment:+b.dataset.rp, p_reason:r}).then(() => toast('Naibalik ang bayad'))));
+    const c = $('#fx-cancel', m); if (c) c.onclick = () => askReason('Kanselahin ang ' + esc(l.loading_ref) + '?', r => rpc('api_cancel_loading', {p_loading:l.loading_id, p_reason:r}).then(() => toast('Nakansela ang loading')));
+  })();
+}
 async function vSuppliers(v) {
   const r = await rpc('api_loadings', {p_only_open:false}), L = r.loadings;
   const owed = L.reduce((a, l) => a + num(l.outstanding_payable), 0);
-  v.innerHTML = `<div class="row between"><h2>Supplier loadings</h2><button class="btn sm pri" id="nl">+ New loading</button></div>
-  <div class="grid" style="margin:12px 0"><div class="stat ap"><div class="k">We owe suppliers</div><div class="v">${peso(owed)}</div></div>
-   <div class="stat"><div class="k">Open loadings</div><div class="v">${L.filter(l => num(l.outstanding_payable) > 0).length}</div></div>
-   <div class="stat"><div class="k">Overdue</div><div class="v" style="color:${L.some(l => l.is_overdue) ? 'var(--bad)' : 'inherit'}">${peso(L.filter(l => l.is_overdue).reduce((a, l) => a + num(l.outstanding_payable), 0))}</div></div></div>
+  v.innerHTML = `<div class="row between"><h2>Mga loading sa supplier</h2><button class="btn sm pri" id="nl">+ Bagong loading</button></div>
+  <div class="grid" style="margin:12px 0"><div class="stat ap"><div class="k">Utang natin sa supplier</div><div class="v">${peso(owed)}</div></div>
+   <div class="stat"><div class="k">Bukas na loading</div><div class="v">${L.filter(l => num(l.outstanding_payable) > 0).length}</div></div>
+   <div class="stat"><div class="k">Lampas na sa due</div><div class="v" style="color:${L.some(l => l.is_overdue) ? 'var(--bad)' : 'inherit'}">${peso(L.filter(l => l.is_overdue).reduce((a, l) => a + num(l.outstanding_payable), 0))}</div></div></div>
   ${L.length ? L.map(l => `<div class="card"><div class="row between"><div><b>${esc(l.loading_ref)}</b> · ${esc(l.supplier_name)}<div class="small muted">${fdate(l.loaded_at)} · ${esc(branchName(l.receiving_branch_id))} · due ${fdate(l.due_date)}</div></div>
-    <div style="text-align:right"><div class="num" style="font-weight:800;font-size:1.15rem;color:${num(l.outstanding_payable) > 0 ? 'var(--ap)' : 'var(--good)'}">${peso(l.outstanding_payable)}</div><div class="small muted">of ${peso(l.total_amount)}</div></div></div>
-    <div class="row" style="margin-top:8px;gap:6px">${statusPill(l.payment_status)} ${statusPill(l.receipt_status)} ${l.is_overdue ? `<span class="pill bad">${l.days_overdue}d overdue</span>` : ''}</div>
-    <div class="row" style="margin-top:10px">${l.receipt_status !== 'RECEIVED' ? `<button class="btn sm" data-rcv="${l.loading_id}">Confirm stock received</button>` : ''}
-    ${num(l.outstanding_payable) > 0 && has('MANAGER','ACCOUNTANT','STAFF') ? `<button class="btn sm pri" data-pay="${l.loading_id}">Record payment</button>` : ''}</div></div>`).join('') : '<div class="card empty">No loadings yet. Press “New loading” when stock is loaded from the supplier.</div>'}
-  <div class="sec"><h2>Supplier aging</h2><span class="tag">money we owe, by how late</span></div>${agingTable(r.aging, 'supplier_name')}`;
+    <div style="text-align:right"><div class="num" style="font-weight:800;font-size:1.15rem;color:${num(l.outstanding_payable) > 0 ? 'var(--ap)' : 'var(--good)'}">${peso(l.outstanding_payable)}</div><div class="small muted">mula sa ${peso(l.total_amount)}</div></div></div>
+    <div class="row" style="margin-top:8px;gap:6px">${statusPill(l.payment_status)} ${statusPill(l.receipt_status)} ${l.is_overdue ? `<span class="pill bad">lampas ng ${l.days_overdue} araw</span>` : ''}</div>
+    <div class="row" style="margin-top:10px">${l.receipt_status !== 'RECEIVED' ? `<button class="btn sm" data-rcv="${l.loading_id}">✓ Natanggap na ang stock</button>` : ''}
+    ${num(l.outstanding_payable) > 0 && has('MANAGER','ACCOUNTANT','STAFF') ? `<button class="btn sm pri" data-pay="${l.loading_id}">Bayaran</button>` : ''}
+    <button class="btn sm ghost" data-fix="${l.loading_id}" style="margin-left:auto">${has('MANAGER') ? '✎ Ayusin' : '⚠ Mali ito?'}</button></div></div>`).join('') : '<div class="card empty">Wala pang loading. Pindutin ang “+ Bagong loading” kapag may dumating na stock mula sa supplier.</div>'}
+  <div class="sec"><h2>Gaano na kalate ang utang</h2><span class="tag">utang natin sa supplier</span></div>${agingTable(r.aging, 'supplier_name')}`;
   $('#nl').onclick = () => loadingModal();
   v.onclick = async e => {
-    const rb = e.target.closest('[data-rcv]'), pb = e.target.closest('[data-pay]');
+    const rb = e.target.closest('[data-rcv]'), pb = e.target.closest('[data-pay]'), fb = e.target.closest('[data-fix]');
+    if (fb) return fixLoadingModal(L.find(x => x.loading_id === +fb.dataset.fix), () => vSuppliers(v));
     if (rb) await act(rb, async () => receiveModal(+rb.dataset.rcv, L.find(x => x.loading_id === +rb.dataset.rcv)));
     if (pb) payModal(L.find(x => x.loading_id === +pb.dataset.pay));
   };
