@@ -829,18 +829,23 @@ async function vExpenses(v, branchId, date) {
 /* ---------- HIRAM (tangkeng hawak ng customer) ---------- */
 async function vHiram(v) {
   const rows = await rpc('api_cylinders_out');
-  const bycust = {}; rows.forEach(r => (bycust[r.customer_id] = bycust[r.customer_id] || {name:r.full_name, code:r.code, items:[]}).items.push(r));
+  const bycust = {}; rows.forEach(r => (bycust[r.customer_id] = bycust[r.customer_id] || {name:r.full_name, code:r.code, phone:r.contact_no, address:r.address, items:[]}).items.push(r));
   const total = rows.reduce((a, r) => a + r.qty_out, 0);
   v.innerHTML = `<div class="row between"><h2>Hiram na tangke</h2><button class="btn pri sm" id="hnew">+ May humiram</button></div>
   <div class="stat" style="margin:8px 0"><div class="k">Kabuuang tangke sa labas</div><div class="v">${total}</div></div>
-  ${Object.entries(bycust).map(([cid, c]) => `<div class="card"><b>${esc(c.name)}</b> <span class="muted small">${esc(c.code)}</span>
-    ${c.items.map(r => `<div class="row between" style="padding:6px 0;border-top:1px solid var(--line)"><span>${esc(r.brand)} ${Number(r.size_kg)}kg × <b>${r.qty_out}</b></span>
-      <button class="btn sm" data-ret="${cid}|${r.product_id}|${r.qty_out}|${esc(r.brand)} ${Number(r.size_kg)}kg|${esc(c.name)}">Ibinalik</button></div>`).join('')}</div>`).join('') || '<div class="card muted">Walang nakahiram na tangke ngayon.</div>'}`;
+  ${Object.entries(bycust).map(([cid, c]) => `<div class="card"><div class="row between"><div><b>${esc(c.name)}</b> <span class="muted small">${esc(c.code)}</span>
+      <div class="small muted">${c.phone ? '📞 ' + esc(c.phone) : 'Walang number'}${c.address ? ' · ' + esc(c.address) : ''}</div></div>
+      <button class="btn sm ghost" data-hist="${cid}|${esc(c.name)}">Kasaysayan</button></div>
+    ${c.items.map(r => { const days = r.since_at ? Math.max(0, Math.floor((Date.now() - new Date(r.since_at).getTime()) / 86400000)) : 0;
+      return `<div class="row between" style="padding:8px 0;border-top:1px solid var(--line);gap:8px"><div><div>${esc(r.brand)} ${Number(r.size_kg)}kg × <b>${r.qty_out}</b></div>
+      <div class="small muted">Mula ${fdate(r.since_at)} · ${days} araw na${r.last_note ? ' · ' + esc(r.last_note) : ''}</div></div>
+      <button class="btn sm" data-ret="${cid}|${r.product_id}|${r.qty_out}|${esc(r.brand)} ${Number(r.size_kg)}kg|${esc(c.name)}">Ibinalik</button></div>`; }).join('')}
+    <button class="btn sm ghost" style="margin-top:6px" data-more="${cid}|${esc(c.name)}">+ Dagdag na hiram</button></div>`).join('') || '<div class="card muted">Walang nakahiram na tangke ngayon.</div>'}`;
   const move = (cust, prod, kind, max, label, who) => {
     const m = modal(`<h3>${kind === 'LENT' ? 'Hiram na tangke' : 'Ibinalik na tangke'}</h3><p class="small muted">${esc(who)}${label ? ' · ' + esc(label) : ''}</p>
-      <form id="hf">${prod ? '' : `<label class="f">Tangke<select id="hp">${opts(S.setup.products.map(p => [p.id, prodName(p)]), '')}</select></label><br>`}
+      <form id="hf">${prod ? '' : `<label class="f">Anong tangke?<select id="hp">${opts(S.setup.products.map(p => [p.id, prodName(p)]), '')}</select></label><br>`}
       <label class="f">Ilan?<input id="hq" inputmode="numeric" value="${kind === 'RETURNED' ? max : 1}" required></label><br>
-      <label class="f">Tala (optional)<input id="hn"></label><br>
+      <label class="f">Tala (optional)<input id="hn" placeholder="hal. deposit ₱500, kukunin ng driver, ibabalik sa Biyernes"></label><br>
       <div class="row"><button class="btn pri grow" type="submit">I-save</button><button class="btn ghost" type="button" id="hx">Cancel</button></div></form>`);
     $('#hx', m).onclick = () => m.remove();
     const key = uuid();
@@ -851,12 +856,18 @@ async function vHiram(v) {
     }); };
   };
   $$('[data-ret]', v).forEach(b => b.onclick = () => { const [c, p, q, l, w] = b.dataset.ret.split('|'); move(+c, +p, 'RETURNED', +q, l, w); });
+  $$('[data-more]', v).forEach(b => b.onclick = () => { const [c, w] = b.dataset.more.split('|'); move(+c, null, 'LENT', 0, '', w); });
+  $$('[data-hist]', v).forEach(b => b.onclick = async () => { const [c, w] = b.dataset.hist.split('|'); const h = await rpc('api_cylinder_history', {p_customer:+c});
+    const m = modal(`<h3>Kasaysayan ni ${esc(w)}</h3><div class="card scroll"><table><thead><tr><th>Petsa</th><th>Ano</th><th>Tangke</th><th>Tala</th></tr></thead><tbody>
+      ${h.map(x => `<tr><td class="small">${fdate(x.created_at)}</td><td>${x.entry_type === 'LENT' ? 'Hiniram' : 'Ibinalik'} × ${x.qty}<div class="small muted">${esc(x.by_name || '')}</div></td><td class="small">${esc(x.brand)} ${Number(x.size_kg)}kg</td><td class="small">${esc(x.notes || '')}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Wala.</td></tr>'}</tbody></table></div>
+      <button class="btn ghost" id="hh">Isara</button>`); $('#hh', m).onclick = () => m.remove(); });
   $('#hnew').onclick = () => {
     const m = modal(`<h3>Sino ang humiram?</h3><label class="f">Hanapin ang customer<input id="hs" placeholder="Pangalan, number, o code" autocomplete="off"></label><div id="hl" class="stack" style="margin-top:8px"></div>
       <div class="row" style="margin-top:8px"><button class="btn ghost" id="hx">Cancel</button></div>`);
     $('#hx', m).onclick = () => m.remove();
     const run = async () => { const list = await rpc('api_search_customers', {p_q:$('#hs', m).value});
-      $('#hl', m).innerHTML = list.map(c => `<button class="btn ghost" style="text-align:left;width:100%;margin-bottom:6px" data-c="${c.customer_id}" data-n="${esc(c.full_name)}"><b>${esc(c.full_name)}</b> <span class="muted small">${esc(c.code)}</span></button>`).join('') || '<div class="muted small">Walang nahanap. Magdagdag muna sa Customer tab.</div>';
+      $('#hl', m).innerHTML = list.map(c => `<button class="btn ghost" style="text-align:left;width:100%;margin-bottom:6px" data-c="${c.customer_id}" data-n="${esc(c.full_name)}"><b>${esc(c.full_name)}</b> <span class="muted small">${esc(c.code)}${c.contact_no ? ' · ' + esc(c.contact_no) : ''}</span></button>`).join('') + '<button class="btn pri" id="hnc" style="width:100%">+ Bagong customer</button>';
+      const hn = $('#hnc', m); if (hn) hn.onclick = () => { m.remove(); newCustomerModal(c => move(c.id, null, 'LENT', 0, '', c.name)); };
       $$('[data-c]', m).forEach(b => b.onclick = () => { m.remove(); move(+b.dataset.c, null, 'LENT', 0, '', b.dataset.n); }); };
     $('#hs', m).oninput = run; run();
   };
