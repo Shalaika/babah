@@ -585,9 +585,9 @@ async function vCollect(v) {
   if (!c.detail) {
     if (!c.results.length && !c.q) c.results = await rpc('api_search_customers', {p_q:''});
     v.innerHTML = `<h2>Collect payment</h2><div class="card"><input id="cq" placeholder="Search customer by name, phone or code" value="${esc(c.q)}" autocomplete="off">
-      <div style="margin-top:10px" id="cres"></div></div>`;
-    const draw = () => { $('#cres').innerHTML = c.results.length ? c.results.map((r, i) => `<button class="list-btn" data-i="${i}"><div class="row between"><b>${esc(r.full_name)}</b><span class="num" style="font-weight:800;color:${r.receivable > 0 ? 'var(--accent)' : 'var(--muted)'}">${peso(r.receivable)}</span></div>
-      <div class="small muted">${esc(r.code)} · ${esc(r.contact_no || '')} · ${r.open_invoices} open invoice${r.open_invoices === 1 ? '' : 's'}${r.overdue_receivable > 0 ? ' · <b style="color:var(--bad)">overdue</b>' : ''}</div></button>`).join('') : '<div class="empty">No customers found.</div>'; };
+      <div class="small muted" style="margin-top:6px">Mga may utang lang ang lalabas dito.</div><div style="margin-top:10px" id="cres"></div></div>`;
+    const draw = () => { const owing = c.results.map((r, i) => [r, i]).filter(([r]) => +r.receivable > 0 || +r.open_invoices > 0); $('#cres').innerHTML = owing.length ? owing.map(([r, i]) => `<button class="list-btn" data-i="${i}"><div class="row between"><b>${esc(r.full_name)}</b><span class="num" style="font-weight:800;color:${r.receivable > 0 ? 'var(--accent)' : 'var(--muted)'}">${peso(r.receivable)}</span></div>
+      <div class="small muted">${esc(r.code)} · ${esc(r.contact_no || '')} · ${r.open_invoices} open invoice${r.open_invoices === 1 ? '' : 's'}${r.overdue_receivable > 0 ? ' · <b style="color:var(--bad)">overdue</b>' : ''}</div></button>`).join('') : `<div class="empty">${c.q ? 'Walang nakitang may utang na ganyan ang pangalan.' : 'Walang may utang ngayon 🎉'}</div>`; };
     draw();
     $('#cq').oninput = debounce(async e => { c.q = e.target.value; c.results = await rpc('api_search_customers', {p_q:c.q}).catch(() => []); draw(); }, 300);
     $('#cres').onclick = async e => { const b = e.target.closest('[data-i]'); if (!b) return; c.cust = c.results[+b.dataset.i];
