@@ -231,7 +231,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '55';
+const APP_VER = '56';
 (function () {
   const check = async () => {
     try {
@@ -481,6 +481,7 @@ async function vHome(v) {
     if (r.kind === 'GASTOS') links.push('<a class="btn ghost" href="#expenses">Pumunta sa Gastos</a>');
     if (r.kind === 'TANGKE') links.push('<a class="btn ghost" href="#hiram">Pumunta sa Hiram</a>');
     if (r.kind === 'STOCK') links.push('<a class="btn ghost" href="#stock">Pumunta sa Stock</a>');
+    const canRev = r.kind === 'SINGIL' && !r.voided && has('MANAGER');
     const m = modal(`<h3>${k[0]} ${esc(r.title || k[1])}</h3>
       <div class="card flat"><div class="total"><span>Uri</span><span>${esc(k[1])}</span></div><div class="total"><span>Ref</span><span>${esc(r.ref || '')}</span></div>
       <div class="total"><span>Oras</span><span>${esc(new Date(r.ts).toLocaleString('en-PH', {timeZone:'Asia/Manila'}))}</span></div>
@@ -488,8 +489,14 @@ async function vHome(v) {
       ${r.detail ? `<div class="total"><span>Detalye</span><span style="text-align:right">${esc(r.detail)}</span></div>` : ''}
       ${r.note ? `<div class="total"><span>Dagdag</span><span style="text-align:right">${esc(r.note)}</span></div>` : ''}
       <div class="total"><span>Nag-encode</span><span>${esc(r.by_name || '—')}</span></div>${r.voided ? '<div class="total" style="color:var(--bad)"><b>Nabawi na</b></div>' : ''}</div>
-      <div class="row" style="gap:8px;margin-top:10px">${links.join('')}<button class="btn" id="mx">Isara</button></div>`);
-    $('#mx', m).onclick = () => m.remove(); m.querySelectorAll('a').forEach(a => a.addEventListener('click', () => m.remove()));
+      <div class="row" style="gap:8px;margin-top:10px">${links.join('')}${canRev ? '<button class="btn danger" id="mrev">↩ Bawiin ang bayad</button>' : ''}<button class="btn" id="mx">Isara</button></div>
+      <div id="mrbox" hidden style="margin-top:10px"><div class="small muted">Bakit babawiin? (kailangan)</div><input id="mrr" style="width:100%;margin:4px 0" placeholder="hal. maling halaga, test lang"><button class="btn danger" id="mrgo" style="width:100%">Oo, bawiin na</button></div>`);
+    $('#mx', m).onclick = () => m.remove();
+    if (canRev) {
+      $('#mrev', m).onclick = () => { $('#mrbox', m).hidden = false; $('#mrr', m).focus(); };
+      $('#mrgo', m).onclick = e => { const why = $('#mrr', m).value.trim(); if (!why) { toast('Isulat muna ang dahilan', true); return; }
+        act(e.target, async () => { await rpc('api_reverse_customer_payment', {p_ref:r.ref, p_reason:why}); m.remove(); toast('Nabawi ang bayad'); vHome(v); }); };
+    } m.querySelectorAll('a').forEach(a => a.addEventListener('click', () => m.remove()));
   });
 }
 
