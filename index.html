@@ -573,8 +573,8 @@ function bindSell(v) {
       const bump = () => { const cur = s[a][id] || 0; s[a][id] = cur >= q ? 0 : cur + 1; renderLines(); };
       if (a === 'lend' && (s.mode === 'walkin' || !s.customer) && !(s.lend[id] > 0)) {
         const pm = modal(`<h3>📦 Sino ang hihiram ng tangke?</h3><p class="muted small">Kailangan ng pangalan para masundan ang tangke natin.</p>
-          <div class="row" style="gap:8px;flex-direction:column;align-items:stretch"><button class="btn pri" id="hfind" style="min-height:50px">🔎 May account na siya — hanapin</button><button class="btn" id="hnew" style="min-height:50px">➕ Bagong customer</button><button class="btn ghost" id="hx">Huwag na</button></div>`);
-        $('#hx', pm).onclick = () => pm.remove();
+          <div class="row" style="gap:8px;flex-direction:column;align-items:stretch"><button class="btn pri" id="hfind" style="min-height:50px">🔎 May account na siya — hanapin</button><button class="btn" id="hnew" style="min-height:50px">➕ Bagong customer</button></div>`);
+        pm.addEventListener('mousedown', e => { if (e.target === pm) e.stopImmediatePropagation(); }, true);
         $('#hfind', pm).onclick = () => { pm.remove(); s.mode = 'reg'; s.customer = null; s.check = null; s.lend[id] = 0; renderCustBox(); renderSummary(); renderLines(); const q = $('#cq'); if (q) { q.focus(); q.scrollIntoView({block:'center'}); } toast('Hanapin ang customer, tapos pindutin ulit ang “Hiram ang tangke”.'); };
         $('#hnew', pm).onclick = () => { pm.remove(); newCustomerModal(c => { s.mode = 'reg'; s.customer = {customer_id:c.id, full_name:c.name, code:c.code, receivable:0}; s.check = null; renderCustBox(); renderSummary(); bump(); }); };
         return; }
