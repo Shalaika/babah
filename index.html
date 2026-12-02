@@ -371,7 +371,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '91';
+const APP_VER = '92';
 (function () {
   const check = async () => {
     try {
@@ -603,7 +603,7 @@ async function vMenu(v) {
 
 
 /* ---------- ONLINE ORDERS ---------- */
-const ORDER_LINK = 'https://shalaika.github.io/babah/order.html';
+const ORDER_LINK = location.origin + location.pathname.replace(/[^\/]*$/, '') + 'order.html';
 async function vOrders(v) {
   const st = S.ord || (S.ord = {f:'NEW'});
   const rows = await rpc('api_online_orders', {p_status:st.f});
