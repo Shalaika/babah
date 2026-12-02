@@ -107,7 +107,7 @@ button.btn.danger{background:transparent;color:var(--bad);border:1px solid var(-
 .crow .cn{display:flex;flex-direction:column;min-width:0}.crow input{min-height:42px;padding:6px 8px;text-align:center;font-weight:700;width:100%}
 .sbar{position:sticky;bottom:0;z-index:12;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:12px;box-shadow:0 -4px 16px rgba(0,0,0,.14);margin-top:8px}
 .sbar #sumBox{flex:1;min-width:0}.sbar .t{font-size:1.35rem;font-weight:800;line-height:1.1}.sbar .s{font-size:.82rem;color:var(--muted)}
-.sbar button{flex:none;min-height:50px;font-size:1.05rem}
+.sbar button{flex:none;min-height:50px;font-size:1.05rem}.sbar #calcBtn{padding:4px 12px;line-height:1.1}.sbar #calcBtn small{font-size:.7rem;font-weight:700}
 @media (min-width:901px){
   header.top{position:fixed;left:0;right:0;top:0;height:64px;padding-block:0;display:flex;align-items:center;z-index:40}
   header.top .wrap{max-width:none;width:100%}
@@ -125,6 +125,8 @@ button.btn.danger{background:transparent;color:var(--bad);border:1px solid var(-
   #toast{left:calc(50% + 124px)}
 }
 @media (max-width:700px){
+  #sukliBox{display:none !important}
+  .seg.compact button{min-height:38px}.seg.compact small{display:inline;margin-left:4px}
   .sbar{bottom:calc(66px + env(safe-area-inset-bottom,0px))}
   .tiles{grid-template-columns:repeat(2,1fr);gap:10px}
   .tile{min-height:0;padding:14px;gap:4px}.tile svg{width:28px;height:28px}.tile b{font-size:1rem}.tile span{display:none}
@@ -489,18 +491,18 @@ async function vSell(v) {
   if (s.done) { return renderSellDone(v); }
   const branches = S.setup.branches;
   v.innerHTML = `
-  <h2>Bagong benta <small class="muted" style="font-size:.7rem;font-weight:500">v44</small></h2>
+  <h2>Bagong benta <small class="muted" style="font-size:.7rem;font-weight:500">v46</small></h2>
   <div class="card">
     <div class="seg compact"><button data-a="mode" data-v="walkin" class="${s.mode === 'walkin' ? 'on' : ''}">Walang account <small>cash lang</small></button>
       <button data-a="mode" data-v="reg" class="${s.mode === 'reg' ? 'on' : ''}">May account <small>pwedeng utang</small></button></div>
     <div id="custBox" style="margin:8px 0"></div>
-    <div class="seg alt compact"><button data-a="chan" data-v="COUNTER" class="${s.channel === 'COUNTER' ? 'on' : ''}">Walk-in</button>
+    <div class="seg alt compact" style="margin-top:6px"><button data-a="chan" data-v="COUNTER" class="${s.channel === 'COUNTER' ? 'on' : ''}">Walk-in</button>
       <button data-a="chan" data-v="DELIVERY" class="${s.channel === 'DELIVERY' ? 'on' : ''}">Ide-deliver</button></div>
   </div>
-  <div class="card"><div class="step"><span class="n">2</span>Ano ang bibilhin? <small>I-tap ang produkto = +1</small></div><input id="psearch" type="search" placeholder="🔍 Hanapin ang produkto (hal. pryce 11)" style="width:100%;min-height:44px;margin:8px 0 2px"><div id="lines"></div></div>
+  <div class="card"><input id="psearch" type="search" placeholder="🔍 Hanapin ang produkto — o i-tap sa baba (+1)" style="width:100%;min-height:44px;margin:0 0 2px"><div id="lines"></div></div>
   <div class="card" id="totCard">
     <div class="row between"><b>Total</b><b class="num" id="grossOut" style="font-size:1.3rem">₱0.00</b></div>
-    <label class="f" style="margin-top:8px">May tawad? I-type ang final na presyo (₱)<input id="final" inputmode="decimal" placeholder="Iwanang blangko kung walang tawad"></label>
+    <details class="more" id="tawadD" style="margin-top:4px"><summary>＋ May tawad?</summary><label class="f" style="margin-top:6px">I-type ang final na presyo (₱)<input id="final" inputmode="decimal" placeholder="Iwanang blangko kung walang tawad"></label></details>
     <div id="discOut" class="small" style="margin-top:4px;color:var(--good);font-weight:700"></div>
     <div id="reasonBox" hidden style="margin-top:6px"><div class="small muted">Bakit may tawad? (kailangan)</div>
       <div class="chips" style="flex-wrap:wrap;overflow:visible">${['Suki','Maramihan','Promo','Iba pa'].map(r => `<button class="chip" data-a="reason" data-v="${r}">${r}</button>`).join('')}</div></div>
@@ -512,11 +514,10 @@ async function vSell(v) {
     </div>
   </div>
   <div class="card">
-    <div class="step"><span class="n">3</span>Bayad</div>
-    <div class="seg alt"><button data-a="payfull">Bayad na lahat</button><button data-a="paynone">Utang muna</button><button data-a="paypart">Bahagi lang</button></div>
-    <div class="grid" style="margin-top:10px">
+    <div id="paySeg" class="seg alt compact"><button data-a="payfull">Bayad na lahat</button><button data-a="paynone">Utang muna</button><button data-a="paypart">Bahagi lang</button></div>
+    <div class="grid" style="margin-top:8px">
       <label class="f" id="paidWrap" style="display:none">Magkano ang binayad ngayon? (₱)<input id="paid" inputmode="decimal" placeholder="₱"></label>
-      <label class="f">Paano nagbayad?<select id="method">${opts(METHODS, s.method)}</select></label>
+      <div id="mchips" class="chips" style="grid-column:1/-1;margin:0">${METHODS.map(m => `<button class="chip ${s.method === m[0] ? 'on' : ''}" data-a="method" data-v="${m[0]}">${m[1]}</button>`).join('')}</div><select id="method" style="display:none">${opts(METHODS, s.method)}</select>
       <label class="f" id="refWrap">Reference no.<input id="ref" placeholder="GCash/Maya/bank ref"></label>
     </div>
     <details class="more"><summary>Iba pang opsyon (branch)</summary>
@@ -526,9 +527,9 @@ async function vSell(v) {
     </details>
   </div>
   <div id="creditBox"></div>
-  <div class="sbar"><div id="sumBox"></div><button class="btn pri" id="submitSale">I-save</button></div>`;
+  <div class="sbar"><div id="sumBox"></div><button class="btn" id="calcBtn" data-a="calc" aria-label="Sukli" hidden>🧮<br><small>Sukli</small></button><button class="btn pri" id="submitSale">I-save</button></div>`;
   renderCustBox(); renderLines(); renderSummary(); bindSell(v);
-  $('#psearch').value = s.psq || ''; if (s.partial) $('#paidWrap').style.display = ''; $('#paid').value = s.paid === null ? '' : s.paid; $('#tend').value = s.tend; $('#ref').value = s.ref; $('#final').value = s.final;
+  $('#psearch').value = s.psq || ''; if (s.final !== '') $('#tawadD').open = true; if (s.partial) $('#paidWrap').style.display = ''; $('#paid').value = s.paid === null ? '' : s.paid; $('#tend').value = s.tend; $('#ref').value = s.ref; $('#final').value = s.final;
   toggleRef();
 }
 function toggleRef() { const w = $('#refWrap'); if (w) w.style.display = S.sell.method === 'CASH' ? 'none' : ''; }
@@ -536,7 +537,9 @@ function renderCustBox() {
   const s = S.sell, b = $('#custBox'); if (!b) return;
   document.querySelectorAll('[data-a=mode]').forEach(x => x.classList.toggle('on', x.dataset.v === s.mode));
   document.querySelectorAll('[data-a=chan]').forEach(x => x.classList.toggle('on', x.dataset.v === s.channel));
-  if (s.mode === 'walkin') { b.innerHTML = '<div class="muted small">Cash lang, bayad agad. Para sa utang, piliin ang “May account”.</div>'; return; }
+  const ps = $('#paySeg'); if (ps) ps.style.display = s.mode === 'reg' ? '' : 'none';
+  b.style.margin = s.mode === 'walkin' ? '0' : '8px 0';
+  if (s.mode === 'walkin') { b.innerHTML = ''; return; }
   const sel = s.customer;
   b.innerHTML = `
     ${sel ? `<div class="notice info row between"><span><b>${esc(sel.full_name)}</b> · ${esc(sel.code)} · owes ${peso(sel.receivable)}</span><button class="btn sm ghost" data-a="clearcust">Change</button></div>` : `
@@ -609,12 +612,12 @@ function renderSummary() {
   const credit = t.balance > 0;
   box.innerHTML = `<div class="t num">${peso(t.total)}</div>
     <div class="s num">Bayad ${peso(t.paid)} · <b style="color:${credit ? 'var(--accent)' : 'var(--good)'}">${credit ? 'Utang ' + peso(t.balance) : 'Bayad na'}</b></div>
-    ${t.total > 0 && s.method === 'CASH' ? '<button class="btn sm" data-a="calc" style="margin-top:4px">🧮 Sukli</button>' : ''}
-    ${has('MANAGER') && t.total > 0 ? (() => { const pf = sellProfit(); return pf.missing ? '<div class="small muted">Tubo: wala pang puhunan ang ibang produkto</div>' : `<div class="small num" style="font-weight:800;color:${pf.profit >= 0 ? 'var(--good)' : 'var(--bad)'}">Tubo ${peso(pf.profit)}</div>`; })() : ''}
+    ${has('MANAGER') && t.total > 0 ? (() => { const pf = sellProfit(); return pf.missing ? '<div class="small muted">Tubo: walang puhunan pa</div>' : `<div class="small num" style="font-weight:800;color:${pf.profit >= 0 ? 'var(--good)' : 'var(--bad)'}">Tubo ${peso(pf.profit)}</div>`; })() : ''}
     ${num(s.tend) >= t.paid && num(s.tend) > 0 && s.method === 'CASH' ? `<div class="num" style="font-weight:800;color:var(--good)">Sukli ${peso(num(s.tend) - t.paid)}</div>` : ''}`;
   document.querySelectorAll('[data-a=payfull]').forEach(b => b.classList.toggle('on', !s.partial && s.paid === null));
   document.querySelectorAll('[data-a=paynone]').forEach(b => b.classList.toggle('on', !s.partial && s.paid !== null && num(s.paid) === 0));
   document.querySelectorAll('[data-a=paypart]').forEach(b => b.classList.toggle('on', !!s.partial));
+  const cb = $('#calcBtn'); if (cb) cb.hidden = !(t.total > 0 && s.method === 'CASH');
   renderCredit(); renderSukli();
 }
 const runCreditCheck = debounce(async () => {
@@ -649,6 +652,7 @@ function bindSell(v) {
     else if (a === 'brand') { s.brand = b.dataset.v; renderLines(); }
     else if (a === 'chan') { s.channel = b.dataset.v; document.querySelectorAll('[data-a=chan]').forEach(x => x.classList.toggle('on', x.dataset.v === s.channel)); renderSummary(); }
     else if (a === 'reason') { s.reason = b.dataset.v; renderSukli(); }
+    else if (a === 'method') { s.method = b.dataset.v; $('#method').value = s.method; document.querySelectorAll('#mchips .chip').forEach(x => x.classList.toggle('on', x.dataset.v === s.method)); toggleRef(); renderSukli(); renderSummary(); }
     else if (a === 'oos') { s.showOOS = !s.showOOS; renderLines(); }
     else if (a === 'calc') calcModal();
     else if (a === 'add') { const id = +b.dataset.p; s.items[id] = (s.items[id] || 0) + 1; renderLines(); renderSummary(); }
