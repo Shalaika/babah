@@ -289,7 +289,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '72';
+const APP_VER = '73';
 (function () {
   const check = async () => {
     try {
@@ -442,7 +442,7 @@ async function enter() {
   try {
     S.me = await rpc('api_me');
     S.setup = await rpc('api_setup_data');
-    S.stock = await rpc('api_stock');
+    S.stock = await rpc('api_stock'); S.baseAt = Date.now();
     if (!S.me.branch_id && S.setup.branches.length) { const mb = S.setup.branches.find(b => b.code === 'MAIN') || S.setup.branches[0]; S.me.branch_id = mb.id; S.me.branch_name = S.me.branch_name || mb.name; }
   } catch (e) {
     toast(e.message, true); await sb.auth.signOut(); return;
@@ -474,9 +474,18 @@ function route() {
   window.scrollTo(0, 0);
   const v = $('#view'); v.innerHTML = '<div class="loading">Loading…</div>';
   const fn = {home:vHome, dashboard:vDashboard, sell:vSell, collect:vCollect, customers:vCustomers, suppliers:vSuppliers, stock:vStock, hiram:vHiram, expenses:vExpenses, approvals:vApprovals, records:vRecords, setup:vSetup, menu:vMenu}[id];
-  Promise.resolve(fn(v)).catch(e => { v.innerHTML = `<div class="notice bad">${esc(e.message)}</div>`; });
+  freshBase(8000).then(() => fn(v)).catch(e => { v.innerHTML = `<div class="notice bad">${esc(e.message)}</div>`; });
 }
-async function refreshBase() { S.setup = await rpc('api_setup_data'); S.stock = await rpc('api_stock'); }
+async function refreshBase() { S.setup = await rpc('api_setup_data'); S.stock = await rpc('api_stock'); S.baseAt = Date.now(); }
+/* Laging bago ang laman: kung ano ang binago ng owner (presyo, produkto, customer, stock) lalabas din sa cashier */
+async function freshBase(maxAge) { if (!S.setup || Date.now() - (S.baseAt || 0) < maxAge) return; try { await refreshBase(); } catch (e) {} }
+async function liveSync() {
+  if (document.hidden || !S.me || !S.setup) return;
+  try { await refreshBase(); } catch (e) { return; }
+  if (S.route === 'sell' && S.sell && !S.sell.done && !document.querySelector('.modal-bg') && $('#lines')) { try { renderLines(); renderSummary(); } catch (e) {} }
+}
+setInterval(liveSync, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) liveSync(); });
 
 /* ---------- modal ---------- */
 function modal(html) {
