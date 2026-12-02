@@ -17,6 +17,7 @@ header p{margin:4px 0 0;font-size:.9rem;opacity:.8}
 .area{display:inline-block;margin-top:12px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:6px 14px;font-weight:800;font-size:.85rem}
 .perks{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:10px}.perks span{font-size:.74rem;font-weight:700;opacity:.85;border-radius:999px;background:rgba(255,255,255,.1);padding:4px 10px}
 .contact{margin:18px 0 0;background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 16px}.contact h3{margin:0 0 4px;font-size:1rem}.contact p{margin:0 0 10px;color:var(--muted);font-size:.85rem}.contact a{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 12px;margin-top:6px;border-radius:12px;background:var(--bg);color:var(--ink);text-decoration:none;font-weight:800;font-size:1.05rem}.contact a small{font-weight:700;color:var(--muted);font-size:.78rem}
+.opt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}.opt label{margin:0;flex-direction:row;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-size:.9rem;font-weight:700;color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:12px;cursor:pointer;line-height:1.2}.opt input{width:20px;min-height:0;height:20px;flex:none;accent-color:var(--red)}.opt label:has(input:checked){border-color:var(--red);background:#fdf1f0}
 .how{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 2px}.how div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 6px;text-align:center;font-size:.78rem;font-weight:700;line-height:1.25}.how b{display:grid;place-items:center;width:26px;height:26px;margin:0 auto 6px;border-radius:50%;background:var(--ink);color:#fff;font-size:.8rem}
 select{font:inherit;font-size:1rem;font-weight:500;text-transform:none;letter-spacing:0;color:var(--ink);border:1.5px solid var(--line);border-radius:14px;padding:12px;min-height:50px;width:100%;background:#fff}
 main{max-width:640px;margin:0 auto;padding:16px}
@@ -67,7 +68,7 @@ textarea{min-height:84px;resize:vertical}
   <h1>Mag-order ng LPG</h1>
   <p>Piliin ang kailangan mo. Deliver sa bahay mo.</p>
   <span class="area">📍 Hinahatid sa Taguig, Rizal</span>
-  <div class="perks"><span>Multi-brand LPG</span><span>Mabilis na delivery</span><span>Libreng check-up at installation</span></div>
+  <div class="perks"><span>Multi-brand LPG</span><span>Libreng delivery</span><span>Palit-tangke o bagong tangke</span><span>Libreng check-up at installation</span></div>
 </header>
 <main id="main"><div class="muted" style="text-align:center;padding:30px">Sandali lang…</div></main>
 <div class="bar" id="bar" hidden><div class="in"><div class="t"><small id="cnt">Walang napili</small><b id="tot">₱0</b></div><button class="btn" id="go" disabled>Order na</button></div></div>
@@ -105,8 +106,8 @@ function draw() {
     h += `<div class="p ${q ? 'on' : ''} ${na ? 'na' : ''}" style="--bc:${color(p)}"><div class="i"><div class="n">${esc(nm(p))}</div><div class="pr">${peso(p.price)}</div>${na ? '<span class="out">Ubos muna</span>' : ''}</div>
       ${na ? '' : `<div class="st"><button data-m="${p.id}" ${q ? '' : 'disabled'} aria-label="bawas">−</button><b>${q}</b><button data-a="${p.id}" aria-label="dagdag">+</button></div>`}</div>`;
   });
-  h += prods.length ? '</div><p class="note">Bayad pagdating ng order (cash on delivery). Tatawagan ka namin para kumpirmahin.<br>Hinahatid lang sa <b>Taguig, Rizal</b>.</p>' : '<p class="muted" style="text-align:center;padding:30px">Wala pang produktong ibinebenta online. Subukan ulit mamaya.</p>';
-  h += '<div class="contact"><h3>May tanong? Tawagan kami</h3><p>Pwede ring tumawag para mag-order o magtanong tungkol sa tangke.</p><a href="tel:09618155911"><small>Smart</small>0961 815 5911</a><a href="tel:09958929795"><small>Globe</small>0995 892 9795</a><a href="tel:0289524639"><small>Landline</small>(02) 8-952-4639</a></div>';
+  h += prods.length ? '</div><p class="note">Bayad pagdating ng order (cash on delivery). Tatawagan ka namin para kumpirmahin.<br><b>Libre ang delivery</b> sa Taguig, Rizal.</p>' : '<p class="muted" style="text-align:center;padding:30px">Wala pang produktong ibinebenta online. Subukan ulit mamaya.</p>';
+  h += '<div class="contact"><h3>May tanong? Tawagan kami</h3><p>Pwede ring tumawag para mag-order, magtanong sa presyo ng bagong tangke, o sa libreng check-up at installation.</p><a href="tel:09618155911"><small>Smart</small>0961 815 5911</a><a href="tel:09958929795"><small>Globe</small>0995 892 9795</a><a href="tel:0289524639"><small>Landline</small>(02) 8-952-4639</a></div>';
   $('#main').innerHTML = h; drawBar();
 }
 document.addEventListener('click', e => {
@@ -121,10 +122,12 @@ $('#go').onclick = () => {
   const lines = prods.filter(p => qty[p.id]);
   let saved = {}; try { saved = JSON.parse(localStorage.getItem('ocust') || '{}'); } catch (e) {}
   openSheet(`<h3>Kumpletuhin ang order</h3><div class="sum">${lines.map(p => `<div><span>${qty[p.id]} × ${esc(nm(p))}</span><b>${peso(qty[p.id] * p.price)}</b></div>`).join('')}<div class="tot"><span>Total</span><span>${peso(total())}</span></div></div>
-    <form id="f" autocomplete="on"><label>Pangalan<input id="fn" name="name" autocomplete="name" value="${esc(saved.n || '')}" required></label>
+    <form id="f" autocomplete="on"><div style="margin-top:12px;font-size:.78rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)">Uri ng order</div>
+    <div class="opt"><label><input type="radio" name="ft" value="Palit-tangke" ${saved.t !== 'Bagong tangke' ? 'checked' : ''}>Palit-tangke<br>(may ibibigay na walang laman)</label><label><input type="radio" name="ft" value="Bagong tangke" ${saved.t === 'Bagong tangke' ? 'checked' : ''}>Bagong tangke<br>(kasama ang tangke)</label></div>
+    <label>Pangalan<input id="fn" name="name" autocomplete="name" value="${esc(saved.n || '')}" required></label>
     <label>Cellphone number<input id="fp" name="tel" type="tel" inputmode="tel" autocomplete="tel" value="${esc(saved.p || '')}" placeholder="09xx xxx xxxx" required></label>
     <label>Address ng deliver<textarea id="fa" name="address" autocomplete="street-address" placeholder="Bahay no., kalye, barangay (Taguig, Rizal), landmark" required>${esc(saved.a || '')}</textarea></label>
-    <label>Tala (hindi kailangan)<input id="fo" placeholder="hal. may palit-tangke, anong oras, atbp."></label>
+    <label>Tala (hindi kailangan)<input id="fo" placeholder="hal. anong oras, landmark, atbp."></label>
     <input class="hp" id="fw" tabindex="-1" autocomplete="off" aria-hidden="true">
     <div class="err" id="fe"></div>
     <div class="row"><button class="btn ghost" type="button" id="fx">Balik</button><button class="btn" type="submit" id="fs">Ipadala ang order</button></div></form>`);
@@ -134,8 +137,8 @@ $('#go').onclick = () => {
     if ($('#fw').value) return;
     const b = $('#fs'); b.disabled = true; b.textContent = 'Ipinapadala…';
     try {
-      const r = await rpc('public_place_order', {p_name:$('#fn').value, p_phone:$('#fp').value, p_address:'[Taguig, Rizal] ' + $('#fa').value.trim(), p_notes:$('#fo').value, p_items:lines.map(p => ({product_id:p.id, qty:qty[p.id]})), p_key:key});
-      try { localStorage.setItem('ocust', JSON.stringify({n:$('#fn').value, p:$('#fp').value, a:$('#fa').value})); sessionStorage.removeItem('okey'); } catch (e) {}
+      const r = await rpc('public_place_order', {p_name:$('#fn').value, p_phone:$('#fp').value, p_address:'[Taguig, Rizal] ' + $('#fa').value.trim(), p_notes:('[' + document.querySelector('input[name=ft]:checked').value + '] ' + $('#fo').value).trim(), p_items:lines.map(p => ({product_id:p.id, qty:qty[p.id]})), p_key:key});
+      try { localStorage.setItem('ocust', JSON.stringify({n:$('#fn').value, p:$('#fp').value, a:$('#fa').value, t:document.querySelector('input[name=ft]:checked').value})); sessionStorage.removeItem('okey'); } catch (e) {}
       $('#bar').hidden = true;
       openSheet(`<div class="done"><div class="ck">✓</div><h2>Natanggap na ang order mo!</h2><div class="no">${esc(r.order_no)}</div><p>Total: <b>${peso(r.total)}</b> (bayad pagdating)</p><p class="muted">Tatawagan o imi-message ka namin para kumpirmahin at sabihin kung anong oras darating.</p><button class="btn" id="fd" style="width:100%;margin-top:10px">Sige, salamat!</button></div>`);
       $('#fd').onclick = () => location.reload();
