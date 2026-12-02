@@ -215,6 +215,7 @@ const statusPill = s => ({PAID:'<span class="pill good">Paid</span>',PARTIALLY_P
 
 /* ---------- state ---------- */
 const S = {me:null, setup:null, stock:[], route:'', sell:null, collect:null, cust:null, sup:null};
+const asEmail = v => { v = String(v||'').trim().toLowerCase().replace(/\s+/g,''); return v.includes('@') ? v : v + '@babah.test'; };
 const has = (...roles) => S.me && (S.me.role === 'OWNER' || roles.includes(S.me.role));
 const ICON = {
   home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
@@ -256,10 +257,10 @@ async function showLogin() {
     <div style="text-align:center;margin-bottom:14px"><span class="logo" style="display:inline-flex;border:1px solid var(--line)"><img src="${LOGO}" alt="BABAH LPG Trading" style="height:84px"></span></div>
     <form class="card" id="loginForm" autocomplete="on">
       <h2>${needs ? 'First-time setup' : 'Log in'}</h2>
-      <p class="muted small" style="margin:6px 0 14px">${needs ? 'Create the owner account. You need the setup code from Claude.' : 'Use the email and password the owner gave you.'}</p>
+      <p class="muted small" style="margin:6px 0 14px">${needs ? 'Create the owner account. You need the setup code from Claude.' : 'Ilagay ang username (o email) at password na bigay ng owner.'}</p>
       ${needs ? `<label class="f">Setup code<input id="lcode" required autocapitalize="characters" autocomplete="off"></label><br>
       <label class="f">Your name<input id="lname" required autocomplete="name"></label><br>` : ''}
-      <label class="f">Email<input id="lemail" type="email" required autocomplete="username"></label><br>
+      <label class="f">Username o email<input id="lemail" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false"></label><br>
       <label class="f">Password${needs ? ' (8+ characters)' : ''}<input id="lpass" type="password" required minlength="${needs ? 8 : 1}" autocomplete="${needs ? 'new-password' : 'current-password'}"></label><br>
       <button class="btn pri" style="width:100%" type="submit">${needs ? 'Create owner account' : 'Log in'}</button>
     </form>
@@ -267,7 +268,7 @@ async function showLogin() {
   $('#loginForm').addEventListener('submit', async ev => {
     ev.preventDefault(); const btn = $('#loginForm button');
     await act(btn, async () => {
-      const email = $('#lemail').value.trim(), password = $('#lpass').value;
+      const email = asEmail($('#lemail').value), password = $('#lpass').value;
       if (needs) {
         await rpc('api_bootstrap_owner', {p_code:$('#lcode').value.trim(), p_name:$('#lname').value.trim(), p_email:email, p_password:password});
       }
@@ -833,7 +834,7 @@ async function vSetup(v) {
   <form id="fe" class="grid" style="margin-top:12px;align-items:end"><label class="f">Name<input id="en" required></label>
     <label class="f">Role<select id="er"><option value="STAFF">Staff (all-around)</option><option value="CASHIER">Cashier</option><option value="MANAGER">Manager</option><option value="LOADER">Loader</option><option value="ENCODER">Encoder</option><option value="ACCOUNTANT">Accountant</option></select></label>
     <label class="f">Branch<select id="eb">${opts(st.branches.map(b => [b.id, b.name]), S.me.branch_id)}</select></label>
-    <label class="f">Email (their login)<input id="ee" type="email" required></label><label class="f">Starting password (8+)<input id="ep" minlength="8" required></label><button class="btn pri">Add employee</button></form>
+    <label class="f">Username (pang-login nila)<input id="ee" type="text" required autocapitalize="none" spellcheck="false" placeholder="hal. maria"></label><label class="f">Starting password (8+)<input id="ep" minlength="8" required></label><button class="btn pri">Add employee</button></form>
     <p class="small muted" style="margin-bottom:0">No email is sent. Give the person their email and starting password in person.</p></div>`;
   v.insertAdjacentHTML('beforeend', `<div class="card"><h3>Backup (Excel)</h3><p class="small muted">Downloads one Excel file with every record: customers, invoices, payments, ledgers, supplier loadings and journals. Save a copy to Google Drive every week.</p><button class="btn pri" id="bk">Download backup</button></div>`);
   $('#bk').onclick = ev => act(ev.target, async () => {
@@ -851,7 +852,7 @@ async function vSetup(v) {
   go('#fb', () => rpc('api_add_branch', {p_code:$('#bc').value, p_name:$('#bn').value}), 'Branch added');
   go('#fs', () => rpc('api_add_supplier', {p_code:$('#sc').value, p_name:$('#sn').value, p_terms:parseInt($('#st').value || '0', 10)}), 'Supplier added');
   go('#fp', () => rpc('api_add_product', {p_brand:$('#pb').value, p_size:num($('#pz').value), p_kind:$('#pk').value, p_price:num($('#pp').value)}), 'Product added');
-  go('#fe', () => rpc('api_add_employee', {p_name:$('#en').value, p_role:$('#er').value, p_branch:+$('#eb').value, p_email:$('#ee').value, p_password:$('#ep').value}), 'Employee added');
+  go('#fe', () => rpc('api_add_employee', {p_name:$('#en').value, p_role:$('#er').value, p_branch:+$('#eb').value, p_email:asEmail($('#ee').value), p_password:$('#ep').value}), 'Employee added');
   v.onclick = async e => {
     const sp = e.target.closest('[data-sp]'), rp = e.target.closest('[data-rp]'), tg = e.target.closest('[data-tg]');
     if (sp) await act(sp, async () => { await rpc('api_set_product_price', {p_id:+sp.dataset.sp, p_price:num($(`[data-pp="${sp.dataset.sp}"]`).value)}); toast('Price saved'); await refreshBase(); });
