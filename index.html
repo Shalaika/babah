@@ -264,7 +264,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '62';
+const APP_VER = '63';
 (function () {
   const check = async () => {
     try {
@@ -1268,7 +1268,7 @@ function agingTable(rows, nameKey) {
 function loadingModal() {
   const S0 = S.setup; if (!S0.suppliers.length || !S0.products.length) return toast('Add a supplier and a product first (Setup tab, owner).', true);
   let rows = [{p:S0.products[0].id, q:'', c:''}];
-  const m = modal(`<h3>New supplier loading</h3><form id="lf">
+  const m = modal(`<h3>Bagong loading sa supplier</h3><p class="small muted" style="margin:0 0 8px">Pag-save, <b>papasok na agad sa stock</b> ang laman nito.</p><form id="lf">
   <div class="grid"><label class="f">Supplier<select id="lsup">${opts(S0.suppliers.map(s => [s.id, s.name]), '')}</select></label>
   <label class="f">Receiving branch<select id="lbr">${opts(S0.branches.map(b => [b.id, b.name]), S.me.branch_id)}</select></label></div>
   <h3 style="margin-top:14px">Items loaded</h3><div id="lrows"></div><button type="button" class="btn sm ghost" id="addrow">+ Add item</button>
@@ -1298,7 +1298,7 @@ function loadingModal() {
     if (paid > 0 && meth !== 'CASH' && !$('#lref', m).value.trim()) throw new Error('Enter the payment reference number.');
     const r = await rpc('api_create_loading', {p_supplier:+$('#lsup', m).value, p_branch:+$('#lbr', m).value, p_items:items, p_initial:paid, p_method:meth,
       p_reference:$('#lref', m).value.trim() || null, p_notes:$('#lnote', m).value || null, p_due:$('#ldue', m).value || null, p_doc_ref:$('#ldoc', m).value || null});
-    m.remove(); toast('Saved ' + r.loading_ref + '. Confirm stock when it arrives.'); vSuppliers($('#view'));
+    m.remove(); try { S.stock = await rpc('api_stock'); } catch (e) {} toast('Nai-save ang ' + r.loading_ref + ' at pumasok na sa stock.'); vSuppliers($('#view'));
   }); };
 }
 async function receiveModal(id, l) {
