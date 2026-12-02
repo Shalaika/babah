@@ -129,8 +129,8 @@ button.btn.danger{background:transparent;color:var(--bad);border:1px solid var(-
   .tiles{grid-template-columns:repeat(2,1fr);gap:10px}
   .tile{min-height:0;padding:14px;gap:4px}.tile svg{width:28px;height:28px}.tile b{font-size:1rem}.tile span{display:none}
   nav.tabs{position:fixed;left:0;right:0;bottom:0;top:auto;border-top:1px solid var(--line);border-bottom:0;z-index:30;padding-bottom:env(safe-area-inset-bottom,0px)}
-  nav.tabs .wrap{padding-left:0;padding-right:0;overflow-x:auto;justify-content:flex-start}
-  nav.tabs a{flex-direction:column;gap:2px;padding:8px 10px;font-size:.72rem;border-bottom:0;border-top:3px solid transparent;min-width:68px;justify-content:center}
+  nav.tabs .wrap{padding-left:0;padding-right:0;overflow:visible;justify-content:stretch;width:100%}
+  nav.tabs a{flex:1 1 0;min-width:0;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:8px 2px;font-size:.72rem;border-bottom:0;border-top:3px solid transparent;justify-content:center;white-space:nowrap}
   nav.tabs a.on{border-top-color:var(--accent)}
   main{padding-bottom:110px}
   #toast{bottom:calc(86px + env(safe-area-inset-bottom,0px))}
@@ -489,7 +489,7 @@ async function vSell(v) {
   if (s.done) { return renderSellDone(v); }
   const branches = S.setup.branches;
   v.innerHTML = `
-  <h2>Bagong benta <small class="muted" style="font-size:.7rem;font-weight:500">v43</small></h2>
+  <h2>Bagong benta <small class="muted" style="font-size:.7rem;font-weight:500">v44</small></h2>
   <div class="card">
     <div class="seg compact"><button data-a="mode" data-v="walkin" class="${s.mode === 'walkin' ? 'on' : ''}">Walang account <small>cash lang</small></button>
       <button data-a="mode" data-v="reg" class="${s.mode === 'reg' ? 'on' : ''}">May account <small>pwedeng utang</small></button></div>
