@@ -128,6 +128,7 @@ td.r,th.r{text-align:right}
 .stepper{display:flex;align-items:center;gap:6px}
 .stepper button{width:36px;height:36px;border-radius:8px;border:1px solid var(--line);background:var(--surface2);font-size:1.2rem;font-weight:700;cursor:pointer}
 .stepper b{min-width:26px;text-align:center}
+.stepper .qty{width:52px;height:36px;text-align:center;font-weight:800;font-size:1.05rem;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);padding:0}
 .price{width:96px;text-align:right;min-height:36px;padding:5px 8px}
 .pr{display:flex;align-items:center;gap:6px;margin-top:3px}
 .total{display:flex;justify-content:space-between;padding:4px 0}
@@ -419,7 +420,7 @@ function renderLines() {
     const q = s.items[p.id] || 0, st = stockOf(s.branch, p.id);
     return `<div class="item"><div><div class="nm">${esc(prodName(p))}</div>
       <div class="pr small"><span class="muted">₱</span><input class="price num" data-price="${p.id}" inputmode="decimal" placeholder="Presyo" value="${esc(s.prices[p.id] ?? p.default_price ?? '')}"><span class="${st <= 0 ? '' : 'muted'}" ${st <= 0 ? 'style="color:var(--bad)"' : ''}>Stock: ${st}</span></div></div>
-      <div class="stepper"><button data-a="dec" data-p="${p.id}" aria-label="bawas">−</button><b class="num">${q}</b><button data-a="inc" data-p="${p.id}" aria-label="dagdag">+</button></div></div>`;
+      <div class="stepper"><button data-a="dec" data-p="${p.id}" aria-label="bawas">−</button><input class="qty num" data-qty="${p.id}" inputmode="numeric" value="${q}" aria-label="bilang"><button data-a="inc" data-p="${p.id}" aria-label="dagdag">+</button></div></div>`;
   }).join('');
 }
 function renderSummary() {
@@ -477,12 +478,15 @@ function bindSell(v) {
     else if (t.id === 'disc') { s.discount = t.value; renderSummary(); }
     else if (t.id === 'ref') s.ref = t.value;
     else if (t.dataset.price) { s.prices[t.dataset.price] = t.value; renderSummary(); }
+    else if (t.dataset.qty) { const n = parseInt(String(t.value).replace(/\D/g, ''), 10); s.items[t.dataset.qty] = isFinite(n) ? n : 0; renderSummary(); }
   };
+  v.onfocusin = e => { if (e.target.dataset && (e.target.dataset.qty || e.target.dataset.price)) e.target.select(); };
   v.onchange = e => {
     const s = S.sell, t = e.target;
     if (t.id === 'method') { s.method = t.value; toggleRef(); }
     else if (t.id === 'branch') { s.branch = +t.value; renderLines(); }
     else if (t.id === 'channel') s.channel = t.value;
+    else if (t.dataset.qty) { const n = parseInt(String(t.value).replace(/\D/g, ''), 10) || 0; s.items[t.dataset.qty] = n; t.value = n; renderSummary(); }
   };
   $('#submitSale').onclick = ev => act(ev.target, () => submitSale(false));
 }
@@ -800,9 +804,9 @@ async function vExpenses(v, branchId, date) {
   v.innerHTML = `<div class="row between"><h2>Gastos</h2><div class="row" style="gap:6px"><label class="f"><input type="date" id="xd" value="${day}" max="${manilaToday()}"></label>
     <label class="f"><select id="xb">${opts(S.setup.branches.map(b => [b.id, b.name]), bid)}</select></label></div></div>
   ${canAdd ? `<div class="card"><form id="xf"><div class="grid">
-    <label class="f">Uri<select id="xc">${opts(EXP_CATS, '')}</select></label>
+    <label class="f">Uri<select id="xc">${opts(EXP_CATS, S.expCat || '')}</select></label>
     <label class="f">Halaga (₱)<input id="xa" inputmode="decimal" required placeholder="0"></label>
-    <label class="f">Paraan<select id="xm">${opts(METHODS, 'CASH')}</select></label>
+    <label class="f">Paraan<select id="xm">${opts(METHODS, S.expMeth || 'CASH')}</select></label>
     <label class="f">Para kanino / tala<input id="xn" placeholder="hal. Dave, pamasahe"></label></div>
     <button class="btn pri" type="submit" style="margin-top:10px">I-save ang gastos</button></form></div>` : ''}
   <div class="sec"><h2>Mga gastos ngayong araw</h2><span class="tag">${peso(totalExp)}</span></div>
@@ -810,13 +814,14 @@ async function vExpenses(v, branchId, date) {
   ${list.map(x => `<tr style="${x.voided ? 'opacity:.45;text-decoration:line-through' : ''}"><td>${esc(x.category)}<div class="small muted">${esc(x.method)} · ${esc(x.by_name || '')}</div></td><td class="small">${esc(x.description || '')}</td><td class="r num">${peso(x.amount)}</td>
     <td>${!x.voided && has('MANAGER') ? `<button class="btn sm ghost" data-void="${x.id}">Void</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Wala pang gastos.</td></tr>'}</tbody></table></div>
   ${sumHtml}`;
+  { const xa = $('#xa'); if (xa) xa.focus(); }
   $('#xd').onchange = e => vExpenses(v, bid, e.target.value || manilaToday());
   $('#xb').onchange = e => vExpenses(v, +e.target.value, day);
   const xf = $('#xf'); if (xf) { let key = uuid(); xf.onsubmit = ev => { ev.preventDefault(); act($('button[type=submit]', xf), async () => {
     const amt = num($('#xa').value); if (!(amt > 0)) throw new Error('Ilagay ang halaga.');
     const meth = $('#xm').value;
     await rpc('api_add_expense', {p_branch:bid, p_date:day, p_category:$('#xc').value, p_desc:$('#xn').value.trim() || null, p_amount:amt, p_method:meth, p_key:key});
-    key = uuid(); toast('Saved'); vExpenses(v, bid, day);
+    S.expCat = $('#xc').value; S.expMeth = meth; key = uuid(); toast('Saved'); vExpenses(v, bid, day);
   }); }; }
   $$('[data-void]', v).forEach(b => b.onclick = () => {
     const m = modal(`<h3>I-void ang gastos?</h3><p class="small muted">Hindi ito buburahin. Magkakaroon ng kabaligtarang entry para sa audit.</p><label class="f">Dahilan<input id="vr" placeholder="hal. maling halaga"></label><br>
@@ -843,7 +848,7 @@ async function vHiram(v) {
     <button class="btn sm ghost" style="margin-top:6px" data-more="${cid}|${esc(c.name)}">+ Dagdag na hiram</button></div>`).join('') || '<div class="card muted">Walang nakahiram na tangke ngayon.</div>'}`;
   const move = (cust, prod, kind, max, label, who) => {
     const m = modal(`<h3>${kind === 'LENT' ? 'Hiram na tangke' : 'Ibinalik na tangke'}</h3><p class="small muted">${esc(who)}${label ? ' · ' + esc(label) : ''}</p>
-      <form id="hf">${prod ? '' : `<label class="f">Anong tangke?<select id="hp">${opts(S.setup.products.map(p => [p.id, prodName(p)]), '')}</select></label><br>`}
+      <form id="hf">${prod ? '' : `<label class="f">Anong tangke?<select id="hp">${opts(S.setup.products.map(p => [p.id, prodName(p)]), S.hiramProd || '')}</select></label><br>`}
       <label class="f">Ilan?<input id="hq" inputmode="numeric" value="${kind === 'RETURNED' ? max : 1}" required></label><br>
       <label class="f">Tala (optional)<input id="hn" placeholder="hal. deposit ₱500, kukunin ng driver, ibabalik sa Biyernes"></label><br>
       <div class="row"><button class="btn pri grow" type="submit">I-save</button><button class="btn ghost" type="button" id="hx">Cancel</button></div></form>`);
@@ -852,8 +857,9 @@ async function vHiram(v) {
     $('#hf', m).onsubmit = ev => { ev.preventDefault(); act($('button[type=submit]', m), async () => {
       const q = parseInt($('#hq', m).value, 10); if (!(q > 0)) throw new Error('Ilagay ang bilang.');
       await rpc('api_cylinder_move', {p_customer:cust, p_branch:S.me.branch_id || S.setup.branches[0].id, p_product:prod || +$('#hp', m).value, p_qty:q, p_kind:kind, p_notes:$('#hn', m).value.trim() || null, p_key:key});
-      m.remove(); toast('Saved'); vHiram(v);
+      if (!prod) S.hiramProd = +$('#hp', m).value; m.remove(); toast('Saved'); vHiram(v);
     }); };
+    { const q = $('#hq', m); q.focus(); q.select(); }
   };
   $$('[data-ret]', v).forEach(b => b.onclick = () => { const [c, p, q, l, w] = b.dataset.ret.split('|'); move(+c, +p, 'RETURNED', +q, l, w); });
   $$('[data-more]', v).forEach(b => b.onclick = () => { const [c, w] = b.dataset.more.split('|'); move(+c, null, 'LENT', 0, '', w); });
@@ -869,7 +875,7 @@ async function vHiram(v) {
       $('#hl', m).innerHTML = list.map(c => `<button class="btn ghost" style="text-align:left;width:100%;margin-bottom:6px" data-c="${c.customer_id}" data-n="${esc(c.full_name)}"><b>${esc(c.full_name)}</b> <span class="muted small">${esc(c.code)}${c.contact_no ? ' · ' + esc(c.contact_no) : ''}</span></button>`).join('') + '<button class="btn pri" id="hnc" style="width:100%">+ Bagong customer</button>';
       const hn = $('#hnc', m); if (hn) hn.onclick = () => { m.remove(); newCustomerModal(c => move(c.id, null, 'LENT', 0, '', c.name)); };
       $$('[data-c]', m).forEach(b => b.onclick = () => { m.remove(); move(+b.dataset.c, null, 'LENT', 0, '', b.dataset.n); }); };
-    $('#hs', m).oninput = run; run();
+    $('#hs', m).oninput = run; run(); $('#hs', m).focus();
   };
 }
 
