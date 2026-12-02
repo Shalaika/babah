@@ -318,6 +318,28 @@ td.r,th.r{text-align:right}
   #receipt{position:absolute;left:0;top:0;width:100%;border:0}
 }
 @media (prefers-reduced-motion:no-preference){.card{transition:border-color .15s}}
+
+/* Menu bar: mas malinis at madaling tamaan */
+@media (min-width:701px){
+  nav.tabs{background:var(--surface);}
+  nav.tabs .wrap{gap:6px;padding:20px 14px 16px}
+  nav.tabs a{padding:11px 14px;gap:14px;border-left:0;border-radius:16px;font-size:1.02rem;font-weight:700;color:var(--ink);position:relative;transition:background .12s}
+  nav.tabs a svg{width:24px;height:24px;padding:7px;box-sizing:content-box;border-radius:12px;background:var(--surface2);color:var(--ink)}
+  nav.tabs a:hover{background:var(--surface2)}
+  nav.tabs a.on{background:var(--ink);color:#fff;border-left:0}
+  nav.tabs a.on svg{background:#d92d20;color:#fff}
+  nav.tabs a.on::after{content:'';position:absolute;right:12px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#d92d20}
+  nav.tabs a[href="#suppliers"],nav.tabs a[href="#expenses"],nav.tabs a[href="#setup"]{margin-top:16px}
+  nav.tabs a[href="#suppliers"]::before,nav.tabs a[href="#expenses"]::before,nav.tabs a[href="#setup"]::before{top:-11px}
+}
+@media (max-width:700px){
+  nav.tabs{box-shadow:0 -6px 20px rgba(15,23,42,.08);border-top:0}
+  nav.tabs a{border-top:0;gap:3px;padding:8px 2px 7px;font-size:.7rem;font-weight:700;color:var(--muted)}
+  nav.tabs a svg{width:26px;height:26px;padding:4px 14px;box-sizing:content-box;border-radius:999px;transition:background .12s}
+  nav.tabs a.on{color:var(--ink);border-top-color:transparent}
+  nav.tabs a.on svg{background:#fde8e6;color:#d92d20}
+  nav.tabs a.on span{font-weight:900}
+}
 </style>
 </head>
 <body>
@@ -326,7 +348,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '80';
+const APP_VER = '81';
 (function () {
   const check = async () => {
     try {
