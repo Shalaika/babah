@@ -301,6 +301,7 @@ async function enter() {
     S.me = await rpc('api_me');
     S.setup = await rpc('api_setup_data');
     S.stock = await rpc('api_stock');
+    if (!S.me.branch_id && S.setup.branches.length) { const mb = S.setup.branches.find(b => b.code === 'MAIN') || S.setup.branches[0]; S.me.branch_id = mb.id; S.me.branch_name = S.me.branch_name || mb.name; }
   } catch (e) {
     toast(e.message, true); await sb.auth.signOut(); return;
   }
