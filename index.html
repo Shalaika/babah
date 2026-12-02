@@ -491,7 +491,7 @@ async function vSell(v) {
   if (s.done) { return renderSellDone(v); }
   const branches = S.setup.branches;
   v.innerHTML = `
-  <h2>Bagong benta <small class="muted" style="font-size:.7rem;font-weight:500">v47</small></h2>
+  <h2>Bagong benta <small class="muted" style="font-size:.7rem;font-weight:500">v48</small></h2>
   <div class="card">
     <div class="seg compact"><button data-a="mode" data-v="walkin" class="${s.mode === 'walkin' ? 'on' : ''}">Walang Account<small>Cash Only</small></button>
       <button data-a="mode" data-v="reg" class="${s.mode === 'reg' ? 'on' : ''}">May Account<small>Pwedeng Utang</small></button></div>
@@ -567,7 +567,7 @@ function renderLines() {
   const cartRow = p => {
     const q = s.items[p.id] || 0, edit = s.editPrice[p.id];
     return `<div class="item"><div><div class="nm">${esc(prodName(p))}</div>
-      <div class="pr small">${has('MANAGER') && costOf(s.branch, p.id) > 0 ? `<span class="profit" style="color:${num(priceOf(p)) - costOf(s.branch, p.id) >= 0 ? 'var(--good)' : 'var(--bad)'}">tubo ${peso(num(priceOf(p)) - costOf(s.branch, p.id))}/isa</span> · ` : ''}${edit ? `<span class="muted">₱</span><input class="price num" data-price="${p.id}" inputmode="decimal" placeholder="Presyo" value="${esc(priceOf(p))}">` : `<span class="num">${peso(num(priceOf(p)))}</span> <button class="plink" data-a="editprice" data-p="${p.id}" aria-label="baguhin ang presyo">✎</button>`}</div></div>
+      <div class="pr small">${edit ? `<span class="muted">₱</span><input class="price num" data-price="${p.id}" inputmode="decimal" placeholder="Presyo" value="${esc(priceOf(p))}">` : `<span class="num">${peso(num(priceOf(p)))}</span> <button class="plink" data-a="editprice" data-p="${p.id}" aria-label="baguhin ang presyo">✎</button>`}</div></div>
       <div class="stepper"><button data-a="dec" data-p="${p.id}" aria-label="bawas">−</button><input class="qty num" data-qty="${p.id}" inputmode="numeric" value="${q}" aria-label="bilang"><button data-a="inc" data-p="${p.id}" aria-label="dagdag">+</button></div>
       <div class="xchips"><button class="xchip ${(s.swap[p.id] || 0) > 0 ? 'on' : ''}" data-a="swap" data-p="${p.id}">🔁 Palit-tangke ${(s.swap[p.id] || 0)}/${q}</button><button class="xchip ${(s.lend[p.id] || 0) > 0 ? 'on' : ''}" data-a="lend" data-p="${p.id}">📦 Hiram ang tangke ${(s.lend[p.id] || 0)}/${q}</button></div></div>`;
   };
