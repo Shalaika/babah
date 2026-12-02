@@ -465,12 +465,12 @@ async function vHome(v) {
 /* ---------- SELL ---------- */
 function newSell() {
   return {mode:'walkin', customer:null, items:{}, prices:{}, discount:'', paid:null, method:'CASH', ref:'', branch:S.me.branch_id,
-          channel:'COUNTER', tend:'', editPrice:{}, swap:{}, lend:{}, approvalId:null, approvalState:null, check:null, reqId:uuid(), done:null, results:[], q:'', showReg:false};
+          channel:'COUNTER', tend:'', final:'', editPrice:{}, swap:{}, lend:{}, approvalId:null, approvalState:null, check:null, reqId:uuid(), done:null, results:[], q:'', showReg:false};
 }
 function sellTotals() {
   const s = S.sell; let gross = 0;
   for (const p of S.setup.products) { const q = s.items[p.id] || 0; if (q > 0) gross += q * num(s.prices[p.id] ?? p.default_price); }
-  const disc = Math.min(num(s.discount), gross), total = gross - disc;
+  const disc = s.final !== '' ? Math.min(Math.max(gross - num(s.final), 0), gross) : Math.min(num(s.discount), gross), total = gross - disc;
   const paid = s.paid === null ? total : Math.min(Math.max(num(s.paid), 0), total);
   return {gross, disc, total, paid, balance: Math.round((total - paid) * 100) / 100};
 }
@@ -489,31 +489,35 @@ async function vSell(v) {
       <button data-a="chan" data-v="DELIVERY" class="${s.channel === 'DELIVERY' ? 'on' : ''}">Ide-deliver</button></div>
   </div>
   <div class="card"><div class="step"><span class="n">2</span>Ano ang bibilhin? <small>I-tap ang produkto = +1</small></div><div id="lines"></div></div>
+  <div class="card" id="totCard">
+    <div class="row between"><b>Total</b><b class="num" id="grossOut" style="font-size:1.3rem">₱0.00</b></div>
+    <label class="f" style="margin-top:8px">May tawad? I-type ang final na presyo (₱)<input id="final" inputmode="decimal" placeholder="Iwanang blangko kung walang tawad"></label>
+    <div id="discOut" class="small" style="margin-top:4px;color:var(--good);font-weight:700"></div>
+    <div id="sukliBox" class="sukli" hidden style="margin-top:10px">
+      <div class="small muted">Magkano ang inabot ng customer?</div>
+      <div class="row" style="gap:6px;margin-top:4px"><input id="tend" class="grow num" inputmode="decimal" placeholder="₱ inabot">
+        <button class="btn sm" data-a="tend" data-v="100">100</button><button class="btn sm" data-a="tend" data-v="200">200</button><button class="btn sm" data-a="tend" data-v="500">500</button><button class="btn sm" data-a="tend" data-v="1000">1,000</button><button class="btn sm ghost" data-a="tend" data-v="exact">Eksakto</button></div>
+      <div id="sukliOut" class="sukliOut"></div>
+    </div>
+  </div>
   <div class="card">
     <div class="step"><span class="n">3</span>Bayad</div>
     <div class="seg alt"><button data-a="payfull">Bayad na lahat</button><button data-a="paynone">Utang muna</button></div>
-    <div id="sukliBox" class="sukli" hidden>
-      <div class="small muted">Magkano ang inabot ng customer?</div>
-      <div class="row" style="gap:6px;margin-top:4px"><input id="tend" class="grow num" inputmode="decimal" placeholder="₱ inabot">
-        <button class="btn sm" data-a="tend" data-v="100">100</button><button class="btn sm" data-a="tend" data-v="500">500</button><button class="btn sm" data-a="tend" data-v="1000">1,000</button><button class="btn sm ghost" data-a="tend" data-v="exact">Eksakto</button></div>
-      <div id="sukliOut" class="sukliOut"></div>
-    </div>
     <div class="grid" style="margin-top:10px">
       <label class="f">Kung kulang ang bayad: magkano ang binayad? (₱)<input id="paid" inputmode="decimal" placeholder="Buong halaga"></label>
       <label class="f">Paano nagbayad?<select id="method">${opts(METHODS, s.method)}</select></label>
       <label class="f" id="refWrap">Reference no.<input id="ref" placeholder="GCash/Maya/bank ref"></label>
     </div>
-    <details class="more"><summary>Iba pang opsyon (discount, branch)</summary>
+    <details class="more"><summary>Iba pang opsyon (branch)</summary>
       <div class="grid" style="margin-top:6px">
-        <label class="f">Discount (₱)<input id="disc" inputmode="decimal" placeholder="0"></label>
-        <label class="f">Branch<select id="branch">${opts(branches.map(b => [b.id, b.name]), s.branch)}</select></label>
+                <label class="f">Branch<select id="branch">${opts(branches.map(b => [b.id, b.name]), s.branch)}</select></label>
       </div>
     </details>
   </div>
   <div id="creditBox"></div>
   <div class="sbar"><div id="sumBox"></div><button class="btn pri" id="submitSale">I-save</button></div>`;
   renderCustBox(); renderLines(); renderSummary(); bindSell(v);
-  $('#paid').value = s.paid === null ? '' : s.paid; $('#tend').value = s.tend; $('#ref').value = s.ref; $('#disc').value = s.discount;
+  $('#paid').value = s.paid === null ? '' : s.paid; $('#tend').value = s.tend; $('#ref').value = s.ref; $('#final').value = s.final;
   toggleRef();
 }
 function toggleRef() { const w = $('#refWrap'); if (w) w.style.display = S.sell.method === 'CASH' ? 'none' : ''; }
@@ -563,6 +567,7 @@ function renderLines() {
 }
 function renderSukli() {
   const s = S.sell, t = sellTotals(), box = $('#sukliBox'); if (!box) return;
+  $('#grossOut').textContent = peso(t.gross); $('#discOut').textContent = t.disc > 0 ? `Tawad ₱${t.disc.toLocaleString('en-PH')} → babayaran: ${peso(t.total)}` : '';
   const show = s.method === 'CASH' && t.paid > 0; box.hidden = !show; if (!show) return;
   const tend = num(s.tend), out = $('#sukliOut');
   out.innerHTML = !tend ? '' : tend >= t.paid ? `Sukli: <b class="num">${peso(tend - t.paid)}</b>` : `<span style="color:var(--bad)">Kulang pa ${peso(t.paid - tend)}</span>`;
@@ -634,7 +639,7 @@ function bindSell(v) {
     const s = S.sell, t = e.target;
     if (t.id === 'paid') { s.paid = t.value === '' ? null : t.value; renderSummary(); }
     else if (t.id === 'tend') { s.tend = t.value; renderSukli(); }
-    else if (t.id === 'disc') { s.discount = t.value; renderSummary(); }
+    else if (t.id === 'final') { s.final = t.value; renderSummary(); }
     else if (t.id === 'ref') s.ref = t.value;
     else if (t.dataset.price) { s.prices[t.dataset.price] = t.value; renderSummary(); }
     else if (t.dataset.qty) { const n = parseInt(String(t.value).replace(/\D/g, ''), 10); s.items[t.dataset.qty] = isFinite(n) ? n : 0; renderSummary(); }
