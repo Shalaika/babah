@@ -264,7 +264,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '63';
+const APP_VER = '64';
 (function () {
   const check = async () => {
     try {
@@ -1268,7 +1268,8 @@ function agingTable(rows, nameKey) {
 function loadingModal() {
   const S0 = S.setup; if (!S0.suppliers.length || !S0.products.length) return toast('Add a supplier and a product first (Setup tab, owner).', true);
   let rows = [{p:S0.products[0].id, q:'', c:''}];
-  const m = modal(`<h3>Bagong loading sa supplier</h3><p class="small muted" style="margin:0 0 8px">Pag-save, <b>papasok na agad sa stock</b> ang laman nito.</p><form id="lf">
+  const m = modal(`<h3>Bagong loading sa supplier</h3><form id="lf"><div class="small muted" style="margin:0 0 4px">Dumating na ba ang laman?</div>
+    <div class="seg compact" id="lrecv" style="margin-bottom:10px"><button type="button" data-v="later" class="on">Papunta pa<small>Dagdag sa stock kapag dumating</small></button><button type="button" data-v="now">Dumating na<small>Pasok agad sa stock</small></button></div>
   <div class="grid"><label class="f">Supplier<select id="lsup">${opts(S0.suppliers.map(s => [s.id, s.name]), '')}</select></label>
   <label class="f">Receiving branch<select id="lbr">${opts(S0.branches.map(b => [b.id, b.name]), S.me.branch_id)}</select></label></div>
   <h3 style="margin-top:14px">Items loaded</h3><div id="lrows"></div><button type="button" class="btn sm ghost" id="addrow">+ Add item</button>
@@ -1278,7 +1279,7 @@ function loadingModal() {
   <label class="f" id="lrefW" style="display:none">Reference no.<input id="lref"></label></div>
   <div class="grid" style="margin-top:10px"><label class="f">Due date (optional)<input id="ldue" type="date"></label><label class="f">Supplier invoice / receipt no.<input id="ldoc"></label></div>
   <label class="f" style="margin-top:10px">Notes<input id="lnote"></label><br>
-  <p class="small muted">Stock is added to inventory only after you press “Confirm stock received”.</p>
+  <p class="small muted">Kapag “Papunta pa”: madadagdag lang sa stock pagpindot mo ng “Natanggap na” sa loading.</p>
   <div class="row"><button class="btn pri grow" type="submit">Save loading</button><button class="btn ghost" type="button" id="lx">Cancel</button></div></form>`);
   const draw = () => { $('#lrows', m).innerHTML = rows.map((r, i) => `<div class="row" style="margin-bottom:6px;flex-wrap:nowrap"><select data-i="${i}" data-k="p" style="flex:2">${opts(S0.products.map(p => [p.id, prodName(p)]), r.p)}</select>
     <input data-i="${i}" data-k="q" inputmode="numeric" placeholder="Qty" value="${esc(r.q)}" style="flex:1;min-width:60px"><input data-i="${i}" data-k="c" inputmode="decimal" placeholder="Cost each" value="${esc(r.c)}" style="flex:1;min-width:80px">
@@ -1290,15 +1291,16 @@ function loadingModal() {
   $('#lrows', m).onclick = e => { const b = e.target.closest('[data-del]'); if (b) { rows.splice(+b.dataset.del, 1); draw(); } };
   $('#addrow', m).onclick = () => { rows.push({p:S0.products[0].id, q:'', c:''}); draw(); };
   $('#lmeth', m).onchange = e => $('#lrefW', m).style.display = e.target.value === 'CASH' ? 'none' : '';
+  $$('#lrecv button', m).forEach(b => b.onclick = () => { $$('#lrecv button', m).forEach(x => x.classList.toggle('on', x === b)); });
   $('#lx', m).onclick = () => m.remove();
   $('#lf', m).onsubmit = ev => { ev.preventDefault(); act($('button[type=submit]', m), async () => {
     const items = rows.filter(r => num(r.q) > 0).map(r => ({product_id:r.p, qty:parseInt(r.q, 10), unit_cost:num(r.c)}));
     if (!items.length) throw new Error('Add at least one item with a quantity.');
-    const paid = num($('#lpaid', m).value), meth = $('#lmeth', m).value;
+    const paid = num($('#lpaid', m).value), meth = $('#lmeth', m).value, recvNow = $('#lrecv .on', m).dataset.v === 'now';
     if (paid > 0 && meth !== 'CASH' && !$('#lref', m).value.trim()) throw new Error('Enter the payment reference number.');
     const r = await rpc('api_create_loading', {p_supplier:+$('#lsup', m).value, p_branch:+$('#lbr', m).value, p_items:items, p_initial:paid, p_method:meth,
-      p_reference:$('#lref', m).value.trim() || null, p_notes:$('#lnote', m).value || null, p_due:$('#ldue', m).value || null, p_doc_ref:$('#ldoc', m).value || null});
-    m.remove(); try { S.stock = await rpc('api_stock'); } catch (e) {} toast('Nai-save ang ' + r.loading_ref + ' at pumasok na sa stock.'); vSuppliers($('#view'));
+      p_reference:$('#lref', m).value.trim() || null, p_notes:$('#lnote', m).value || null, p_due:$('#ldue', m).value || null, p_doc_ref:$('#ldoc', m).value || null, p_receive:recvNow});
+    m.remove(); try { S.stock = await rpc('api_stock'); } catch (e) {} toast(r.received ? 'Nai-save ang ' + r.loading_ref + ' at pumasok na sa stock.' : 'Nai-save ang ' + r.loading_ref + '. Pindutin ang Natanggap na kapag dumating.'); vSuppliers($('#view'));
   }); };
 }
 async function receiveModal(id, l) {
