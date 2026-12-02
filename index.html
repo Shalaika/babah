@@ -480,7 +480,7 @@ async function vSell(v) {
   if (s.done) { return renderSellDone(v); }
   const branches = S.setup.branches;
   v.innerHTML = `
-  <h2>Bagong benta <small class="muted" style="font-size:.7rem;font-weight:500">v34</small></h2>
+  <h2>Bagong benta <small class="muted" style="font-size:.7rem;font-weight:500">v35</small></h2>
   <div class="card">
     <div class="seg compact"><button data-a="mode" data-v="walkin" class="${s.mode === 'walkin' ? 'on' : ''}">Walang account <small>cash lang</small></button>
       <button data-a="mode" data-v="reg" class="${s.mode === 'reg' ? 'on' : ''}">May account <small>pwedeng utang</small></button></div>
@@ -920,14 +920,14 @@ async function vStock(v, branchId) {
   v.innerHTML = `<div class="row between"><h2>Bilang ng stock</h2>
     <label class="f" style="min-width:150px"><select id="sbr">${opts(S.setup.branches.map(b => [b.id, b.name]), bid)}</select></label></div>
   ${!d.opening_done && has('MANAGER') ? `<div class="seg" style="margin:8px 0"><button class="${isOpen ? 'on' : ''}" data-m="OPENING">Panimulang stock (isang beses)</button><button class="${!isOpen ? 'on' : ''}" data-m="COUNT">Regular na bilang</button></div>` : ''}
-  <div class="notice">${isOpen ? '<b>Panimulang stock:</b> ilagay ang laman ng bodega ngayon at ang puhunan bawat isa. Isang beses lang ito sa bawat branch, kaya hindi madodoble.' : '<b>Regular na bilang:</b> bilangin ang aktuwal at ilagay sa tabi. Ang iiwanang blangko ay hindi mababago. Hindi ipinapakita ang bilang ng system — bilangin ang tunay na laman.'}</div>
+  <div class="notice">${isOpen ? '<b>Panimulang stock:</b> ilagay ang laman ng bodega ngayon at ang <b>puhunan bawat isa</b> (magkano mo binili ang isang puno). Ang unang dalawang kahon ay bilang, ang pangatlo ay presyo. Isang beses lang ito sa bawat branch, kaya hindi madodoble.' : '<b>Regular na bilang:</b> bilangin ang aktuwal at ilagay sa tabi. Ang iiwanang blangko ay hindi mababago. Hindi ipinapakita ang bilang ng system — bilangin ang tunay na laman.'}</div>
   <div class="chips" id="sbrand" style="margin:8px 0">${['ALL'].concat([...new Set(rows.map(r => r.brand || pname(r).split(' ').slice(0, -1).join(' ')))]).map((b, k) => `<button class="chip ${k === 0 ? 'on' : ''}" data-b="${esc(b)}">${b === 'ALL' ? 'Lahat' : esc(b)}</button>`).join('')}</div>
-  <div class="card" style="padding:0 12px 4px"><div class="crow chead"><span></span><span>Puno</span><span>Walang laman</span>${isOpen ? '<span>Puhunan ₱</span>' : ''}</div>
+  <div class="card" style="padding:0 12px 4px"><div class="crow chead ${isOpen ? 'open' : ''}"><span></span><span>Puno</span><span>Walang laman</span>${isOpen ? '<span>Puhunan bawat isa (₱)</span>' : ''}</div>
   ${rows.map(r => `<div class="crow ${isOpen ? 'open' : ''}" data-p="${r.product_id}" data-e="${r.empty_id || ''}" data-b="${esc(r.brand || pname(r).split(' ').slice(0, -1).join(' '))}">
     <div class="cn"><b>${esc(pname(r))}</b>${blind ? '' : `<span class="small muted">system: ${r.full_qty} puno${r.empty_id ? ' · ' + r.empty_qty + ' walang laman' : ''}</span>`}</div>
     <input class="cf num" inputmode="numeric" placeholder="${isOpen || blind ? '0' : r.full_qty}" aria-label="Puno">
     ${r.empty_id ? `<input class="ce num" inputmode="numeric" placeholder="${isOpen || blind ? '0' : r.empty_qty}" aria-label="Walang laman">` : '<span></span>'}
-    ${isOpen ? `<input class="cc num" inputmode="decimal" value="${r.avg_cost > 0 ? r.avg_cost : ''}" placeholder="₱" aria-label="Puhunan">` : ''}</div>`).join('')}</div>
+    ${isOpen ? `<input class="cc num" inputmode="decimal" value="${r.avg_cost > 0 ? r.avg_cost : ''}" placeholder="₱ bawat isa" aria-label="Puhunan bawat isa">` : ''}</div>`).join('')}</div>
   <details style="margin:10px 0"><summary class="small muted" style="cursor:pointer">+ Dagdag na tala (hindi kailangan)</summary><label class="f"><input id="snote" placeholder="hal. katapusan ng buwan, nasira, nawala"></label></details>
   <div class="sbar" style="margin-top:10px"><div id="scprev" class="small muted" style="flex:1"></div><button class="btn pri" id="scgo">${isOpen ? 'I-save ang panimulang stock' : 'I-save ang bilang'}</button></div>
   <div class="sec"><h2>Mga nakaraang bilang</h2></div>
@@ -953,7 +953,7 @@ async function vStock(v, branchId) {
     return {lines, diffs, bad};
   };
   const prev = () => { const c = collect(); const mv = c.diffs.filter(x => x.d !== 0);
-    $('#scprev').innerHTML = c.bad ? `<span style="color:var(--bad)">${esc(c.bad)}</span>` : (c.lines.length ? (blind ? `${c.lines.length} ang binilang` : `${c.lines.length} ang binilang · ${mv.length} ang may pagkakaiba`) : 'Maglagay ng bilang sa tabi ng produkto.'); };
+    $('#scprev').innerHTML = c.bad ? `<span style="color:var(--bad)">${esc(c.bad)}</span>` : (c.lines.length ? ((blind || isOpen) ? `${c.lines.length} ang binilang` : `${c.lines.length} ang binilang · ${mv.length} ang may pagkakaiba`) : 'Maglagay ng bilang sa tabi ng produkto.'); };
   v.addEventListener('input', prev); prev();
   $$('#sbrand .chip', v).forEach(b => b.onclick = () => { $$('#sbrand .chip', v).forEach(x => x.classList.toggle('on', x === b)); $$('.crow[data-p]', v).forEach(r => r.style.display = (b.dataset.b === 'ALL' || r.dataset.b === b.dataset.b) ? '' : 'none'); });
   $('#scgo').onclick = () => {
