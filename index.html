@@ -84,6 +84,7 @@ details.more summary{cursor:pointer;font-weight:700;color:var(--muted);padding:6
 .txm{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.txm b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .txd{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .txa{flex:none;font-weight:800}
+button.btn.danger{background:transparent;color:var(--bad);border:1px solid var(--bad)}
 .sbar{position:sticky;bottom:0;z-index:12;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:12px;box-shadow:0 -4px 16px rgba(0,0,0,.14);margin-top:8px}
 .sbar #sumBox{flex:1;min-width:0}.sbar .t{font-size:1.35rem;font-weight:800;line-height:1.1}.sbar .s{font-size:.82rem;color:var(--muted)}
 .sbar button{flex:none;min-height:50px;font-size:1.05rem}
@@ -1192,16 +1193,16 @@ async function vSetup(v) {
   <div class="grid2">
   <div class="card"><h3>Branches</h3>${st.branches.map(b => `<div class="item" style="grid-template-columns:1fr auto"><span>${esc(b.name)}</span><span class="pill mute">${esc(b.code)}</span></div>`).join('')}
     <form id="fb" class="row" style="margin-top:10px;flex-wrap:nowrap"><input id="bc" placeholder="Code (e.g. B2)" style="flex:1" required><input id="bn" placeholder="Branch name" style="flex:2" required><button class="btn sm pri">Add</button></form></div>
-  <div class="card"><h3>Suppliers</h3>${st.suppliers.map(s => `<div class="item" style="grid-template-columns:1fr auto"><span>${esc(s.name)}</span><span class="pill mute">${s.payment_terms_days} days</span></div>`).join('') || '<div class="muted small">None yet. Add your LPG supplier (for example, the family LPG store).</div>'}
+  <div class="card"><h3>Suppliers</h3>${st.suppliers.map(s => `<div class="item" style="grid-template-columns:1fr auto auto"><span>${esc(s.name)}</span><span class="pill mute">${s.payment_terms_days} days</span> <button class="btn sm danger" data-del="sup|${s.id}|${esc(s.name)}" aria-label="Burahin">🗑</button></div>`).join('') || '<div class="muted small">None yet. Add your LPG supplier (for example, the family LPG store).</div>'}
     <form id="fs" class="row" style="margin-top:10px"><input id="sc" placeholder="Code" style="flex:1" required><input id="sn" placeholder="Supplier name" style="flex:2" required><input id="st" placeholder="Terms (days)" inputmode="numeric" style="flex:1" value="7"><button class="btn sm pri">Add</button></form></div></div>
-  <div class="card"><h3>Products & prices</h3><div class="scroll">${st.products.map(p => `<div class="item" style="grid-template-columns:1fr auto auto"><span>${esc(prodName(p))}</span>
-    <input class="price num" data-pp="${p.id}" inputmode="decimal" value="${p.default_price ?? ''}" placeholder="Price"><button class="btn sm ghost" data-sp="${p.id}">Save</button></div>`).join('') || '<div class="muted small">No products yet.</div>'}</div>
+  <div class="card"><h3>Products & prices</h3><div class="scroll">${st.products.map(p => `<div class="item" style="grid-template-columns:1fr auto auto auto"><span>${esc(prodName(p))}</span>
+    <input class="price num" data-pp="${p.id}" inputmode="decimal" value="${p.default_price ?? ''}" placeholder="Price"><button class="btn sm ghost" data-sp="${p.id}">Save</button> <button class="btn sm danger" data-del="prod|${p.id}|${esc(prodName(p))}" aria-label="Burahin">🗑</button></div>`).join('') || '<div class="muted small">No products yet.</div>'}</div>
     <form id="fp" class="grid" style="margin-top:10px;align-items:end"><label class="f">Brand<input id="pb" placeholder="e.g. Gasul" required></label><label class="f">Size (kg)<input id="pz" inputmode="decimal" placeholder="11" required></label>
     <label class="f">Type<select id="pk"><option value="LPG_REFILL">LPG refill</option><option value="CYLINDER_OUTRIGHT">Cylinder (outright)</option></select></label>
     <label class="f">Price (₱)<input id="pp" inputmode="decimal" required></label><button class="btn pri">Add product</button></form></div>
   <div class="card"><h3>Employees</h3><div class="scroll"><table><thead><tr><th>Name</th><th>Role</th><th>Branch</th><th>Email</th><th></th></tr></thead><tbody>
   ${st.employees.map(e => `<tr><td>${esc(e.full_name)}</td><td>${esc(ROLE_LABEL[e.role] || e.role)}</td><td>${esc(branchName(e.branch_id))}</td><td class="small">${esc(e.email || '')}</td>
-    <td class="r" style="white-space:nowrap">${e.is_active ? '' : '<span class="pill bad">Off</span> '}<button class="btn sm ghost" data-rp="${e.id}">Reset password</button> ${e.role !== 'OWNER' ? `<button class="btn sm ghost" data-tg="${e.id}" data-on="${e.is_active ? 1 : 0}">${e.is_active ? 'Deactivate' : 'Activate'}</button>` : ''}</td></tr>`).join('')}</tbody></table></div>
+    <td class="r" style="white-space:nowrap">${e.is_active ? '' : '<span class="pill bad">Off</span> '}<button class="btn sm ghost" data-rp="${e.id}">Reset password</button> ${e.role !== 'OWNER' && !e.is_active ? `<button class="btn sm ghost" data-tg="${e.id}" data-on="0">Ibalik</button> ` : ''}${e.role !== 'OWNER' && e.id !== S.me.id ? `<button class="btn sm danger" data-del="emp|${e.id}|${esc(e.full_name)}">🗑 Burahin</button>` : ''}</td></tr>`).join('')}</tbody></table></div>
   <form id="fe" class="grid" style="margin-top:12px;align-items:end"><label class="f">Name<input id="en" required></label>
     <label class="f">Role<select id="er"><option value="STAFF">Staff (all-around)</option><option value="CASHIER">Cashier</option><option value="MANAGER">Manager</option><option value="LOADER">Loader</option><option value="ENCODER">Encoder</option><option value="ACCOUNTANT">Accountant</option></select></label>
     <label class="f">Branch<select id="eb">${opts(st.branches.map(b => [b.id, b.name]), S.me.branch_id)}</select></label>
@@ -1229,6 +1230,14 @@ async function vSetup(v) {
     if (sp) await act(sp, async () => { await rpc('api_set_product_price', {p_id:+sp.dataset.sp, p_price:num($(`[data-pp="${sp.dataset.sp}"]`).value)}); toast('Price saved'); await refreshBase(); });
     if (rp) { const m = modal(`<h3>Reset password</h3><form id="rpf"><label class="f">New password (8+ characters)<input id="rpn" minlength="8" required></label><br><div class="row"><button class="btn pri grow">Save</button><button type="button" class="btn ghost" id="rpx">Cancel</button></div></form>`);
       $('#rpx', m).onclick = () => m.remove(); $('#rpf', m).onsubmit = ev => { ev.preventDefault(); act($('button', m), async () => { await rpc('api_reset_password', {p_employee:+rp.dataset.rp, p_password:$('#rpn', m).value}); m.remove(); toast('Password changed'); }); }; }
+    const dl = e.target.closest('[data-del]');
+    if (dl) { const [kind, id, name] = dl.dataset.del.split('|'); const fn = {emp:'api_delete_employee', prod:'api_delete_product', sup:'api_delete_supplier'}[kind];
+      const what = {emp:'empleyado', prod:'produkto', sup:'supplier'}[kind];
+      const m = modal(`<h3>🗑 Burahin si ${esc(name)}?</h3><p class="muted small">Kung wala pa siyang naitalang transaksyon, tuluyan nang mabubura. Kung mayroon na, ide-deactivate na lang para hindi masira ang talaan (hindi na siya lalabas at hindi na makakapag-login).</p>
+        <div class="row" style="gap:8px"><button class="btn pri grow" id="dly" style="background:var(--bad)">Oo, burahin</button><button class="btn ghost grow" id="dln">Huwag</button></div>`);
+      $('#dln', m).onclick = () => m.remove();
+      $('#dly', m).onclick = ev => act(ev.target, async () => { const r = await rpc(fn, {p_id:+id}); m.remove();
+        toast(r === 'DELETED' ? 'Nabura na ang ' + what : 'May naitala na kaya na-deactivate na lang (nananatili ang talaan)'); await refreshBase(); reload(); }); }
     if (tg) await act(tg, async () => { await rpc('api_set_employee_active', {p_id:+tg.dataset.tg, p_active:tg.dataset.on !== '1'}); toast('Updated'); reload(); });
   };
 }
