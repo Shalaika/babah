@@ -166,6 +166,7 @@ const sb = window.supabase.createClient(SB_URL, SB_KEY, {auth:{persistSession:tr
 
 /* ---------- helpers ---------- */
 const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const peso = n => '₱' + Number(n || 0).toLocaleString('en-PH', {minimumFractionDigits:2, maximumFractionDigits:2});
 const num = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
@@ -222,6 +223,7 @@ const ICON = {
   sell:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a1 1 0 001 .6h9.2a1 1 0 001-.8L21 7H6"/>',
   collect:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v.01M18 14v.01"/>',
   customers:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 010 6.8M18 14.4c2.2.6 3.5 2.6 3.5 5.6"/>',
+  stock:'<path d="M3 8l9-5 9 5v9l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v9"/>',
   suppliers:'<path d="M1 6h13v10H1z"/><path d="M14 9h4.5L22 12.5V16h-8"/><circle cx="6" cy="18" r="2"/><circle cx="17.5" cy="18" r="2"/>',
   approvals:'<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>',
   dashboard:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
@@ -235,6 +237,7 @@ const TABS = [
   ['collect','Singil','Tumanggap ng Bayad','Bayad ng customer sa utang nila',() => has('CASHIER','MANAGER','ACCOUNTANT','STAFF')],
   ['customers','Customer','Mga Customer','Hanapin o magdagdag ng customer',() => has('CASHIER','MANAGER','ENCODER','ACCOUNTANT','STAFF')],
   ['suppliers','Supplier','Supplier at Stock','Pag-load ng LPG, tanggap ng stock, bayad sa supplier',() => has('MANAGER','LOADER','ENCODER','ACCOUNTANT','STAFF')],
+  ['stock','Stock','Bilang ng Stock','Bilangin ang puno at walang laman, itama ang kulang o sobra',() => has('MANAGER','LOADER','ENCODER','STAFF')],
   ['approvals','Approval','Mga Approval','Hiling na kailangan ng pahintulot',() => has('CASHIER','MANAGER','ENCODER','STAFF')],
   ['dashboard','Ulat','Dashboard (Ulat)','Utang, bayad, kita at stock',() => has('MANAGER','ACCOUNTANT')],
   ['setup','Setup','Setup','Branch, empleyado, produkto, presyo, backup',() => has()]
@@ -306,7 +309,7 @@ function route() {
   $('#tabs').innerHTML = TABS.filter(t => t.ok()).map(t => `<a href="#${t.id}" class="${t.id === id ? 'on' : ''}">${svg(t.id)}<span>${t.label}</span></a>`).join('');
   window.scrollTo(0, 0);
   const v = $('#view'); v.innerHTML = '<div class="loading">Loading…</div>';
-  const fn = {home:vHome, dashboard:vDashboard, sell:vSell, collect:vCollect, customers:vCustomers, suppliers:vSuppliers, approvals:vApprovals, setup:vSetup}[id];
+  const fn = {home:vHome, dashboard:vDashboard, sell:vSell, collect:vCollect, customers:vCustomers, suppliers:vSuppliers, stock:vStock, approvals:vApprovals, setup:vSetup}[id];
   Promise.resolve(fn(v)).catch(e => { v.innerHTML = `<div class="notice bad">${esc(e.message)}</div>`; });
 }
 async function refreshBase() { S.setup = await rpc('api_setup_data'); S.stock = await rpc('api_stock'); }
@@ -683,6 +686,68 @@ function creditModal(id, cr) {
       p_terms:parseInt($('#crt', m).value || '0', 10), p_require_approval:$('#crq', m).checked, p_allow_additional:$('#crd', m).checked, p_status:$('#crs', m).value, p_reason:$('#crr', m).value || null});
     m.remove(); toast('Credit settings saved'); vCustomers($('#view'));
   }); };
+}
+
+
+/* ---------- STOCK COUNT ---------- */
+const pname = r => `${r.brand} ${r.size_kg}kg${r.kind === 'CYLINDER_OUTRIGHT' ? ' (cylinder)' : ''}`;
+async function vStock(v, branchId) {
+  const bid = branchId || S.stockBranch || S.me.branch_id || S.setup.branches[0].id; S.stockBranch = bid;
+  const d = await rpc('api_count_sheet', {p_branch:bid}), rows = d.rows;
+  const mode = (!d.opening_done && has('MANAGER')) ? (S.stockMode || 'OPENING') : 'COUNT';
+  const isOpen = mode === 'OPENING';
+  v.innerHTML = `<div class="row between"><h2>Bilang ng stock</h2>
+    <label class="f" style="min-width:150px"><select id="sbr">${opts(S.setup.branches.map(b => [b.id, b.name]), bid)}</select></label></div>
+  ${!d.opening_done && has('MANAGER') ? `<div class="seg" style="margin:8px 0"><button class="${isOpen ? 'on' : ''}" data-m="OPENING">Panimulang stock (isang beses)</button><button class="${!isOpen ? 'on' : ''}" data-m="COUNT">Regular na bilang</button></div>` : ''}
+  <div class="notice">${isOpen ? '<b>Panimulang stock:</b> ilagay ang laman ng bodega ngayon at ang puhunan bawat isa. Isang beses lang ito sa bawat branch, kaya hindi madodoble.' : '<b>Regular na bilang:</b> bilangin ang aktuwal at ilagay sa tabi. Ang iiwanang blangko ay hindi mababago. Ang pagkakaiba ay maitatala bilang kulang o sobra.'}</div>
+  <div class="card">${rows.map(r => `<div class="crow" data-p="${r.product_id}" data-e="${r.empty_id || ''}" style="padding:10px 0;border-bottom:1px solid var(--line)">
+    <b>${esc(pname(r))}</b>
+    <div class="grid" style="margin-top:6px">
+      <label class="f">Puno <span class="muted small">(system: ${r.full_qty})</span><input class="cf" inputmode="numeric" placeholder="${isOpen ? '0' : r.full_qty}"></label>
+      ${r.empty_id ? `<label class="f">Walang laman <span class="muted small">(system: ${r.empty_qty})</span><input class="ce" inputmode="numeric" placeholder="${isOpen ? '0' : r.empty_qty}"></label>` : ''}
+      ${isOpen ? `<label class="f">Puhunan ₱ bawat isa<input class="cc" inputmode="decimal" value="${r.avg_cost > 0 ? r.avg_cost : ''}" placeholder="₱"></label>` : ''}
+    </div></div>`).join('')}</div>
+  <label class="f">Dahilan o tala (optional)<input id="snote" placeholder="hal. katapusan ng buwan, nasira, nawala"></label><br>
+  <div id="scprev" class="small muted"></div><button class="btn pri" id="scgo" style="margin-top:8px">${isOpen ? 'I-save ang panimulang stock' : 'I-save ang bilang'}</button>
+  <div class="sec"><h2>Mga nakaraang bilang</h2></div>
+  <div class="card scroll"><table><thead><tr><th>Petsa</th><th>Uri</th><th>Ref</th><th class="r">Pagkakaiba (₱)</th><th>Ni</th></tr></thead><tbody>
+  ${d.history.map(h => `<tr><td>${fdate(h.counted_at)}</td><td>${h.kind === 'OPENING' ? 'Panimula' : 'Bilang'}</td><td>${esc(h.count_ref)}</td><td class="r num">${peso(h.variance_value)}</td><td class="small">${esc(h.by_name || '')}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Wala pa.</td></tr>'}</tbody></table></div>`;
+  $('#sbr').onchange = e => vStock(v, +e.target.value);
+  $$('[data-m]', v).forEach(b => b.onclick = () => { S.stockMode = b.dataset.m; vStock(v, bid); });
+  const collect = () => {
+    const lines = [], diffs = []; let bad = null;
+    $$('.crow', v).forEach(tr => {
+      const r = rows.find(x => x.product_id === +tr.dataset.p), cost = tr.querySelector('.cc');
+      const f = tr.querySelector('.cf').value.trim(), eInp = tr.querySelector('.ce'), e = eInp ? eInp.value.trim() : '';
+      const c = cost ? num(cost.value) : 0;
+      const add = (pid, val, sys, label, cst) => {
+        if (val === '') return; const n = parseInt(val, 10);
+        if (!/^\d+$/.test(val)) { bad = 'Buong numero lang ang bilang (' + label + ').'; return; }
+        if (isOpen && n > 0 && cst <= 0 && !label.includes('walang laman')) { bad = 'Ilagay ang puhunan para sa ' + label; return; }
+        lines.push({product_id:pid, counted_qty:n, unit_cost:cst}); diffs.push({label, sys, n, d:n - sys, cost:cst});
+      };
+      add(r.product_id, f, r.full_qty, pname(r) + ' (puno)', c);
+      if (r.empty_id) add(r.empty_id, e, r.empty_qty, pname(r) + ' (walang laman)', 0);
+    });
+    return {lines, diffs, bad};
+  };
+  const prev = () => { const c = collect(); const mv = c.diffs.filter(x => x.d !== 0);
+    $('#scprev').innerHTML = c.bad ? `<span style="color:var(--bad)">${esc(c.bad)}</span>` : (c.lines.length ? `${c.lines.length} ang binilang · ${mv.length} ang may pagkakaiba` : 'Maglagay ng bilang sa tabi ng produkto.'); };
+  v.addEventListener('input', prev); prev();
+  $('#scgo').onclick = () => {
+    const c = collect(); if (c.bad) return toast(c.bad, true); if (!c.lines.length) return toast('Maglagay muna ng bilang.', true);
+    const key = uuid();
+    const m = modal(`<h3>Tama ba ang bilang?</h3><p class="small muted">${branchName(bid)} · ${isOpen ? 'Panimulang stock' : 'Regular na bilang'}</p>
+      <div class="card scroll"><table><thead><tr><th>Produkto</th><th class="r">System</th><th class="r">Bilang</th><th class="r">Diff</th></tr></thead><tbody>
+      ${c.diffs.map(x => `<tr><td class="small">${esc(x.label)}</td><td class="r num">${x.sys}</td><td class="r num">${x.n}</td><td class="r num" style="color:${x.d < 0 ? 'var(--bad)' : x.d > 0 ? 'var(--good,green)' : 'inherit'}"><b>${x.d > 0 ? '+' : ''}${x.d}</b></td></tr>`).join('')}</tbody></table></div>
+      <p class="small muted">Hindi na ito mababawi. Kung nagkamali, gagawa ng bagong bilang.</p>
+      <div class="row"><button class="btn pri grow" id="scy">Oo, i-save</button><button class="btn ghost" id="scn">Balikan</button></div>`);
+    $('#scn', m).onclick = () => m.remove();
+    $('#scy', m).onclick = ev => act(ev.target, async () => {
+      await rpc('api_record_count', {p_branch:bid, p_kind:mode, p_lines:c.lines, p_notes:$('#snote').value.trim() || null, p_key:key});
+      m.remove(); toast('Saved'); S.stock = await rpc('api_stock'); S.stockMode = null; vStock(v, bid);
+    });
+  };
 }
 
 /* ---------- SUPPLIERS ---------- */
