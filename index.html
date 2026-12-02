@@ -85,6 +85,10 @@ details.more summary{cursor:pointer;font-weight:700;color:var(--muted);padding:6
 .txd{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .txa{flex:none;font-weight:800}
 button.btn.danger{background:transparent;color:var(--bad);border:1px solid var(--bad)}
+.repbtns{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:12px 0}
+.repb{display:flex;align-items:center;gap:8px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;font-weight:700;color:var(--ink);cursor:pointer;min-height:48px}
+.repb span{font-size:1.25rem}.repb.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.rtable tbody tr{cursor:pointer}.rtable tbody tr:hover{background:var(--surface2)}.rtable th.r,.rtable td.r{text-align:right}.rtable tfoot td{border-top:2px solid var(--ink);border-bottom:0;position:sticky;bottom:0;background:var(--surface)}.rtable td{white-space:nowrap}
 .sbar{position:sticky;bottom:0;z-index:12;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:12px;box-shadow:0 -4px 16px rgba(0,0,0,.14);margin-top:8px}
 .sbar #sumBox{flex:1;min-width:0}.sbar .t{font-size:1.35rem;font-weight:800;line-height:1.1}.sbar .s{font-size:.82rem;color:var(--muted)}
 .sbar button{flex:none;min-height:50px;font-size:1.05rem}
@@ -1161,7 +1165,7 @@ const REC_NAMES = {customers:'Customers', customer_invoices:'Benta (invoice)', c
   supplier_loading_transactions:'Loading sa supplier', supplier_loading_items:'Loading - items', stock_receipts:'Natanggap na stock', supplier_payments:'Bayad sa supplier', supplier_ledger:'Ledger ng supplier',
   inventory_balances:'Stock ngayon', inventory_movements:'Galaw ng stock', stock_counts:'Bilang ng stock', stock_count_lines:'Bilang - detalye', cylinder_loans:'Hiram na tangke', expenses:'Gastos',
   products:'Produkto', suppliers:'Supplier', branches:'Branch', employees:'Empleyado', accounts:'Accounts (libro)', journal_entries:'Journal', journal_lines:'Journal - linya'};
-async function vRecords(v) {
+async function vRecordsRaw(v) {
   v.innerHTML = '<h2>Talaan</h2><div class="card"><div class="muted">Kinukuha ang lahat ng tala…</div></div>';
   const data = await rpc('api_records'); const keys = Object.keys(REC_NAMES).filter(k => data[k]);
   const st = S.rec || (S.rec = {t:'customer_invoices', q:''});
@@ -1174,10 +1178,11 @@ async function vRecords(v) {
     $('#rtab').innerHTML = shown.length ? `<table><thead><tr>${cols.map(c => `<th style="position:sticky;top:0;background:var(--card,#fff);white-space:nowrap">${esc(c)}</th>`).join('')}</tr></thead><tbody>${shown.map(r => `<tr>${cols.map(c => `<td style="white-space:nowrap">${esc(fmt(r[c]))}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '<div class="empty">Walang laman.</div>';
     $('#rcnt').textContent = `${shown.length} ng ${rows.length} (pinakabago muna${rows.length > 300 && !q ? ', 300 lang ang ipinapakita — i-download para makita lahat' : ''})`;
   };
-  v.innerHTML = `<div class="row between"><h2>Talaan</h2><button class="btn sm" id="rdl">⬇ I-download lahat (Excel)</button></div>
+  v.innerHTML = `<div class="row between"><div class="row" style="gap:8px"><button class="btn ghost" id="rback" style="min-width:46px;min-height:46px;font-size:1.4rem;padding:0">←</button><h2 style="margin:0">Hilaw na datos</h2></div><button class="btn sm" id="rdl">⬇ I-download lahat (Excel)</button></div>
     <div class="card"><select id="rsel">${keys.map(k => `<option value="${k}" ${k === st.t ? 'selected' : ''}>${esc(REC_NAMES[k])} (${data[k].length})</option>`).join('')}</select>
     <input id="rq" placeholder="Hanapin sa talaang ito…" value="${esc(st.q)}" style="margin-top:8px" autocomplete="off">
     <div class="small muted" id="rcnt" style="margin:6px 0"></div><div id="rtab" style="overflow:auto;max-height:65vh"></div></div>`;
+  $('#rback').onclick = () => vRecords(v);
   draw();
   $('#rsel').onchange = e => { st.t = e.target.value; draw(); };
   $('#rq').oninput = e => { st.q = e.target.value; draw(); };
@@ -1188,6 +1193,48 @@ async function vRecords(v) {
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(flat.length ? flat : [{}]), REC_NAMES[k].replace(/[\\\/\?\*\[\]:]/g, '').slice(0, 31)); }
     XLSX.writeFile(wb, 'BABAH-talaan-' + manilaToday() + '.xlsx'); toast('Na-download');
   });
+}
+const REPORTS = [['BENTA','🛒','Benta',true],['SINGIL','💵','Singil',true],['LOADING','🚚','Loading sa supplier',true],['BAYAD_SUPPLIER','🏦','Bayad sa supplier',true],['GASTOS','🧾','Gastos',true],
+  ['HIRAM','📦','Nasa customer na tangke',false],['TANGKE_GALAW','🔁','Galaw ng tangke',true],['STOCK','📊','Stock ngayon',false],['UTANG_CUSTOMER','👥','Utang ng customer',false],['UTANG_SUPPLIER','🚛','Utang sa supplier',false]];
+async function vRecords(v) {
+  const st = S.rep || (S.rep = {k:'BENTA', from:manilaToday(), to:manilaToday(), q:'', preset:'today'});
+  const setPreset = p => { const t = manilaToday(); st.preset = p;
+    if (p === 'today') { st.from = t; st.to = t; } else if (p === 'week') { st.from = shiftDay(t, -6); st.to = t; }
+    else if (p === 'month') { st.from = t.slice(0, 8) + '01'; st.to = t; } else if (p === 'all') { st.from = '2020-01-01'; st.to = t; } };
+  const rk = REPORTS.find(r => r[0] === st.k) || REPORTS[0];
+  v.innerHTML = `<div class="row between"><h2 style="margin:0">Talaan at Ulat</h2><button class="btn sm ghost" id="rraw">Hilaw na datos</button></div>
+    <div class="repbtns">${REPORTS.map(r => `<button class="repb ${r[0] === st.k ? 'on' : ''}" data-k="${r[0]}"><span>${r[1]}</span>${r[2]}</button>`).join('')}</div>
+    <div class="card" id="rbox"><div class="muted">Kinukuha…</div></div>`;
+  v.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { st.k = b.dataset.k; st.q = ''; vRecords(v); });
+  $('#rraw').onclick = () => vRecordsRaw(v);
+  const data = await rpc('api_report', {p_kind:st.k, p_from:st.from, p_to:st.to});
+  const cols = data.cols, rows = data.rows;
+  const fmtv = (val, f) => val === null || val === undefined || val === '' ? '' : f === 'peso' ? peso(val) : f === 'int' ? String(val) : String(val);
+  const draw = () => {
+    const q = st.q.trim().toLowerCase();
+    const shown = q ? rows.filter(r => cols.some(c => String(r[c[0]] ?? '').toLowerCase().includes(q))) : rows;
+    const sums = cols.map(c => c[1] === 'peso' ? shown.reduce((a, r) => a + Number(r[c[0]] || 0), 0) : null);
+    $('#rcnt').textContent = `${shown.length} na tala`;
+    $('#rtab').innerHTML = shown.length ? `<table class="rtable"><thead><tr>${cols.map(c => `<th class="${c[1] === 'peso' || c[1] === 'int' ? 'r' : ''}">${esc(c[0])}</th>`).join('')}</tr></thead>
+      <tbody>${shown.slice(0, 500).map((r, i) => `<tr data-i="${i}">${cols.map(c => `<td class="${c[1] === 'peso' || c[1] === 'int' ? 'r num' : ''}">${esc(fmtv(r[c[0]], c[1]))}</td>`).join('')}</tr>`).join('')}</tbody>
+      ${sums.some(x => x !== null) ? `<tfoot><tr>${cols.map((c, i) => `<td class="${sums[i] !== null ? 'r num' : ''}"><b>${i === 0 ? 'KABUUAN' : sums[i] !== null ? peso(sums[i]) : ''}</b></td>`).join('')}</tr></tfoot>` : ''}</table>` : '<div class="empty">Walang tala sa napiling petsa.</div>';
+    $('#rtab').onclick = e => { const tr = e.target.closest('tr[data-i]'); if (!tr) return; const r = shown[+tr.dataset.i];
+      const m = modal(`<h3>${rk[1]} ${esc(rk[2])}</h3><div class="card flat">${cols.map(c => r[c[0]] === null || r[c[0]] === undefined || r[c[0]] === '' ? '' : `<div class="total"><span>${esc(c[0])}</span><span style="text-align:right;max-width:62%">${esc(fmtv(r[c[0]], c[1]))}</span></div>`).join('')}</div><button class="btn" id="mx" style="margin-top:10px">Isara</button>`);
+      $('#mx', m).onclick = () => m.remove(); };
+    $('#rdl').onclick = ev => act(ev.target, async () => {
+      if (!window.XLSX) throw new Error('Hindi nag-load ang Excel tool. Refresh at subukan ulit.');
+      const wb = XLSX.utils.book_new(), data2 = shown.map(r => { const o = {}; cols.forEach(c => o[c[0]] = r[c[0]]); return o; });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data2.length ? data2 : [{}]), rk[2].slice(0, 31));
+      XLSX.writeFile(wb, `BABAH-${rk[2].replace(/\s+/g, '-')}-${st.from}_${st.to}.xlsx`); toast('Na-download'); });
+  };
+  $('#rbox').innerHTML = `<div class="row between" style="margin-bottom:8px"><h3 style="margin:0">${rk[1]} ${esc(rk[2])}</h3><button class="btn sm" id="rdl">⬇ Excel</button></div>
+    ${rk[3] ? `<div class="chips" style="margin-bottom:8px">${[['today','Ngayon'],['week','7 araw'],['month','Buwang ito'],['all','Lahat']].map(p => `<button class="chip ${st.preset === p[0] ? 'on' : ''}" data-p="${p[0]}">${p[1]}</button>`).join('')}</div>
+    <div class="row" style="gap:8px;margin-bottom:8px"><input type="date" id="rf" value="${st.from}" style="flex:1;min-width:0"><span class="muted">hanggang</span><input type="date" id="rt" value="${st.to}" style="flex:1;min-width:0"></div>` : '<div class="small muted" style="margin-bottom:8px">Kalagayan ngayon (hindi nakadepende sa petsa).</div>'}
+    <input id="rq" placeholder="Hanapin (pangalan, ref, produkto…)" value="${esc(st.q)}" autocomplete="off"><div class="small muted" id="rcnt" style="margin:6px 0"></div><div id="rtab" style="overflow:auto;max-height:68vh"></div>`;
+  $('#rq').oninput = e => { st.q = e.target.value; draw(); };
+  v.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { setPreset(b.dataset.p); vRecords(v); });
+  const rf = $('#rf'), rt = $('#rt'); if (rf) { rf.onchange = rt.onchange = () => { st.from = rf.value || st.from; st.to = rt.value || st.to; st.preset = 'custom'; vRecords(v); }; }
+  draw();
 }
 async function vSetup(v) {
   await refreshBase(); const st = S.setup;
