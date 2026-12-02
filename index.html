@@ -70,6 +70,9 @@ main{padding-block:16px 60px}
 .seg button.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}
 details.more{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
 details.more summary{cursor:pointer;font-weight:700;color:var(--muted);padding:6px 0}
+.item .xchips{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
+.xchip{border:1px dashed var(--line);background:var(--surface2);color:var(--muted);border-radius:999px;padding:6px 12px;font-size:.82rem;font-weight:700;cursor:pointer;min-height:34px}
+.xchip.on{background:var(--ink);color:#fff;border:1px solid var(--ink)}
 .sbar{position:sticky;bottom:0;z-index:12;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:12px;box-shadow:0 -4px 16px rgba(0,0,0,.14);margin-top:8px}
 .sbar #sumBox{flex:1;min-width:0}.sbar .t{font-size:1.35rem;font-weight:800;line-height:1.1}.sbar .s{font-size:.82rem;color:var(--muted)}
 .sbar button{flex:none;min-height:50px;font-size:1.05rem}
@@ -372,7 +375,7 @@ async function vHome(v) {
 /* ---------- SELL ---------- */
 function newSell() {
   return {mode:'walkin', customer:null, items:{}, prices:{}, discount:'', paid:null, method:'CASH', ref:'', branch:S.me.branch_id,
-          channel:'COUNTER', approvalId:null, approvalState:null, check:null, reqId:uuid(), done:null, results:[], q:'', showReg:false};
+          channel:'COUNTER', swap:{}, lend:{}, approvalId:null, approvalState:null, check:null, reqId:uuid(), done:null, results:[], q:'', showReg:false};
 }
 function sellTotals() {
   const s = S.sell; let gross = 0;
@@ -433,6 +436,7 @@ function renderCustBox() {
       <div class="small ${c.overdue_receivable > 0 ? '' : 'muted'}">${c.receivable > 0 ? 'Owes ' + peso(c.receivable) : 'No balance'}${c.overdue_receivable > 0 ? ' · <b style="color:var(--bad)">overdue ' + peso(c.overdue_receivable) + '</b>' : ''}</div></button>`).join('')}</div>`}`;
   const cq = $('#cq'); if (cq) cq.oninput = debounce(async () => { S.sell.q = cq.value; S.sell.results = await rpc('api_search_customers', {p_q:cq.value}).catch(() => []); renderCustBox(); const n = $('#cq'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 300);
 }
+function clampXtra(s) { for (const k of ['swap', 'lend']) for (const id in s[k]) s[k][id] = Math.min(s[k][id] || 0, s.items[id] || 0); }
 function renderLines() {
   const s = S.sell, box = $('#lines'); if (!box) return;
   const prods = S.setup.products;
@@ -444,7 +448,8 @@ function renderLines() {
     const q = s.items[p.id] || 0, st = stockOf(s.branch, p.id);
     return `<div class="item"><div><div class="nm">${esc(prodName(p))}</div>
       <div class="pr small"><span class="muted">₱</span><input class="price num" data-price="${p.id}" inputmode="decimal" placeholder="Presyo" value="${esc(s.prices[p.id] ?? p.default_price ?? '')}"><span class="${st <= 0 ? '' : 'muted'}" ${st <= 0 ? 'style="color:var(--bad)"' : ''}>Stock: ${st}</span></div></div>
-      <div class="stepper"><button data-a="dec" data-p="${p.id}" aria-label="bawas">−</button><input class="qty num" data-qty="${p.id}" inputmode="numeric" value="${q}" aria-label="bilang"><button data-a="inc" data-p="${p.id}" aria-label="dagdag">+</button></div></div>`;
+      <div class="stepper"><button data-a="dec" data-p="${p.id}" aria-label="bawas">−</button><input class="qty num" data-qty="${p.id}" inputmode="numeric" value="${q}" aria-label="bilang"><button data-a="inc" data-p="${p.id}" aria-label="dagdag">+</button></div>
+      ${q > 0 ? `<div class="xchips"><button class="xchip ${(s.swap[p.id] || 0) > 0 ? 'on' : ''}" data-a="swap" data-p="${p.id}">🔁 Palit-tangke ${(s.swap[p.id] || 0)}/${q}</button><button class="xchip ${(s.lend[p.id] || 0) > 0 ? 'on' : ''}" data-a="lend" data-p="${p.id}">📦 Hiram ang tangke ${(s.lend[p.id] || 0)}/${q}</button></div>` : ''}</div>`;
   };
   const shown = s.brand === 'ALL' ? prods : prods.filter(p => p.brand === s.brand);
   const others = s.brand === 'ALL' ? [] : prods.filter(p => p.brand !== s.brand && (s.items[p.id] || 0) > 0);
@@ -493,7 +498,10 @@ function bindSell(v) {
     if (a === 'mode') { s.mode = b.dataset.v; s.customer = null; s.check = null; s.approvalId = null; s.approvalState = null; if (s.mode === 'walkin') { s.paid = null; $('#paid').value = ''; } renderCustBox(); renderSummary(); vSellHead(); }
     else if (a === 'brand') { s.brand = b.dataset.v; renderLines(); }
     else if (a === 'chan') { s.channel = b.dataset.v; document.querySelectorAll('[data-a=chan]').forEach(x => x.classList.toggle('on', x.dataset.v === s.channel)); renderSummary(); }
-    else if (a === 'inc' || a === 'dec') { const id = +b.dataset.p; s.items[id] = Math.max(0, (s.items[id] || 0) + (a === 'inc' ? 1 : -1)); renderLines(); renderSummary(); }
+    else if (a === 'inc' || a === 'dec') { const id = +b.dataset.p; s.items[id] = Math.max(0, (s.items[id] || 0) + (a === 'inc' ? 1 : -1)); clampXtra(s); renderLines(); renderSummary(); }
+    else if (a === 'swap' || a === 'lend') { const id = +b.dataset.p, q = s.items[id] || 0;
+      if (a === 'lend' && (s.mode === 'walkin' || !s.customer)) { toast('Pumili muna ng customer na “May account” para sa hiram.', true); return; }
+      const cur = s[a][id] || 0; s[a][id] = cur >= q ? 0 : cur + 1; renderLines(); }
     else if (a === 'payfull') { s.paid = null; $('#paid').value = ''; renderSummary(); }
     else if (a === 'paynone') { s.paid = 0; $('#paid').value = '0'; renderSummary(); }
     else if (a === 'clearcust') { s.customer = null; s.check = null; s.approvalId = null; renderCustBox(); renderSummary(); }
@@ -517,7 +525,7 @@ function bindSell(v) {
     if (t.id === 'method') { s.method = t.value; toggleRef(); }
     else if (t.id === 'branch') { s.branch = +t.value; renderLines(); }
     else if (t.id === 'channel') s.channel = t.value;
-    else if (t.dataset.qty) { const n = parseInt(String(t.value).replace(/\D/g, ''), 10) || 0; s.items[t.dataset.qty] = n; t.value = n; renderSummary(); renderLines(); }
+    else if (t.dataset.qty) { const n = parseInt(String(t.value).replace(/\D/g, ''), 10) || 0; s.items[t.dataset.qty] = n; t.value = n; clampXtra(s); renderSummary(); renderLines(); }
   };
   $('#submitSale').onclick = ev => act(ev.target, () => submitSale(false));
 }
@@ -534,6 +542,8 @@ function confirmSaleModal(t, items, cid) {
   const m = modal(`<h3>Tama ba ang benta?</h3><p class="muted small" style="margin-top:2px">Hindi na ito mababago pagkatapos i-save.</p>
     <div class="card flat"><div><b>${esc(who)}</b></div>
     ${items.map(i => `<div class="total"><span>${i.qty} × ${esc(prodName(S.setup.products.find(p => p.id === i.product_id)))}</span><span class="num">${peso(i.qty * i.unit_price)}</span></div>`).join('')}
+    ${Object.entries(s.swap).filter(([, n]) => n > 0).map(([id, n]) => `<div class="total small"><span>🔁 Palit-tangke: ${n} × ${esc(prodName(S.setup.products.find(p => p.id === +id)))}</span><span></span></div>`).join('')}
+    ${Object.entries(s.lend).filter(([, n]) => n > 0).map(([id, n]) => `<div class="total small"><span>📦 Hiram: ${n} × ${esc(prodName(S.setup.products.find(p => p.id === +id)))}</span><span></span></div>`).join('')}
     ${t.disc > 0 ? `<div class="total"><span>Discount</span><span class="num">− ${peso(t.disc)}</span></div>` : ''}
     <div class="total big"><span>Total</span><span class="num">${peso(t.total)}</span></div>
     <div class="total"><span>Binayad ngayon</span><span class="num">${peso(t.paid)}</span></div>
@@ -553,8 +563,11 @@ async function submitSale(confirmed) {
   const cid = s.mode === 'walkin' ? S.setup.cash_customer_id : s.customer.customer_id;
   const needsApproval = t.balance > 0 && s.check && s.check.requires_approval;
   if (!confirmed) return confirmSaleModal(t, items, cid);
-  const r = await rpc('api_create_invoice', {p_customer:cid, p_branch:s.branch, p_channel:s.channel, p_items:items, p_discount:t.disc, p_initial:t.paid,
-    p_method:s.method, p_reference:s.ref.trim() || null, p_client_request_id:s.reqId, p_approval:needsApproval ? s.approvalId : null});
+  clampXtra(s);
+  const xl = k => Object.entries(s[k]).filter(([id, n]) => n > 0 && (s.items[id] || 0) > 0).map(([id, n]) => ({product_id:+id, qty:n}));
+  if (xl('lend').length && (s.mode === 'walkin' || !s.customer)) throw new Error('Ang hiram ay para lang sa customer na may account.');
+  const r = await rpc('api_create_sale', {p_customer:cid, p_branch:s.branch, p_channel:s.channel, p_items:items, p_discount:t.disc, p_initial:t.paid,
+    p_method:s.method, p_reference:s.ref.trim() || null, p_client_request_id:s.reqId, p_approval:needsApproval ? s.approvalId : null, p_swaps:xl('swap'), p_lends:xl('lend')});
   s.done = {...r, customer:s.mode === 'walkin' ? 'Walk-in' : s.customer.full_name, method:s.method, lines:items.map(i => ({name:prodName(S.setup.products.find(p => p.id === i.product_id)), qty:i.qty, price:i.unit_price}))};
   S.stock = await rpc('api_stock');
   renderSellDone($('#view'));
