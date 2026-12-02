@@ -231,20 +231,20 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '53';
+const APP_VER = '54';
 (function () {
   const check = async () => {
     try {
       const r = await fetch(location.pathname + '?_=' + Date.now(), {cache:'no-store'}); const t = await r.text();
-      const m = t.match(/const APP_VER = '(\d+)'/); if (!m || m[1] === APP_VER || document.getElementById('updbar')) return;
-      const d = document.createElement('div'); d.id = 'updbar';
-      d.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:100;background:#d92518;color:#fff;border-radius:12px;padding:12px 14px;font-weight:800;text-align:center;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.3)';
-      d.textContent = '🔄 May bagong bersyon — pindutin dito para i-update';
-      d.onclick = () => { location.href = location.pathname + '?v=' + m[1] + location.hash; };
-      document.body.appendChild(d);
+      const m = t.match(/const APP_VER = '(\d+)'/); if (!m || m[1] === APP_VER || false) return;
+      // tahimik na auto-update: huwag mag-reload kung may laman ang kasalukuyang benta
+      if (typeof S !== 'undefined' && S.sell && Object.values(S.sell.items || {}).some(q => q > 0)) return;
+      if (sessionStorage.getItem('updTry') === m[1]) return;
+      sessionStorage.setItem('updTry', m[1]);
+      location.replace(location.pathname + '?v=' + m[1] + location.hash);
     } catch (e) {}
   };
-  setTimeout(check, 3000); setInterval(check, 300000);
+  setTimeout(check, 3000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
 })();
 "use strict";
