@@ -231,7 +231,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '54';
+const APP_VER = '55';
 (function () {
   const check = async () => {
     try {
@@ -399,7 +399,7 @@ async function enter() {
   <main class="wrap" id="view"></main>`;
   $('#logout').onclick = () => sb.auth.signOut();
   window.onhashchange = route;
-  if (!location.hash || !TABS.some(t => '#' + t.id === location.hash && t.ok())) location.hash = '#home';
+  if (!location.hash || !TABS.some(t => '#' + t.id === location.hash && t.ok())) location.hash = has('MANAGER', 'ACCOUNTANT') ? '#home' : (TABS.find(t => t.id === 'sell' && t.ok()) ? '#sell' : '#home');
   route();
 }
 function route() {
@@ -410,7 +410,7 @@ function route() {
   if (phone && navTabs.length > 5) {
     const main = navTabs.filter(t => t.id !== 'home' && t.id !== 'approvals' && t.id !== 'setup').slice(0, 3);
     const inMain = id === 'home' || main.some(t => t.id === id);
-    navTabs = [navTabs.find(t => t.id === 'home')].concat(main, [{id:'menu', label:'Menu', more:true, on:!inMain}]);
+    const hm = navTabs.find(t => t.id === 'home'); navTabs = main.slice(0, 2).concat([hm], main.slice(2), [{id:'menu', label:'Menu', more:true, on:!inMain}]);
   }
   $('#tabs').innerHTML = navTabs.map(t => `<a href="#${t.id}" class="${(t.more ? t.on : t.id === id) ? 'on' : ''}">${t.more ? '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>' : svg(t.id)}<span>${t.label}</span></a>`).join('');
   window.scrollTo(0, 0);
