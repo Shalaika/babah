@@ -326,7 +326,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '79';
+const APP_VER = '80';
 (function () {
   const check = async () => {
     try {
@@ -334,12 +334,13 @@ const APP_VER = '79';
       const m = t.match(/const APP_VER = '(\d+)'/); if (!m || m[1] === APP_VER || false) return;
       // tahimik na auto-update: huwag mag-reload kung may laman ang kasalukuyang benta
       if (typeof S !== 'undefined' && S.sell && Object.values(S.sell.items || {}).some(q => q > 0)) return;
-      if (sessionStorage.getItem('updTry') === m[1]) return;
-      sessionStorage.setItem('updTry', m[1]);
-      location.replace(location.pathname + '?v=' + m[1] + location.hash);
+      const last = (sessionStorage.getItem('updTry') || '').split('@');
+      if (last[0] === m[1] && Date.now() - Number(last[1] || 0) < 40000) return;
+      sessionStorage.setItem('updTry', m[1] + '@' + Date.now());
+      location.replace(location.pathname + '?v=' + m[1] + '&r=' + Date.now() + location.hash);
     } catch (e) {}
   };
-  setTimeout(check, 3000);
+  setTimeout(check, 3000); setTimeout(check, 50000); setTimeout(check, 110000); setTimeout(check, 200000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
 })();
 "use strict";
