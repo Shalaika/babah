@@ -45,7 +45,8 @@ header.top .wrap{display:flex;align-items:center;gap:12px;justify-content:space-
 .logo{background:#fff;border-radius:8px;padding:3px 10px;display:flex;align-items:center}.logo img{height:32px;display:block}
 .brand i{width:12px;height:18px;background:linear-gradient(#FFB04A,#E8501A);border-radius:50% 50% 50% 50%/65% 65% 35% 35%;display:inline-block}
 .who{font-size:.8rem;opacity:.9;text-align:right;line-height:1.25}
-.who button{background:none;border:0;color:#fff;text-decoration:underline;padding:0;cursor:pointer;opacity:.85}
+.who{display:flex;align-items:center;justify-content:flex-end;gap:10px}.who .wtxt{min-width:0}
+.who button{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:0 14px;min-height:38px;font-size:.82rem;font-weight:800;cursor:pointer;white-space:nowrap;flex:none}.who button:active{background:rgba(255,255,255,.28)}
 /* steps */
 .step{display:flex;align-items:center;gap:8px;font-weight:800;font-size:1.02rem;margin:2px 0 8px}
 .step .n{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font-size:.85rem;flex:none}
@@ -287,7 +288,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '68';
+const APP_VER = '69';
 (function () {
   const check = async () => {
     try {
@@ -449,7 +450,7 @@ async function enter() {
   $('#app').innerHTML = `
   <header class="top"><div class="wrap">
     <div class="brand"><span class="logo"><img src="${LOGO}" alt="BABAH LPG Trading"></span></div>
-    <div class="who"><b>${esc(S.me.name)}</b> · ${esc(ROLE_LABEL[S.me.role] || S.me.role)}<br>${esc(S.me.branch_name || '')} · <button id="logout">Log out</button></div>
+    <div class="who"><div class="wtxt"><b>${esc(S.me.name)}</b> · ${esc(ROLE_LABEL[S.me.role] || S.me.role)}<br>${esc(S.me.branch_name || '')}</div><button id="logout" aria-label="Mag-logout">⏻ Logout</button></div>
   </div></header>
   <nav class="tabs"><div class="wrap" id="tabs"></div></nav>
   <main class="wrap" id="view"></main>`;
