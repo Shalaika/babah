@@ -231,7 +231,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '56';
+const APP_VER = '57';
 (function () {
   const check = async () => {
     try {
@@ -1186,10 +1186,10 @@ function fixLoadingModal(l, done) {
     $('#fx-body', m).innerHTML = `<div class="small" style="margin:6px 0"><b>Mga bayad sa loading na ito</b></div>
       ${pays.length ? pays.map(p => `<div class="row between" style="padding:6px 0;border-bottom:1px solid var(--line)"><div><b>${esc(p.ref)}</b> · ${peso(p.amount)}<div class="small muted">${fdate(p.paid_at)} · ${esc(p.method)} · ${esc(p.by_name || '')}${p.reversed ? ' · <b style="color:var(--bad)">Naibalik na</b>' : ''}</div></div>
         ${p.reversed ? '' : `<button class="btn sm" data-rp="${p.payment_id}">Ibalik ang bayad</button>`}</div>`).join('') : '<div class="muted small">Wala pang bayad.</div>'}
-      <div style="margin-top:14px"><button class="btn danger" id="fx-cancel" style="width:100%" ${active.length ? 'disabled' : ''}>🗑 Kanselahin ang buong loading</button>
-      ${active.length ? '<div class="small muted" style="margin-top:4px">Ibalik muna ang mga bayad sa itaas bago makansela.</div>' : '<div class="small muted" style="margin-top:4px">Aalisin sa utang at, kung natanggap na, ibabalik palabas ang stock.</div>'}</div>`;
+      <div style="margin-top:14px"><button class="btn danger" id="fx-cancel" style="width:100%">🗑 Burahin ang buong loading</button>
+      <div class="small muted" style="margin-top:4px">${active.length ? 'Ibabalik din ang ' + active.length + ' bayad sa itaas. ' : ''}Aalisin sa utang at, kung natanggap na, ibabalik palabas ang stock. Hindi mabubura ang tala — makikita pa rin sa ulat bilang nakansela.</div></div>`;
     $$('[data-rp]', m).forEach(b => b.onclick = () => askReason('Ibalik ang bayad na ito?', r => rpc('api_reverse_supplier_payment', {p_payment:+b.dataset.rp, p_reason:r}).then(() => toast('Naibalik ang bayad'))));
-    const c = $('#fx-cancel', m); if (c) c.onclick = () => askReason('Kanselahin ang ' + esc(l.loading_ref) + '?', r => rpc('api_cancel_loading', {p_loading:l.loading_id, p_reason:r}).then(() => toast('Nakansela ang loading')));
+    const c = $('#fx-cancel', m); if (c) c.onclick = () => askReason('Burahin ang ' + esc(l.loading_ref) + '?', async r => { for (const p of active) await rpc('api_reverse_supplier_payment', {p_payment:p.payment_id, p_reason:r}); await rpc('api_cancel_loading', {p_loading:l.loading_id, p_reason:r}); toast('Nabura ang loading'); });
   })();
 }
 async function vSuppliers(v) {
