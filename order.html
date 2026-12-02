@@ -60,6 +60,22 @@ textarea{min-height:84px;resize:vertical}
 .done .no{display:inline-block;background:#fff;border:1.5px dashed var(--ink);border-radius:12px;padding:8px 16px;font-weight:900;font-size:1.2rem;margin:10px 0}
 .muted{color:var(--muted)}
 .note{margin:14px 2px 0;font-size:.85rem;color:var(--muted);text-align:center}
+
+@media(min-width:900px){
+  body{padding-bottom:110px}
+  .topin{max-width:1080px;padding:10px 24px}.topin img{height:46px}
+  .hero{background:none;padding:22px 24px 0}.hero img{max-width:1080px;border-radius:20px;box-shadow:0 8px 28px rgba(15,23,42,.14)}
+  .intro{max-width:1080px;padding:28px 24px 0}.intro h1{font-size:2rem}.intro p{font-size:1.05rem}
+  main{max-width:1080px;padding:18px 24px}
+  .how{max-width:760px;margin:18px auto 4px;gap:14px}.how div{font-size:.95rem;padding:14px 10px}
+  .grid{grid-template-columns:1fr 1fr;gap:14px}
+  .p{padding:16px 16px 16px 18px}.p .pic{width:78px;height:100px}.p .n{font-size:1.15rem}.p .pr{font-size:1.35rem}
+  .why{grid-template-columns:repeat(3,1fr);gap:14px}.why div{padding:16px 18px}
+  .contact{padding:20px 22px}.contact .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.contact a{margin-top:6px}
+  .note{font-size:.95rem}
+  .bar .in{max-width:1080px;padding:0 24px}
+  .sheet .box{padding:24px}
+}
 </style>
 </head>
 <body>
@@ -110,7 +126,7 @@ function draw() {
   });
   h += prods.length ? '</div><p class="note">Bayad pagdating ng order (cash on delivery). Tatawagan ka namin para kumpirmahin.<br><b>Libre ang delivery</b> sa Taguig, Rizal.</p>' : '<p class="muted" style="text-align:center;padding:30px">Wala pang produktong ibinebenta online. Subukan ulit mamaya.</p>';
   h += '<h2>Bakit BABAH</h2><div class="why"><div><b>🏷️ Multi-brand</b><span>Iba-ibang brand ng LPG, piliin ang gusto mo.</span></div><div><b>🚚 Libreng delivery</b><span>Walang dagdag sa Taguig, Rizal.</span></div><div><b>🛠️ Check-up at install</b><span>Libre ang check-up at installation.</span></div></div>';
-  h += '<div class="contact"><h3>May tanong? Tawagan kami</h3><p>Pwede ring tumawag para mag-order, magtanong sa presyo ng bagong tangke, o sa libreng check-up at installation.</p><a href="tel:09618155911"><small>Smart</small>0961 815 5911</a><a href="tel:09958929795"><small>Globe</small>0995 892 9795</a><a href="tel:0289524639"><small>Landline</small>(02) 8-952-4639</a></div>';
+  h += '<div class="contact"><h3>May tanong? Tawagan kami</h3><p>Pwede ring tumawag para mag-order, magtanong sa presyo ng bagong tangke, o sa libreng check-up at installation.</p><div class=\"nums\"><a href="tel:09618155911"><small>Smart</small>0961 815 5911</a><a href="tel:09958929795"><small>Globe</small>0995 892 9795</a><a href="tel:0289524639"><small>Landline</small>(02) 8-952-4639</a></div></div>';
   h += '<footer class="foot"><b>BABAH LPG TRADING</b><br>A quality that you can trust<br><span>© ' + new Date().getFullYear() + ' BABAH LPG Trading · Taguig, Rizal</span></footer>';
   $('#main').innerHTML = h; drawBar();
 }
@@ -150,7 +166,7 @@ $('#go').onclick = () => {
   };
 };
 (async () => {
-  try { const c = await rpc('public_catalog'); prods = c.products || []; $('#bar').hidden = false; draw(); }
+  try { const c = await rpc('public_catalog'); prods = (c.products || []).slice().sort((x, y) => String(x.brand).localeCompare(String(y.brand)) || Number(x.size_kg) - Number(y.size_kg)); $('#bar').hidden = false; draw(); }
   catch (e) { $('#main').innerHTML = '<p class="muted" style="text-align:center;padding:30px">Hindi ma-load ang mga produkto ngayon. I-refresh ang page o subukan ulit mamaya.</p>'; }
 })();
 </script>
