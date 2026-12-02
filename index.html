@@ -73,6 +73,15 @@ details.more summary{cursor:pointer;font-weight:700;color:var(--muted);padding:6
 .sbar{position:sticky;bottom:0;z-index:12;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:12px;box-shadow:0 -4px 16px rgba(0,0,0,.14);margin-top:8px}
 .sbar #sumBox{flex:1;min-width:0}.sbar .t{font-size:1.35rem;font-weight:800;line-height:1.1}.sbar .s{font-size:.82rem;color:var(--muted)}
 .sbar button{flex:none;min-height:50px;font-size:1.05rem}
+@media (min-width:901px){
+  header.top .wrap{max-width:none}
+  nav.tabs{position:fixed;left:0;top:46px;bottom:0;width:206px;border-bottom:0;border-right:1px solid var(--line);overflow-y:auto;z-index:15}
+  nav.tabs .wrap{flex-direction:column;gap:2px;max-width:none;padding:10px 8px;overflow:visible}
+  nav.tabs a{padding:11px 12px;border-bottom:0;border-left:4px solid transparent;border-radius:8px;font-size:1rem}
+  nav.tabs a.on{background:var(--bg);border-left-color:var(--accent)}
+  main.wrap{margin-left:206px;margin-right:0;max-width:1100px;padding-left:24px;padding-right:24px}
+  #toast{left:calc(50% + 103px)}
+}
 @media (max-width:700px){
   .sbar{bottom:calc(66px + env(safe-area-inset-bottom,0px))}
   .tiles{grid-template-columns:repeat(2,1fr);gap:10px}
