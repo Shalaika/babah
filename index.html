@@ -312,6 +312,7 @@ const TABS = [
 ].map(t => ({id:t[0], label:t[1], title:t[2], hint:t[3], ok:t[4]}));
 const branchName = id => (S.setup.branches.find(b => b.id === id) || {}).name || '—';
 const prodName = p => `${p.brand} ${Number(p.size_kg)}kg${p.kind === 'CYLINDER_OUTRIGHT' ? ' (cylinder)' : ''}`;
+const costOf = (branch, product) => num((S.stock.find(s => s.branch_id === branch && s.product_id === product) || {}).cost);
 const stockOf = (branch, product) => (S.stock.find(s => s.branch_id === branch && s.product_id === product) || {qty:0}).qty;
 
 /* ---------- auth + boot ---------- */
@@ -469,6 +470,11 @@ function newSell() {
   return {mode:'walkin', customer:null, items:{}, prices:{}, discount:'', paid:null, method:'CASH', ref:'', branch:S.me.branch_id,
           channel:'COUNTER', tend:'', final:'', reason:'', editPrice:{}, swap:{}, lend:{}, approvalId:null, approvalState:null, check:null, reqId:uuid(), done:null, results:[], q:'', showReg:false};
 }
+function sellProfit() {
+  const s = S.sell; let cost = 0, missing = false;
+  for (const p of S.setup.products) { const q = s.items[p.id] || 0; if (q <= 0) continue; const c = costOf(s.branch, p.id); if (!(c > 0)) missing = true; cost += q * c; }
+  const t = sellTotals(); return {cost, profit: t.total - cost, missing};
+}
 function sellTotals() {
   const s = S.sell; let gross = 0;
   for (const p of S.setup.products) { const q = s.items[p.id] || 0; if (q > 0) gross += q * num(s.prices[p.id] ?? p.default_price); }
@@ -482,7 +488,7 @@ async function vSell(v) {
   if (s.done) { return renderSellDone(v); }
   const branches = S.setup.branches;
   v.innerHTML = `
-  <h2>Bagong benta <small class="muted" style="font-size:.7rem;font-weight:500">v39</small></h2>
+  <h2>Bagong benta <small class="muted" style="font-size:.7rem;font-weight:500">v40</small></h2>
   <div class="card">
     <div class="seg compact"><button data-a="mode" data-v="walkin" class="${s.mode === 'walkin' ? 'on' : ''}">Walang account <small>cash lang</small></button>
       <button data-a="mode" data-v="reg" class="${s.mode === 'reg' ? 'on' : ''}">May account <small>pwedeng utang</small></button></div>
@@ -556,7 +562,7 @@ function renderLines() {
   const cartRow = p => {
     const q = s.items[p.id] || 0, edit = s.editPrice[p.id];
     return `<div class="item"><div><div class="nm">${esc(prodName(p))}</div>
-      <div class="pr small">${edit ? `<span class="muted">₱</span><input class="price num" data-price="${p.id}" inputmode="decimal" placeholder="Presyo" value="${esc(priceOf(p))}">` : `<span class="num">${peso(num(priceOf(p)))}</span> <button class="plink" data-a="editprice" data-p="${p.id}" aria-label="baguhin ang presyo">✎</button>`}</div></div>
+      <div class="pr small">${has('MANAGER') && costOf(s.branch, p.id) > 0 ? `<span class="profit" style="color:${num(priceOf(p)) - costOf(s.branch, p.id) >= 0 ? 'var(--good)' : 'var(--bad)'}">tubo ${peso(num(priceOf(p)) - costOf(s.branch, p.id))}/isa</span> · ` : ''}${edit ? `<span class="muted">₱</span><input class="price num" data-price="${p.id}" inputmode="decimal" placeholder="Presyo" value="${esc(priceOf(p))}">` : `<span class="num">${peso(num(priceOf(p)))}</span> <button class="plink" data-a="editprice" data-p="${p.id}" aria-label="baguhin ang presyo">✎</button>`}</div></div>
       <div class="stepper"><button data-a="dec" data-p="${p.id}" aria-label="bawas">−</button><input class="qty num" data-qty="${p.id}" inputmode="numeric" value="${q}" aria-label="bilang"><button data-a="inc" data-p="${p.id}" aria-label="dagdag">+</button></div>
       <div class="xchips"><button class="xchip ${(s.swap[p.id] || 0) > 0 ? 'on' : ''}" data-a="swap" data-p="${p.id}">🔁 Palit-tangke ${(s.swap[p.id] || 0)}/${q}</button><button class="xchip ${(s.lend[p.id] || 0) > 0 ? 'on' : ''}" data-a="lend" data-p="${p.id}">📦 Hiram ang tangke ${(s.lend[p.id] || 0)}/${q}</button></div></div>`;
   };
@@ -582,6 +588,7 @@ function renderSummary() {
   const credit = t.balance > 0;
   box.innerHTML = `<div class="t num">${peso(t.total)}</div>
     <div class="s num">Bayad ${peso(t.paid)} · <b style="color:${credit ? 'var(--accent)' : 'var(--good)'}">${credit ? 'Utang ' + peso(t.balance) : 'Bayad na'}</b></div>
+    ${has('MANAGER') && t.total > 0 ? (() => { const pf = sellProfit(); return pf.missing ? '<div class="small muted">Tubo: wala pang puhunan ang ibang produkto</div>' : `<div class="small num" style="font-weight:800;color:${pf.profit >= 0 ? 'var(--good)' : 'var(--bad)'}">Tubo ${peso(pf.profit)}</div>`; })() : ''}
     ${num(s.tend) >= t.paid && num(s.tend) > 0 && s.method === 'CASH' ? `<div class="num" style="font-weight:800;color:var(--good)">Sukli ${peso(num(s.tend) - t.paid)}</div>` : ''}`;
   document.querySelectorAll('[data-a=payfull]').forEach(b => b.classList.toggle('on', s.paid === null));
   document.querySelectorAll('[data-a=paynone]').forEach(b => b.classList.toggle('on', s.paid !== null && num(s.paid) === 0));
