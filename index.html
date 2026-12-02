@@ -65,7 +65,7 @@ main{padding-block:16px 60px}
 .mtile b{font-size:1.02rem;font-weight:800;line-height:1.2}.mtile span{display:none;font-size:.82rem;opacity:.9;line-height:1.3}
 .mtile .badge{position:absolute;top:8px;right:8px;background:#fff;color:#d92d20;border-radius:99px;min-width:26px;height:26px;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:.85rem;padding:0 7px}
 .mtile:active{transform:scale(.97)}
-.c-sell{--tc:#d92d20}.c-collect,.c-expenses{--tc:#15803d}.c-customers{--tc:#7c3aed}.c-suppliers,.c-stock{--tc:#2563eb}.c-hiram{--tc:#0f766e}.c-approvals{--tc:#ea580c}.c-dashboard,.c-records{--tc:#334155}.c-setup{--tc:#64748b}
+.c-sell{--tc:#d92d20}.c-collect{--tc:#111827}.c-expenses{--tc:#9f1d14}.c-customers{--tc:#334155}.c-suppliers,.c-stock{--tc:#1f2937}.c-hiram{--tc:#d92d20}.c-approvals{--tc:#b42318}.c-dashboard,.c-records{--tc:#475569}.c-setup{--tc:#64748b}
 @media (min-width:701px){.mtiles{grid-template-columns:repeat(4,1fr);gap:14px}.mtile{min-height:130px;padding:18px}.mtile span{display:block}}
 .tiles{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));margin-top:14px}
 .tile{display:flex;flex-direction:column;gap:6px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;text-decoration:none;color:var(--ink);position:relative;min-height:120px}
@@ -92,11 +92,11 @@ details.more summary{cursor:pointer;font-weight:700;color:var(--muted);padding:6
 .ckeys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.ckeys .btn{min-height:48px;font-weight:800}
 .sukli{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px}
 .sukliOut{font-size:1.5rem;font-weight:800;margin-top:6px;color:var(--good)}
-.lendbox{display:inline-flex;align-items:center;gap:6px;padding:2px 4px 2px 12px;border-radius:999px;background:#e6f4f1;border:1.5px solid #0f766e}
-.lendbox .lt{font-weight:800;color:#0f766e;font-size:.82rem}
+.lendbox{display:inline-flex;align-items:center;gap:6px;padding:2px 4px 2px 12px;border-radius:999px;background:#f1f5f9;border:1.5px solid #111827}
+.lendbox .lt{font-weight:800;color:#111827;font-size:.82rem}
 .lendbox .lstep{display:inline-flex;align-items:center;gap:2px}
-.lendbox .lstep button{width:32px;height:32px;border-radius:50%;border:0;background:#0f766e;color:#fff;font-size:1.2rem;font-weight:800;line-height:1;cursor:pointer}
-.lendbox .ln{min-width:30px;text-align:center;font-size:1.5rem;font-weight:900;color:#0f766e;line-height:1}
+.lendbox .lstep button{width:32px;height:32px;border-radius:50%;border:0;background:#111827;color:#fff;font-size:1.2rem;font-weight:800;line-height:1;cursor:pointer}
+.lendbox .ln{min-width:30px;text-align:center;font-size:1.5rem;font-weight:900;color:#d92d20;line-height:1}
 /* Benta: mas madaling basahin ng cashier */
 .ptiles{grid-template-columns:repeat(2,1fr);gap:10px}
 @media(min-width:701px){.ptiles{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}}
@@ -289,7 +289,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '71';
+const APP_VER = '72';
 (function () {
   const check = async () => {
     try {
@@ -662,7 +662,7 @@ function renderLines() {
   const tile = p => {
     const q = s.items[p.id] || 0, st = stockOf(s.branch, p.id);
     const pr = num(priceOf(p));
-    const BC = ['#d92d20','#2563eb','#15803d','#ea580c','#7c3aed','#0f766e','#b45309','#be185d'];
+    const BC = ['#d92d20','#111827','#64748b','#9f1d14','#334155','#e5484d'];
     let hh = 0; for (const ch of String(p.brand || '')) hh = (hh * 31 + ch.charCodeAt(0)) % 997;
     const sc = st <= 0 ? 'out' : st <= 3 ? 'low' : 'ok';
     return `<button class="ptile ${q > 0 ? 'on' : ''} ${st <= 0 ? 'oos' : ''}" style="--bc:${BC[hh % BC.length]}" data-a="add" data-p="${p.id}"><span class="tn">${esc(prodName(p))}</span><span class="tp num">${pr > 0 ? '₱' + pr.toLocaleString('en-PH', {maximumFractionDigits:2}) : 'Walang presyo'}</span><span class="ts ${sc}">${st <= 0 ? 'Ubos na' : (sc === 'low' ? '⚠ ' : '') + st + ' pa'}</span>${q > 0 ? `<span class="tq">${q}</span>` : ''}</button>`;
