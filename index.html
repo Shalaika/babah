@@ -91,6 +91,25 @@ details.more summary{cursor:pointer;font-weight:700;color:var(--muted);padding:6
 .sukli{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px}
 .sukliOut{font-size:1.5rem;font-weight:800;margin-top:6px;color:var(--good)}
 .xchip.on{background:var(--ink);color:#fff;border:1px solid var(--ink)}
+/* Talaan: grouped picker + nicer table + document view */
+.rgroups{display:flex;gap:6px;overflow-x:auto;margin:12px 0 6px;padding-bottom:2px;scrollbar-width:none}.rgroups::-webkit-scrollbar{display:none}
+.rgb{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:9px 14px;font-weight:700;cursor:pointer;min-height:42px;white-space:nowrap}
+.rgb.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.rsubs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.rsb{border:1px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:10px;padding:7px 12px;font-weight:600;font-size:.88rem;cursor:pointer;min-height:38px}
+.rsb.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+#rbox .rtable{border-collapse:separate;border-spacing:0;width:100%}#rbox .rtable thead th{position:sticky;top:0;background:var(--surface2);z-index:1;font-size:.7rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding:9px 10px;border-bottom:1px solid var(--line)}
+#rbox .rtable tbody td{padding:10px;border-bottom:1px solid var(--line)}#rbox .rtable tbody tr:nth-child(even){background:color-mix(in srgb,var(--surface2) 55%,transparent)}
+.rcards{display:flex;flex-direction:column;gap:8px}.rcard{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface);cursor:pointer}
+.rcard .h{display:flex;justify-content:space-between;gap:8px;font-weight:700}.rcard .g{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;margin-top:6px;font-size:.82rem}.rcard .g span{color:var(--muted)}.rcard .g b{display:block;color:var(--ink);font-weight:600;overflow-wrap:anywhere}
+.rtot{display:flex;justify-content:space-between;font-weight:800;padding:10px 12px;border-radius:12px;background:var(--ink);color:#fff;margin-top:8px}
+#docrep{position:fixed;inset:0;z-index:90;background:#e9edf2;overflow:auto;padding:12px}
+#docrep .dbar{position:sticky;top:0;display:flex;gap:8px;flex-wrap:wrap;margin:0 auto 12px;max-width:980px;z-index:2}
+#docrep .page{background:#fff;color:#111;max-width:980px;margin:0 auto;padding:28px 30px;border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.18);font-family:Georgia,'Times New Roman',serif}
+#docrep h1{font-size:1.5rem;margin:0}#docrep .sub{color:#555;font-size:.9rem;margin:2px 0 14px}#docrep hr{border:0;border-top:2px solid #111;margin:10px 0 14px}
+#docrep table{border-collapse:collapse;width:100%;font-size:.8rem;font-family:Arial,Helvetica,sans-serif}#docrep th{background:#eef1f5;text-align:left;padding:6px 7px;border:1px solid #bbb}#docrep td{padding:5px 7px;border:1px solid #ccc;vertical-align:top}
+#docrep td.r,#docrep th.r{text-align:right}#docrep tfoot td{font-weight:700;background:#f6f7f9}#docrep .sum{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}#docrep .sum div{border:1px solid #bbb;padding:8px 12px;min-width:130px}#docrep .sum small{display:block;color:#555;font-family:Arial,sans-serif;font-size:.7rem;text-transform:uppercase}
+#docrep .sig{display:flex;gap:40px;margin-top:46px;font-family:Arial,sans-serif;font-size:.8rem}#docrep .sig div{flex:1;border-top:1px solid #111;padding-top:4px;text-align:center}
+@media print{body.printing #app,body.printing #toast,body.printing .modal-bg{display:none!important}body.printing{background:#fff}#docrep{position:static;background:#fff;padding:0;overflow:visible}#docrep .dbar{display:none}#docrep .page{box-shadow:none;max-width:none;padding:0}}
 .thero{background:linear-gradient(135deg,#12243A,#1c3a5c);color:#fff;border-radius:16px;padding:14px 16px;margin:6px 0 10px;box-shadow:0 4px 14px rgba(18,36,58,.25)}
 .thk{font-size:.74rem;opacity:.75;text-transform:uppercase;letter-spacing:.06em;font-weight:700}.thv{font-size:2rem;font-weight:800;line-height:1.15;margin:2px 0 10px}
 .throw{display:flex;gap:6px;border-top:1px solid rgba(255,255,255,.18);padding-top:8px}.throw span{flex:1;min-width:0;display:flex;flex-direction:column}.throw small{font-size:.68rem;opacity:.7}.throw b{font-size:.98rem}
@@ -239,7 +258,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '59';
+const APP_VER = '60';
 (function () {
   const check = async () => {
     try {
@@ -1401,8 +1420,34 @@ async function vRecordsRaw(v) {
     XLSX.writeFile(wb, 'BABAH-talaan-' + manilaToday() + '.xlsx'); toast('Na-download');
   });
 }
+const REP_GROUPS = [['💰','Pera',['BENTA','SINGIL','GASTOS','KITA','KITA_PRODUCT']], ['🚚','Supplier',['LOADING','BAYAD_SUPPLIER','UTANG_SUPPLIER']], ['👥','Customer',['UTANG_CUSTOMER','HIRAM']], ['📦','Stock at tangke',['STOCK','TANGKE_GALAW','KULANG','KULANG_STAFF']], ['🏷️','Tawad',['TAWAD','TAWAD_STAFF']]];
 const REPORTS = [['BENTA','🛒','Benta',true],['SINGIL','💵','Singil',true],['LOADING','🚚','Loading sa supplier',true],['BAYAD_SUPPLIER','🏦','Bayad sa supplier',true],['GASTOS','🧾','Gastos',true],
   ['HIRAM','📦','Nasa customer na tangke',false],['TANGKE_GALAW','🔁','Galaw ng tangke',true],['STOCK','📊','Stock ngayon',false],['UTANG_CUSTOMER','👥','Utang ng customer',false],['UTANG_SUPPLIER','🚛','Utang sa supplier',false],['TAWAD','🏷️','Mga tawad',true],['TAWAD_STAFF','🧮','Tawad kada empleyado',true],['KITA','💰','Kita (Net profit)',true],['KITA_PRODUCT','📈','Tubo kada produkto',true],['KULANG','⚠️','Kulang/sobra sa bilang',true],['KULANG_STAFF','🧾','Kulang kada empleyado',true]];
+function openReportDoc(rk, st, cols, rows) {
+  const fv = (val, f) => val === null || val === undefined || val === '' ? '' : f === 'peso' ? peso(val) : String(val);
+  const sums = cols.map(c => c[1] === 'peso' ? rows.reduce((a, r) => a + Number(r[c[0]] || 0), 0) : null);
+  const period = rk[3] ? (st.from === st.to ? new Date(st.from + 'T00:00:00').toLocaleDateString('en-PH', {year:'numeric', month:'long', day:'numeric'}) : st.from + ' hanggang ' + st.to) : 'Kalagayan hanggang ' + manilaToday();
+  const wide = cols.length > 7;
+  const body = (word) => `<h1 style="${word ? 'font-size:18pt;margin:0' : ''}">BABAH LPG TRADING</h1>
+    <div class="sub" style="${word ? 'color:#555;margin:2px 0 8px' : ''}"><b>Ulat: ${esc(rk[2])}</b> · ${esc(period)}<br>Branch: ${esc(S.me.branch_name || '')} · Inihanda ni ${esc(S.me.name)} noong ${esc(new Date().toLocaleString('en-PH', {timeZone:'Asia/Manila'}))}</div><hr>
+    <div class="sum" style="${word ? 'margin-bottom:10px' : ''}"><div style="${word ? 'border:1px solid #999;padding:6px 10px;display:inline-block;margin-right:8px' : ''}"><small>Bilang ng tala</small><b>${rows.length}</b></div>${cols.map((c, i) => sums[i] !== null ? `<div style="${word ? 'border:1px solid #999;padding:6px 10px;display:inline-block;margin-right:8px' : ''}"><small>${esc(c[0])}</small><b>${peso(sums[i])}</b></div>` : '').join('')}</div>
+    <table border="1" cellspacing="0" cellpadding="4" style="border-collapse:collapse;width:100%;font-size:${word ? '9pt' : '.8rem'}"><thead><tr>${cols.map(c => `<th class="${c[1] === 'peso' || c[1] === 'int' ? 'r' : ''}" style="background:#eef1f5;text-align:${c[1] === 'peso' || c[1] === 'int' ? 'right' : 'left'}">${esc(c[0])}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(r => `<tr>${cols.map(c => `<td class="${c[1] === 'peso' || c[1] === 'int' ? 'r' : ''}" style="${c[1] === 'peso' || c[1] === 'int' ? 'text-align:right' : ''}">${esc(fv(r[c[0]], c[1]))}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length}">Walang tala.</td></tr>`}</tbody>
+    ${sums.some(x => x !== null) ? `<tfoot><tr>${cols.map((c, i) => `<td class="${sums[i] !== null ? 'r' : ''}" style="font-weight:bold;${sums[i] !== null ? 'text-align:right' : ''}">${i === 0 ? 'KABUUAN' : sums[i] !== null ? peso(sums[i]) : ''}</td>`).join('')}</tr></tfoot>` : ''}</table>
+    <div class="sig"><div>Inihanda ni</div><div>Sinuri ni</div><div>Inaprubahan ni</div></div>`;
+  const el = document.createElement('div'); el.id = 'docrep';
+  el.innerHTML = `<div class="dbar"><button class="btn pri" id="dprint">🖨 I-print / PDF</button><button class="btn" id="dword">⬇ Word</button><button class="btn ghost" id="dclose">✕ Isara</button></div><div class="page">${body(false)}</div>`;
+  document.body.appendChild(el); document.body.classList.add('printing');
+  const style = document.createElement('style'); style.id = 'docpage'; style.textContent = '@page{size:A4 ' + (wide ? 'landscape' : 'portrait') + ';margin:14mm}'; document.head.appendChild(style);
+  const close = () => { el.remove(); style.remove(); document.body.classList.remove('printing'); };
+  $('#dclose', el).onclick = close;
+  $('#dprint', el).onclick = () => window.print();
+  $('#dword', el).onclick = () => {
+    const html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>' + esc(rk[2]) + '</title><style>@page{size:A4 ' + (wide ? 'landscape' : 'portrait') + ';margin:1.5cm}body{font-family:Arial,sans-serif;font-size:10pt}table{border-collapse:collapse}td,th{border:1px solid #999;padding:3px 5px}</style></head><body>' + body(true).replace('<div class="sig">', '<div style="margin-top:40px"><table style="width:100%;border:0"><tr>').replace(/<div>(Inihanda ni|Sinuri ni|Inaprubahan ni)<\/div>/g, '<td style="border:0;border-top:1px solid #000;text-align:center;width:33%">$1</td>').replace(/<\/div>$/, '</tr></table></div>') + '</body></html>';
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff', html], {type:'application/msword'}));
+    a.download = 'BABAH-' + rk[2].replace(/[^A-Za-z0-9]+/g, '-') + '-' + st.from + '_' + st.to + '.doc'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  };
+}
 async function vRecords(v) {
   const st = S.rep || (S.rep = {k:'BENTA', from:manilaToday(), to:manilaToday(), q:'', preset:'today'});
   const setPreset = p => { const t = manilaToday(); st.preset = p;
@@ -1410,9 +1455,10 @@ async function vRecords(v) {
     else if (p === 'month') { st.from = t.slice(0, 8) + '01'; st.to = t; } else if (p === 'all') { st.from = '2020-01-01'; st.to = t; } };
   const rk = REPORTS.find(r => r[0] === st.k) || REPORTS[0];
   v.innerHTML = `<div class="row between"><h2 style="margin:0">Talaan at Ulat</h2><button class="btn sm ghost" id="rraw">Hilaw na datos</button></div>
-    <div class="repbtns">${REPORTS.map(r => `<button class="repb ${r[0] === st.k ? 'on' : ''}" data-k="${r[0]}"><span>${r[1]}</span>${r[2]}</button>`).join('')}</div>
+    <div class="rgroups">${REP_GROUPS.map(g => `<button class="rgb ${g[2].includes(st.k) ? 'on' : ''}" data-g="${g[2][0]}">${g[0]} ${g[1]}</button>`).join('')}</div>
+    <div class="rsubs">${(REP_GROUPS.find(g => g[2].includes(st.k)) || REP_GROUPS[0])[2].map(k => { const r = REPORTS.find(x => x[0] === k); return `<button class="rsb ${k === st.k ? 'on' : ''}" data-k="${k}">${r[1]} ${r[2]}</button>`; }).join('')}</div>
     <div class="card" id="rbox"><div class="muted">Kinukuha…</div></div>`;
-  v.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { st.k = b.dataset.k; st.q = ''; vRecords(v); });
+  v.querySelectorAll('[data-k],[data-g]').forEach(b => b.onclick = () => { st.k = b.dataset.k || b.dataset.g; st.q = ''; vRecords(v); });
   $('#rraw').onclick = () => vRecordsRaw(v);
   const data = await rpc('api_report', {p_kind:st.k, p_from:st.from, p_to:st.to});
   const cols = data.cols, rows = data.rows;
@@ -1422,10 +1468,15 @@ async function vRecords(v) {
     const shown = q ? rows.filter(r => cols.some(c => String(r[c[0]] ?? '').toLowerCase().includes(q))) : rows;
     const sums = cols.map(c => c[1] === 'peso' ? shown.reduce((a, r) => a + Number(r[c[0]] || 0), 0) : null);
     $('#rcnt').textContent = `${shown.length} na tala`;
-    $('#rtab').innerHTML = shown.length ? `<table class="rtable"><thead><tr>${cols.map(c => `<th class="${c[1] === 'peso' || c[1] === 'int' ? 'r' : ''}">${esc(c[0])}</th>`).join('')}</tr></thead>
+    const phone = window.matchMedia('(max-width:700px)').matches;
+    const ispeso = c => c[1] === 'peso';
+    $('#rtab').innerHTML = shown.length && phone ? `<div class="rcards">${shown.slice(0, 300).map((r, i) => `<div class="rcard" data-i="${i}"><div class="h"><span>${esc(fmtv(r[cols[0][0]], cols[0][1]))} ${cols[1] && cols[1][1] !== 'peso' ? '· ' + esc(fmtv(r[cols[1][0]], cols[1][1])) : ''}</span>${(() => { const pc = cols.find(ispeso); return pc ? '<span class="num">' + peso(r[pc[0]]) + '</span>' : ''; })()}</div>
+      <div class="g">${cols.slice(2).filter(c => r[c[0]] !== null && r[c[0]] !== undefined && r[c[0]] !== '').slice(0, 8).map(c => `<div><span>${esc(c[0])}</span><b>${esc(fmtv(r[c[0]], c[1]))}</b></div>`).join('')}</div></div>`).join('')}</div>
+      ${sums.some(x => x !== null) ? `<div class="rtot"><span>KABUUAN</span><span class="num">${peso(sums[cols.findIndex(ispeso)])}</span></div>` : ''}`
+      : shown.length ? `<table class="rtable"><thead><tr>${cols.map(c => `<th class="${c[1] === 'peso' || c[1] === 'int' ? 'r' : ''}">${esc(c[0])}</th>`).join('')}</tr></thead>
       <tbody>${shown.slice(0, 500).map((r, i) => `<tr data-i="${i}">${cols.map(c => `<td class="${c[1] === 'peso' || c[1] === 'int' ? 'r num' : ''}">${esc(fmtv(r[c[0]], c[1]))}</td>`).join('')}</tr>`).join('')}</tbody>
       ${sums.some(x => x !== null) ? `<tfoot><tr>${cols.map((c, i) => `<td class="${sums[i] !== null ? 'r num' : ''}"><b>${i === 0 ? 'KABUUAN' : sums[i] !== null ? peso(sums[i]) : ''}</b></td>`).join('')}</tr></tfoot>` : ''}</table>` : '<div class="empty">Walang tala sa napiling petsa.</div>';
-    $('#rtab').onclick = e => { const tr = e.target.closest('tr[data-i]'); if (!tr) return; const r = shown[+tr.dataset.i];
+    $('#rtab').onclick = e => { const tr = e.target.closest('tr[data-i],.rcard[data-i]'); if (!tr) return; const r = shown[+tr.dataset.i];
       const m = modal(`<h3>${rk[1]} ${esc(rk[2])}</h3><div class="card flat">${cols.map(c => r[c[0]] === null || r[c[0]] === undefined || r[c[0]] === '' ? '' : `<div class="total"><span>${esc(c[0])}</span><span style="text-align:right;max-width:62%">${esc(fmtv(r[c[0]], c[1]))}</span></div>`).join('')}</div><button class="btn" id="mx" style="margin-top:10px">Isara</button>`);
       $('#mx', m).onclick = () => m.remove(); };
     $('#rdl').onclick = ev => act(ev.target, async () => {
@@ -1434,11 +1485,12 @@ async function vRecords(v) {
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data2.length ? data2 : [{}]), rk[2].slice(0, 31));
       XLSX.writeFile(wb, `BABAH-${rk[2].replace(/\s+/g, '-')}-${st.from}_${st.to}.xlsx`); toast('Na-download'); });
   };
-  $('#rbox').innerHTML = `<div class="row between" style="margin-bottom:8px"><h3 style="margin:0">${rk[1]} ${esc(rk[2])}</h3><button class="btn sm" id="rdl">⬇ Excel</button></div>
+  $('#rbox').innerHTML = `<div class="row between" style="margin-bottom:8px"><h3 style="margin:0">${rk[1]} ${esc(rk[2])}</h3><span class="row" style="gap:6px"><button class="btn sm pri" id="rdoc">📄 Ulat</button><button class="btn sm ghost" id="rdl">⬇ Excel</button></span></div>
     ${rk[3] ? `<div class="chips" style="margin-bottom:8px">${[['today','Ngayon'],['week','7 araw'],['month','Buwang ito'],['all','Lahat']].map(p => `<button class="chip ${st.preset === p[0] ? 'on' : ''}" data-p="${p[0]}">${p[1]}</button>`).join('')}</div>
     <div class="row" style="gap:8px;margin-bottom:8px"><input type="date" id="rf" value="${st.from}" style="flex:1;min-width:0"><span class="muted">hanggang</span><input type="date" id="rt" value="${st.to}" style="flex:1;min-width:0"></div>` : '<div class="small muted" style="margin-bottom:8px">Kalagayan ngayon (hindi nakadepende sa petsa).</div>'}
     <input id="rq" placeholder="Hanapin (pangalan, ref, produkto…)" value="${esc(st.q)}" autocomplete="off"><div class="small muted" id="rcnt" style="margin:6px 0"></div><div id="rtab" style="overflow:auto;max-height:68vh"></div>`;
   $('#rq').oninput = e => { st.q = e.target.value; draw(); };
+  $('#rdoc').onclick = () => openReportDoc(rk, st, cols, rows.filter(r => !st.q.trim() || cols.some(c => String(r[c[0]] ?? '').toLowerCase().includes(st.q.trim().toLowerCase()))));
   v.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { setPreset(b.dataset.p); vRecords(v); });
   const rf = $('#rf'), rt = $('#rt'); if (rf) { rf.onchange = rt.onchange = () => { st.from = rf.value || st.from; st.to = rt.value || st.to; st.preset = 'custom'; vRecords(v); }; }
   draw();
