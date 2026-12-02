@@ -45,7 +45,7 @@ header.top .wrap{display:flex;align-items:center;gap:12px;justify-content:space-
 .logo{background:#fff;border-radius:8px;padding:3px 10px;display:flex;align-items:center}.logo img{height:32px;display:block}
 .brand i{width:12px;height:18px;background:linear-gradient(#FFB04A,#E8501A);border-radius:50% 50% 50% 50%/65% 65% 35% 35%;display:inline-block}
 .who{font-size:.78rem;opacity:.95;text-align:right;line-height:1.25}.who .wtxt b{font-size:.9rem}
-@media (max-width:700px){.who .wtxt{display:none}}
+
 .who{display:flex;align-items:center;justify-content:flex-end;gap:10px}.who .wtxt{min-width:0}
 .who button{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:50%;padding:0;width:40px;height:40px;font-size:1.15rem;font-weight:800;line-height:1;cursor:pointer;flex:none}.who button:active{background:rgba(255,255,255,.28)}
 /* steps */
@@ -361,7 +361,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '83';
+const APP_VER = '84';
 (function () {
   const check = async () => {
     try {
@@ -524,7 +524,7 @@ async function enter() {
   $('#app').innerHTML = `
   <header class="top"><div class="wrap">
     <div class="brand"><span class="logo"><img src="${LOGO}" alt="BABAH LPG Trading"></span></div>
-    <div class="who"><div class="wtxt"><b>${esc(S.me.name)}</b> · ${esc(ROLE_LABEL[S.me.role] || S.me.role)}<br>${esc(S.me.branch_name || '')}</div></div>
+    <div class="who"><div class="wtxt"><b>${esc(S.me.name)}</b><br>${(() => { const d = new Date(manilaToday() + 'T00:00:00Z'); return ['Lin','Lun','Mar','Miy','Huw','Biy','Sab'][d.getUTCDay()] + ', ' + ['Ene','Peb','Mar','Abr','May','Hun','Hul','Ago','Set','Okt','Nob','Dis'][d.getUTCMonth()] + ' ' + d.getUTCDate() + ', ' + d.getUTCFullYear(); })()}</div></div>
   </div></header>
   <nav class="tabs"><div class="wrap" id="tabs"></div><div class="navout"><button class="lo" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8M6.3 6.8a8 8 0 1011.4 0"/></svg><span>Mag-logout</span></button></div></nav>
   <main class="wrap" id="view"></main>`;
