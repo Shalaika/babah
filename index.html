@@ -667,7 +667,7 @@ async function custDetail(v, id) {
   const d = await rpc('api_customer_detail', {p_id:id}), cr = d.credit || {}, chk = d.check || {};
   const chips = (chk.warnings || []).map(w => `<span class="pill ${/SUSPENDED|NOT_ALLOWED|DISABLED|NO_CREDIT/.test(w) ? 'bad' : 'warn'}">${esc(WARN[w] || w)}</span>`).join(' ');
   v.innerHTML = `<div class="row between"><h2>${esc(d.customer.full_name)}</h2><button class="btn sm ghost" id="back">← All customers</button></div>
-  <div class="row" style="gap:6px;margin:6px 0">${has('MANAGER','ENCODER','STAFF') ? '<button class="btn sm" id="editc">✎ I-edit</button>' : ''}${has('MANAGER') ? '<button class="btn sm ghost" id="delc">Alisin sa listahan</button>' : ''}</div>
+  <div class="row" style="gap:6px;margin:6px 0">${has('MANAGER','ENCODER','STAFF') ? '<button class="btn sm" id="editc">✎ I-edit</button>' : ''}${has('MANAGER') ? '<button class="btn sm ghost" id="delc">🗑 Burahin</button>' : ''}</div>
   <div class="muted small">${esc(d.customer.code)} · ${esc(d.customer.contact_no || '')} · ${esc(d.customer.address || 'No address')}</div>
   <div class="grid" style="margin:12px 0"><div class="stat ar"><div class="k">Owes</div><div class="v">${peso(d.balance.receivable)}</div></div>
     <div class="stat"><div class="k">Overdue</div><div class="v">${peso(d.balance.overdue_receivable)}</div></div>
@@ -688,10 +688,12 @@ async function custDetail(v, id) {
   const tb = $('#terms'); if (tb) tb.onclick = () => creditModal(id, cr);
   const ec = $('#editc'); if (ec) ec.onclick = () => editCustModal(id, d.customer);
   const dc = $('#delc'); if (dc) dc.onclick = () => {
-    const m = modal(`<h3>Alisin si ${esc(d.customer.full_name)}?</h3><p class="small muted">Mawawala siya sa listahan, pero mananatili ang lahat ng lumang benta at bayad niya para sa audit. Pwede lang ito kung wala na siyang utang o advance.</p>
-    <div class="row"><button class="btn pri grow" id="dcy">Oo, alisin</button><button class="btn ghost" id="dcn">Huwag</button></div>`);
+    const owes = num(d.balance.receivable), adv = num(d.balance.advance_available);
+    if (owes > 0 || adv > 0) return modal(`<h3>Hindi pa pwedeng burahin</h3><p>Si <b>${esc(d.customer.full_name)}</b> ay may ${owes > 0 ? 'utang pang <b>' + peso(owes) + '</b>' : 'advance pang <b>' + peso(adv) + '</b>'}. Bayaran o i-settle muna sa <b>Singil</b>, tapos burahin siya.</p><button class="btn pri" id="dcok">Sige</button>`).querySelector('#dcok').onclick = e => e.target.closest('.modal-bg').remove();
+    const m = modal(`<h3>Burahin si ${esc(d.customer.full_name)}?</h3><p class="small muted">Mawawala siya sa listahan. Mananatili sa libro ang mga lumang benta at bayad niya para sa audit, kaya hindi ito ganap na mabubura.</p>
+    <div class="row"><button class="btn pri grow" id="dcy">Oo, burahin</button><button class="btn ghost" id="dcn">Huwag</button></div>`);
     $('#dcn', m).onclick = () => m.remove();
-    $('#dcy', m).onclick = ev => act(ev.target, async () => { await rpc('api_archive_customer', {p_id:id}); m.remove(); toast('Naalis sa listahan'); S.cust.id = null; vCustomers($('#view')); });
+    $('#dcy', m).onclick = ev => act(ev.target, async () => { await rpc('api_archive_customer', {p_id:id}); m.remove(); toast('Nabura na sa listahan'); S.cust.id = null; vCustomers($('#view')); });
   };
 }
 function editCustModal(id, c) {
