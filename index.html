@@ -98,9 +98,9 @@ details.more summary{cursor:pointer;font-weight:700;color:var(--muted);padding:6
 .lendbox .lstep button{width:32px;height:32px;border-radius:50%;border:0;background:#111827;color:#fff;font-size:1.2rem;font-weight:800;line-height:1;cursor:pointer}
 .lendbox .ln{min-width:30px;text-align:center;font-size:1.5rem;font-weight:900;color:#d92d20;line-height:1}
 /* Benta: mas madaling basahin ng cashier */
-.stkline{display:flex;gap:6px;flex-wrap:wrap;margin-top:3px}
-.stk{font-size:.82rem;font-weight:800;padding:2px 10px;border-radius:999px}
-.stk.full{background:#111827;color:#fff}.stk.empty{background:#e9edf2;color:#334155}
+.stkline{display:flex;gap:6px;flex-wrap:wrap;margin-top:3px;align-items:center}
+.stk{font-size:.82rem;font-weight:800;padding:2px 10px;border-radius:999px;white-space:nowrap;line-height:1.35;text-align:left}
+.stk.sk-f{background:#111827;color:#fff}.stk.sk-e{background:#e9edf2;color:#334155}
 .ptiles{grid-template-columns:repeat(2,1fr);gap:10px}
 @media(min-width:701px){.ptiles{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}}
 .ptile{min-height:96px;padding:12px 12px 10px 16px;border:1.5px solid var(--line);border-left:6px solid var(--bc,var(--line));border-radius:16px;background:var(--surface);gap:4px;box-shadow:0 1px 2px rgba(15,23,42,.06);transition:transform .08s}
@@ -292,7 +292,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '75';
+const APP_VER = '76';
 (function () {
   const check = async () => {
     try {
@@ -1085,7 +1085,7 @@ async function vStock(v, branchId) {
   <div class="chips" id="sbrand" style="margin:8px 0">${['ALL'].concat([...new Set(rows.map(r => r.brand || pname(r).split(' ').slice(0, -1).join(' ')))]).map((b, k) => `<button class="chip ${k === 0 ? 'on' : ''}" data-b="${esc(b)}">${b === 'ALL' ? 'Lahat' : esc(b)}</button>`).join('')}</div>
   <div class="card" style="padding:0 12px 4px"><div class="crow chead ${isOpen ? 'open' : withP ? 'wp' : ''}"><span></span><span>Puno</span><span>Walang laman</span>${isOpen ? '<span>Puhunan bawat isa (₱)</span><span>Presyo ng benta (₱)</span>' : withP ? '<span>Presyo ng benta (₱)</span>' : ''}</div>
   ${rows.map(r => `<div class="crow ${isOpen ? 'open' : withP ? 'wp' : ''}" data-p="${r.product_id}" data-e="${r.empty_id || ''}" data-b="${esc(r.brand || pname(r).split(' ').slice(0, -1).join(' '))}">
-    <div class="cn"><b>${esc(pname(r))}</b><span class="stkline"><span class="stk full">${r.full_qty} puno</span>${r.empty_id ? `<span class="stk empty">${r.empty_qty} walang laman</span>` : ''}</span>
+    <div class="cn"><b>${esc(pname(r))}</b><span class="stkline"><span class="stk sk-f">${r.full_qty} puno</span>${r.empty_id ? `<span class="stk sk-e">${r.empty_qty} walang laman</span>` : ''}</span>
     <span class="profit muted" data-pf="${r.product_id}">${(!isOpen && withP) ? profitText(num((S.setup.products.find(p => p.id === r.product_id) || {}).default_price), num(r.avg_cost)) : ''}</span></div>
     <input class="cf num" inputmode="numeric" placeholder="${isOpen ? '0' : r.full_qty}" aria-label="Puno">
     ${r.empty_id ? `<input class="ce num" inputmode="numeric" placeholder="${isOpen ? '0' : r.empty_qty}" aria-label="Walang laman">` : '<span></span>'}
