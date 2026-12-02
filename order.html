@@ -182,6 +182,7 @@ function cyl(c, kg, cls) {
 $('.art').insertAdjacentHTML('beforeend', cyl('#9f1d14',9,'c2') + cyl('#d92d20',25,'c1') + cyl('#e8edf3',12,'c3'));
 const PHOTO = {'shine|11':'img/shine-11.jpg','shine|50':'img/shine-50.jpg','tropical|11':'img/tropical-11.jpg','shine|5':'img/shine-5.jpg','shine|2.7':'img/shine-2.7.jpg','pryce|11':'img/pryce-11.jpg','pryce|50':'img/pryce-50.jpg','pryce|22':'img/pryce-22.jpg','pryce|55':'img/pryce-55.jpg'};
 const photo = p => PHOTO[String(p.brand).toLowerCase().replace(/[^a-z]/g,'').replace(/ga[sz]$/,'') + '|' + Number(p.size_kg)];
+const BIZ = {addr:'', email:'', dti:'', permit:''};
 const nm = p => p.brand + ' ' + Number(p.size_kg) + 'kg';
 const color = p => { let h = 0; for (const ch of String(p.brand)) h = (h * 31 + ch.charCodeAt(0)) % 997; return BC[h % BC.length]; };
 function total() { return prods.reduce((a, p) => a + (qty[p.id] || 0) * Number(p.price), 0); }
@@ -202,7 +203,7 @@ function draw() {
   } else h += '<p class="lead" style="text-align:center;padding:30px">Wala pang produktong ibinebenta online. Subukan ulit mamaya.</p>';
   h += '<div class="how-wrap blk" id="paano"><h2 class="sec" style="margin-bottom:16px">Paano mag-order</h2><ol class="how"><li><div><b>Piliin ang LPG</b><span>Brand, laki, at ilan ang kailangan mo.</span></div></li><li><div><b>Ilagay ang address</b><span>Pangalan, number, at kung saan ihahatid. Palit-tangke o bagong tangke.</span></div></li><li><div><b>Hintayin ang tawag</b><span>Kukumpirmahin namin at sasabihin kung anong oras darating.</span></div></li></ol></div>';
   h += '<section class="contact" id="contact"><div><h3>May tanong? Tawagan kami.</h3><p>Pwede ring mag-order sa telepono, o magtanong sa presyo ng bagong tangke at sa libreng check-up at installation.</p></div><div class="nums"><a class="main" href="tel:09618155911"><small>Smart · Pindutin para tumawag</small>0961 815 5911</a><a href="tel:09958929795"><small>Globe</small>0995 892 9795</a><a href="tel:0289524639"><small>Landline</small>(02) 8-952-4639</a></div></section>';
-  h += '<footer class="foot"><b>BABAH LPG TRADING</b><br>A quality that you can trust<br><span>© ' + new Date().getFullYear() + ' BABAH LPG Trading · Taguig, Rizal</span></footer>';
+  h += '<footer class="foot"><b>BABAH LPG TRADING</b><br>A quality that you can trust<br>' + [BIZ.addr && 'Address: ' + esc(BIZ.addr), BIZ.email && 'Email: ' + esc(BIZ.email), BIZ.dti && 'DTI: ' + esc(BIZ.dti), BIZ.permit && 'DOE permit: ' + esc(BIZ.permit)].filter(Boolean).map(x => x + '<br>').join('') + '<span>© ' + new Date().getFullYear() + ' BABAH LPG Trading · Taguig, Rizal</span></footer>';
   $('#main').innerHTML = h; drawBar();
 }
 document.addEventListener('click', e => {
@@ -223,16 +224,23 @@ $('#go').onclick = () => {
     <label>Cellphone number<input id="fp" name="tel" type="tel" inputmode="tel" autocomplete="tel" value="${esc(saved.p || '')}" placeholder="09xx xxx xxxx" required></label>
     <label>Address ng deliver<textarea id="fa" name="address" autocomplete="street-address" placeholder="Bahay no., kalye, barangay (Taguig, Rizal), landmark" required>${esc(saved.a || '')}</textarea></label>
     <label>Tala (hindi kailangan)<input id="fo" placeholder="hal. anong oras, landmark, atbp."></label>
+    <div id="gps" hidden><button type="button" class="btn ghost" id="gpsb" style="width:100%;min-height:46px;margin-top:10px">📍 Gamitin ang location ko</button><div class="muted" id="gpst" style="font-size:.82rem;margin-top:4px">Pindutin lang kapag nasa lugar ka na ihahatid. Para mas madali kang mahanap ng rider.</div></div>
+    <p class="muted" style="font-size:.8rem;margin:12px 0 0">Gagamitin lang namin ang pangalan, number, address (at location kung ibabahagi mo) para sa order na ito.</p>
     <input class="hp" id="fw" tabindex="-1" autocomplete="off" aria-hidden="true">
     <div class="err" id="fe"></div>
     <div class="row"><button class="btn ghost" type="button" id="fx">Balik</button><button class="btn" type="submit" id="fs">Ipadala ang order</button></div></form>`);
   $('#fx').onclick = closeSheet;
+  let loc = null;
+  if (navigator.geolocation && window.isSecureContext) { $('#gps').hidden = false; $('#gpsb').onclick = () => {
+    $('#gpst').textContent = 'Kinukuha ang location…';
+    navigator.geolocation.getCurrentPosition(pos => { loc = pos.coords.latitude.toFixed(6) + ',' + pos.coords.longitude.toFixed(6); $('#gpst').textContent = '✓ Nakuha na ang location (±' + Math.round(pos.coords.accuracy) + ' metro).'; $('#gpsb').textContent = '📍 Kunin ulit'; },
+      () => { $('#gpst').textContent = 'Hindi makuha ang location. Okay lang, address na lang ang gagamitin.'; }, {enableHighAccuracy:true, timeout:15000, maximumAge:0}); }; }
   $('#f').onsubmit = async ev => {
     ev.preventDefault(); const er = $('#fe'); er.style.display = 'none';
     if ($('#fw').value) return;
     const b = $('#fs'); b.disabled = true; b.textContent = 'Ipinapadala…';
     try {
-      const r = await rpc('public_place_order', {p_name:$('#fn').value, p_phone:$('#fp').value, p_address:'[Taguig, Rizal] ' + $('#fa').value.trim(), p_notes:('[' + document.querySelector('input[name=ft]:checked').value + '] ' + $('#fo').value).trim(), p_items:lines.map(p => ({product_id:p.id, qty:qty[p.id]})), p_key:key});
+      const r = await rpc('public_place_order', {p_name:$('#fn').value, p_phone:$('#fp').value, p_address:'[Taguig, Rizal] ' + $('#fa').value.trim(), p_notes:('[' + document.querySelector('input[name=ft]:checked').value + '] ' + $('#fo').value + (loc ? ' Maps: https://maps.google.com/?q=' + loc : '')).trim(), p_items:lines.map(p => ({product_id:p.id, qty:qty[p.id]})), p_key:key});
       try { localStorage.setItem('ocust', JSON.stringify({n:$('#fn').value, p:$('#fp').value, a:$('#fa').value, t:document.querySelector('input[name=ft]:checked').value})); sessionStorage.removeItem('okey'); } catch (e) {}
       $('#bar').hidden = true;
       openSheet(`<div class="done"><div class="ck">✓</div><h2>Natanggap na ang order mo!</h2><div class="no">${esc(r.order_no)}</div><p>Total: <b>${peso(r.total)}</b> (bayad pagdating)</p><p class="muted">Tatawagan o imi-message ka namin para kumpirmahin at sabihin kung anong oras darating.</p><button class="btn" id="fd" style="width:100%;margin-top:10px">Sige, salamat!</button></div>`);

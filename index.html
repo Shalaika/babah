@@ -371,7 +371,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '92';
+const APP_VER = '93';
 (function () {
   const check = async () => {
     try {
@@ -615,7 +615,7 @@ async function vOrders(v) {
   <div class="chips tchips">${[['NEW','Bago'],['DONE','Tapos na'],['CANCELLED','Kinansela'],['ALL','Lahat']].map(f => `<button class="chip ${st.f === f[0] ? 'on' : ''}" data-f="${f[0]}">${f[1]}${f[0] === 'NEW' && S.onlineNew ? ` <em>${S.onlineNew}</em>` : ''}</button>`).join('')}</div>
   <div class="olist">${rows.length ? rows.map((o, i) => `<div class="card ord ${o.status}"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px"><div style="min-width:0"><b>${esc(o.customer_name)}</b> <span class="muted small">${esc(o.order_no)}</span><div class="small muted">${when(o.created_at)}</div></div><b class="num" style="font-size:1.2rem">${peso(o.total)}</b></div>
     <div style="margin:8px 0">${(o.items || []).map(it => `<div>${it.qty} × ${esc(it.name)}</div>`).join('')}</div>
-    <div class="small"><a href="tel:${esc(o.phone_digits || o.phone)}"><b>${esc(o.phone)}</b></a><br>${esc(o.address)}${o.notes ? `<br><i>${esc(o.notes)}</i>` : ''}</div>
+    <div class="small"><a href="tel:${esc(o.phone_digits || o.phone)}"><b>${esc(o.phone)}</b></a><br>${esc(o.address)}${o.notes ? `<br><i>${esc(o.notes.replace(/\s*Maps:\s*\S+/, ''))}</i>` : ''}${(o.notes || '').match(/Maps:\s*(https:\/\/maps\.google\.com\/\?q=[-0-9.,]+)/) ? `<br><a target="_blank" style="display:inline-block;margin-top:6px;padding:8px 14px;border-radius:999px;background:#e6f4ea;color:#0b6b2f;font-weight:800;text-decoration:none" rel="noopener" href="${(o.notes.match(/Maps:\s*(https:\/\/maps\.google\.com\/\?q=[-0-9.,]+)/))[1]}">📍 Buksan sa Maps</a>` : ''}</div>
     ${o.status === 'NEW' ? `<div class="row" style="margin-top:10px"><button class="btn pri grow" data-sell="${i}">Gawing benta</button><button class="btn ghost" data-x="${i}">Kanselahin</button></div>` : `<div class="small muted" style="margin-top:6px">${o.status === 'DONE' ? 'Tapos na' + (o.invoice_id ? '' : '') : 'Kinansela' + (o.cancel_reason ? ': ' + esc(o.cancel_reason) : '')}</div>`}</div>`).join('') : '<div class="tempty"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICON.orders + '</svg><b>Walang order</b><span>Lalabas dito ang order ng customer galing sa link.</span></div>'}</div>`;
   $('#ocopy').onclick = async () => { try { await navigator.clipboard.writeText(ORDER_LINK); toast('Na-copy ang link'); } catch (e) { $('#olink').select(); toast('Piliin at kopyahin ang link'); } };
   v.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { st.f = b.dataset.f; vOrders(v); });
