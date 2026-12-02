@@ -57,6 +57,14 @@ nav.tabs a{padding:12px 14px;color:var(--muted);text-decoration:none;font-weight
 nav.tabs a svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 nav.tabs a.on{color:var(--ink);border-color:var(--accent)}
 main{padding-block:16px 60px}
+.mtiles{display:grid;gap:10px;grid-template-columns:repeat(2,1fr);margin-top:14px}
+.mtile{position:relative;display:flex;flex-direction:column;justify-content:center;gap:4px;min-height:96px;padding:14px;border-radius:14px;color:#fff;text-decoration:none;background:var(--tc,#475569);box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.mtile svg{width:30px;height:30px;stroke:#fff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mtile b{font-size:1.02rem;font-weight:800;line-height:1.2}.mtile span{display:none;font-size:.82rem;opacity:.9;line-height:1.3}
+.mtile .badge{position:absolute;top:8px;right:8px;background:#fff;color:#d92d20;border-radius:99px;min-width:26px;height:26px;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:.85rem;padding:0 7px}
+.mtile:active{transform:scale(.97)}
+.c-sell{--tc:#d92d20}.c-collect,.c-expenses{--tc:#15803d}.c-customers{--tc:#7c3aed}.c-suppliers,.c-stock{--tc:#2563eb}.c-hiram{--tc:#0f766e}.c-approvals{--tc:#ea580c}.c-dashboard,.c-records{--tc:#334155}.c-setup{--tc:#64748b}
+@media (min-width:701px){.mtiles{grid-template-columns:repeat(4,1fr);gap:14px}.mtile{min-height:130px;padding:18px}.mtile span{display:block}}
 .tiles{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));margin-top:14px}
 .tile{display:flex;flex-direction:column;gap:6px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;text-decoration:none;color:var(--ink);position:relative;min-height:120px}
 .tile svg{width:34px;height:34px;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -223,7 +231,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '50';
+const APP_VER = '51';
 (function () {
   const check = async () => {
     try {
@@ -426,7 +434,7 @@ async function vMenu(v) {
   let pending = 0;
   if (has('MANAGER')) { try { pending = (await rpc('api_approvals')).pending.length; } catch (e) {} }
   v.innerHTML = `<h2>${greet}, ${esc(S.me.name)}!</h2><p class="muted" style="margin:4px 0 0">Piliin kung ano ang gagawin.</p>
-  <div class="ptiles">${TABS.filter(t => t.id !== 'menu' && t.id !== 'home' && t.ok()).map(t => `<a class="tile" href="#${t.id}">${svg(t.id)}<b>${esc(t.title)}</b><span>${esc(t.hint)}</span>${t.id === 'approvals' && pending ? `<em class="badge" style="font-style:normal">${pending}</em>` : ''}</a>`).join('')}</div>
+  <div class="mtiles">${TABS.filter(t => t.id !== 'menu' && t.id !== 'home' && t.ok()).map(t => `<a class="mtile c-${t.id}" href="#${t.id}">${svg(t.id)}<b>${esc(t.label === 'Ulat' ? 'Ulat' : t.title.replace(/ \(.*\)/, ''))}</b><span>${esc(t.hint)}</span>${t.id === 'approvals' && pending ? `<em class="badge">${pending}</em>` : ''}</a>`).join('')}</div>
   <div class="card flat" style="margin-top:16px"><b>Paalala:</b> Hindi mabubura ang naitalang benta o bayad. Kung may maling pasok, sabihin sa manager o owner para maitama nang may talaan.</div>`;
 }
 
