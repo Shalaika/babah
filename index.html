@@ -73,6 +73,17 @@ details.more summary{cursor:pointer;font-weight:700;color:var(--muted);padding:6
 .item .xchips{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
 .xchip{border:1px dashed var(--line);background:var(--surface2);color:var(--muted);border-radius:999px;padding:6px 12px;font-size:.82rem;font-weight:700;cursor:pointer;min-height:34px}
 .xchip.on{background:var(--ink);color:#fff;border:1px solid var(--ink)}
+.txq{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin-top:10px}
+.modal a.btn{display:inline-flex;align-items:center;padding:10px 14px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--ink);min-height:44px;font-weight:600}
+.txq a{display:flex;align-items:center;justify-content:center;background:var(--accent);color:#fff;border-radius:10px;font-weight:700;min-height:46px;text-decoration:none;font-size:.95rem;padding:8px;text-align:center}
+.tstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}.tstats .stat{padding:8px 10px;min-width:0}.tstats .k{font-size:.66rem}.tstats .v{font-size:.9rem}
+@media (min-width:701px){.tstats .v{font-size:1.3rem}}
+.txrow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 0;cursor:pointer;color:var(--ink)}
+.txrow:last-child{border-bottom:0}
+.txi{font-size:1.35rem;flex:none;width:34px;text-align:center}
+.txm{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.txm b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.txd{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.txa{flex:none;font-weight:800}
 .sbar{position:sticky;bottom:0;z-index:12;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:12px;box-shadow:0 -4px 16px rgba(0,0,0,.14);margin-top:8px}
 .sbar #sumBox{flex:1;min-width:0}.sbar .t{font-size:1.35rem;font-weight:800;line-height:1.1}.sbar .s{font-size:.82rem;color:var(--muted)}
 .sbar button{flex:none;min-height:50px;font-size:1.05rem}
@@ -263,7 +274,8 @@ const ICON = {
 const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 // [id, short label, tile title, tile hint, allowed?]
 const TABS = [
-  ['home','Home','Home','',() => true],
+  ['home','Transaksyon','Transaksyon (lahat ng nangyari)','Lahat ng transaksyon sa isang pahina',() => true],
+  ['menu','Menu','Menu','Lahat ng pahina',() => true],
   ['sell','Benta','Bagong Benta','Mag-benta ng LPG, cash o utang',() => has('CASHIER','MANAGER','ENCODER','STAFF')],
   ['collect','Singil','Tumanggap ng Bayad','Bayad ng customer sa utang nila',() => has('CASHIER','MANAGER','ACCOUNTANT','STAFF')],
   ['customers','Customer','Mga Customer','Hanapin o magdagdag ng customer',() => has('CASHIER','MANAGER','ENCODER','ACCOUNTANT','STAFF')],
@@ -341,15 +353,16 @@ function route() {
   const id = location.hash.slice(1); const tab = TABS.find(t => t.id === id && t.ok());
   if (!tab) return;
   S.route = id;
-  let navTabs = TABS.filter(t => t.ok()); const phone = window.matchMedia('(max-width:700px)').matches;
+  let navTabs = TABS.filter(t => t.ok() && t.id !== 'menu'); const phone = window.matchMedia('(max-width:700px)').matches;
   if (phone && navTabs.length > 5) {
-    const main = navTabs.filter(t => t.id !== 'home' && t.id !== 'approvals' && t.id !== 'setup').slice(0, 4);
-    navTabs = main.concat([{id:'home', label:'Menu', more:true, on:!main.some(t => t.id === id)}]);
+    const main = navTabs.filter(t => t.id !== 'home' && t.id !== 'approvals' && t.id !== 'setup').slice(0, 3);
+    const inMain = id === 'home' || main.some(t => t.id === id);
+    navTabs = [navTabs.find(t => t.id === 'home')].concat(main, [{id:'menu', label:'Menu', more:true, on:!inMain}]);
   }
   $('#tabs').innerHTML = navTabs.map(t => `<a href="#${t.id}" class="${(t.more ? t.on : t.id === id) ? 'on' : ''}">${t.more ? '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>' : svg(t.id)}<span>${t.label}</span></a>`).join('');
   window.scrollTo(0, 0);
   const v = $('#view'); v.innerHTML = '<div class="loading">Loading…</div>';
-  const fn = {home:vHome, dashboard:vDashboard, sell:vSell, collect:vCollect, customers:vCustomers, suppliers:vSuppliers, stock:vStock, hiram:vHiram, expenses:vExpenses, approvals:vApprovals, records:vRecords, setup:vSetup}[id];
+  const fn = {home:vHome, dashboard:vDashboard, sell:vSell, collect:vCollect, customers:vCustomers, suppliers:vSuppliers, stock:vStock, hiram:vHiram, expenses:vExpenses, approvals:vApprovals, records:vRecords, setup:vSetup, menu:vMenu}[id];
   Promise.resolve(fn(v)).catch(e => { v.innerHTML = `<div class="notice bad">${esc(e.message)}</div>`; });
 }
 async function refreshBase() { S.setup = await rpc('api_setup_data'); S.stock = await rpc('api_stock'); }
@@ -363,13 +376,70 @@ function modal(html) {
 }
 
 /* ---------- HOME ---------- */
-async function vHome(v) {
+async function vMenu(v) {
   const hr = new Date().getHours(), greet = hr < 12 ? 'Magandang umaga' : hr < 18 ? 'Magandang hapon' : 'Magandang gabi';
   let pending = 0;
   if (has('MANAGER')) { try { pending = (await rpc('api_approvals')).pending.length; } catch (e) {} }
   v.innerHTML = `<h2>${greet}, ${esc(S.me.name)}!</h2><p class="muted" style="margin:4px 0 0">Piliin kung ano ang gagawin.</p>
-  <div class="tiles">${TABS.filter(t => t.id !== 'home' && t.ok()).map(t => `<a class="tile" href="#${t.id}">${svg(t.id)}<b>${esc(t.title)}</b><span>${esc(t.hint)}</span>${t.id === 'approvals' && pending ? `<em class="badge" style="font-style:normal">${pending}</em>` : ''}</a>`).join('')}</div>
+  <div class="tiles">${TABS.filter(t => t.id !== 'menu' && t.id !== 'home' && t.ok()).map(t => `<a class="tile" href="#${t.id}">${svg(t.id)}<b>${esc(t.title)}</b><span>${esc(t.hint)}</span>${t.id === 'approvals' && pending ? `<em class="badge" style="font-style:normal">${pending}</em>` : ''}</a>`).join('')}</div>
   <div class="card flat" style="margin-top:16px"><b>Paalala:</b> Hindi mabubura ang naitalang benta o bayad. Kung may maling pasok, sabihin sa manager o owner para maitama nang may talaan.</div>`;
+}
+
+
+/* ---------- TRANSAKSYON (home feed) ---------- */
+const TX_KIND = {BENTA:['🛒','Benta','var(--good)'], SINGIL:['💵','Singil','var(--good)'], LOADING:['🚚','Loading','var(--bad)'], BAYAD_SUPPLIER:['🏦','Bayad sa supplier','var(--bad)'], GASTOS:['🧾','Gastos','var(--bad)'], TANGKE:['📦','Tangke','var(--muted)'], STOCK:['📋','Bilang ng stock','var(--muted)']};
+const TX_FILTERS = [['ALL','Lahat'],['BENTA','Benta'],['SINGIL','Singil'],['SUPPLIER','Supplier'],['GASTOS','Gastos'],['TANGKE','Tangke']];
+const shiftDay = (d, n) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+async function vHome(v) {
+  const st = S.txn || (S.txn = {date:manilaToday(), f:'ALL'});
+  const hr = new Date().getHours(), greet = hr < 12 ? 'Magandang umaga' : hr < 18 ? 'Magandang hapon' : 'Magandang gabi';
+  let pending = 0;
+  if (has('MANAGER')) { try { pending = (await rpc('api_approvals')).pending.length; } catch (e) {} }
+  const rows = await rpc('api_transactions', {p_from:st.date, p_to:st.date});
+  const quick = [['sell','🛒 Benta'],['collect','💵 Singil'],['expenses','🧾 Gastos'],['suppliers','🚚 Loading'],['hiram','📦 Hiram']].filter(q => TABS.find(t => t.id === q[0] && t.ok()));
+  const live = rows.filter(r => !r.voided), sum = k => live.filter(r => r.kind === k).reduce((a, r) => a + Number(r.amount || 0), 0);
+  const labas = sum('GASTOS') + sum('BAYAD_SUPPLIER');
+  const pass = r => st.f === 'ALL' || r.kind === st.f || (st.f === 'SUPPLIER' && (r.kind === 'LOADING' || r.kind === 'BAYAD_SUPPLIER')) || (st.f === 'TANGKE' && (r.kind === 'TANGKE' || r.kind === 'STOCK'));
+  const shown = rows.filter(pass);
+  const isToday = st.date === manilaToday();
+  v.innerHTML = `<div class="row between"><h2 style="margin:0">${isToday ? greet + ', ' + esc(S.me.name) + '!' : 'Transaksyon'}</h2></div>
+  ${pending ? `<a class="notice info" href="#approvals" style="display:block;margin-top:8px;text-decoration:none;color:inherit"><b>${pending}</b> na hiling ang naghihintay ng approval →</a>` : ''}
+  <div class="txq">${quick.map(q => `<a href="#${q[0]}">${q[1]}</a>`).join('')}</div>
+  <div class="row" style="gap:8px;margin:10px 0"><button class="btn ghost sm" id="tprev" aria-label="Nakaraang araw">←</button>
+    <input type="date" id="tdate" value="${st.date}" style="flex:1;min-width:0" max="${manilaToday()}"><button class="btn ghost sm" id="tnext" aria-label="Susunod na araw" ${isToday ? 'disabled' : ''}>→</button>${isToday ? '' : '<button class="btn ghost sm" id="ttoday">Ngayon</button>'}</div>
+  <div class="tstats"><div class="stat"><div class="k">Benta</div><div class="v num">${peso(sum('BENTA'))}</div></div>
+    <div class="stat"><div class="k">Singil</div><div class="v num">${peso(sum('SINGIL'))}</div></div>
+    <div class="stat"><div class="k">Labas</div><div class="v num">${peso(labas)}</div></div></div>
+  <div class="chips">${TX_FILTERS.map(f => `<button class="chip ${st.f === f[0] ? 'on' : ''}" data-f="${f[0]}">${f[1]}</button>`).join('')}</div>
+  <div class="card" style="padding:4px 12px;margin-top:8px">${shown.length ? shown.map((r, i) => {
+    const k = TX_KIND[r.kind] || ['•', r.kind, 'var(--muted)'], t = new Date(r.ts).toLocaleTimeString('en-PH', {hour:'numeric', minute:'2-digit', timeZone:'Asia/Manila'});
+    return `<button class="txrow" data-i="${i}" ${r.voided ? 'style="opacity:.5;text-decoration:line-through"' : ''}><span class="txi">${k[0]}</span>
+      <span class="txm"><b>${esc(r.title || r.party || k[1])}</b><span class="small muted">${esc(k[1])} · ${esc(r.ref || '')} · ${t}${r.by_name ? ' · ' + esc(r.by_name) : ''}</span>${r.detail ? `<span class="small txd">${esc(r.detail)}</span>` : ''}</span>
+      <span class="num txa" style="color:${k[2]}">${r.amount != null ? (r.dir === 'OUT' ? '− ' : '+ ') + peso(r.amount) : ''}</span></button>`; }).join('') : `<div class="empty">Wala pang transaksyon ${isToday ? 'ngayong araw' : 'sa araw na ito'}.</div>`}</div>`;
+  const go = d => { st.date = d; vHome(v); };
+  $('#tprev').onclick = () => go(shiftDay(st.date, -1));
+  $('#tnext').onclick = () => go(shiftDay(st.date, 1));
+  const tt = $('#ttoday'); if (tt) tt.onclick = () => go(manilaToday());
+  $('#tdate').onchange = e => { if (e.target.value) go(e.target.value); };
+  v.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { st.f = b.dataset.f; vHome(v); });
+  v.querySelectorAll('.txrow').forEach(b => b.onclick = () => {
+    const r = shown[+b.dataset.i], k = TX_KIND[r.kind] || ['•', r.kind, ''];
+    const links = [];
+    if (r.customer_id) links.push(`<a class="btn ghost" href="#customers" data-cust="${r.customer_id}">Tingnan ang customer</a>`);
+    if (r.kind === 'LOADING' || r.kind === 'BAYAD_SUPPLIER') links.push('<a class="btn ghost" href="#suppliers">Pumunta sa Supplier</a>');
+    if (r.kind === 'GASTOS') links.push('<a class="btn ghost" href="#expenses">Pumunta sa Gastos</a>');
+    if (r.kind === 'TANGKE') links.push('<a class="btn ghost" href="#hiram">Pumunta sa Hiram</a>');
+    if (r.kind === 'STOCK') links.push('<a class="btn ghost" href="#stock">Pumunta sa Stock</a>');
+    const m = modal(`<h3>${k[0]} ${esc(r.title || k[1])}</h3>
+      <div class="card flat"><div class="total"><span>Uri</span><span>${esc(k[1])}</span></div><div class="total"><span>Ref</span><span>${esc(r.ref || '')}</span></div>
+      <div class="total"><span>Oras</span><span>${esc(new Date(r.ts).toLocaleString('en-PH', {timeZone:'Asia/Manila'}))}</span></div>
+      ${r.amount != null ? `<div class="total big"><span>Halaga</span><span class="num">${peso(r.amount)}</span></div>` : ''}
+      ${r.detail ? `<div class="total"><span>Detalye</span><span style="text-align:right">${esc(r.detail)}</span></div>` : ''}
+      ${r.note ? `<div class="total"><span>Dagdag</span><span style="text-align:right">${esc(r.note)}</span></div>` : ''}
+      <div class="total"><span>Nag-encode</span><span>${esc(r.by_name || '—')}</span></div>${r.voided ? '<div class="total" style="color:var(--bad)"><b>Nabawi na</b></div>' : ''}</div>
+      <div class="row" style="gap:8px;margin-top:10px">${links.join('')}<button class="btn" id="mx">Isara</button></div>`);
+    $('#mx', m).onclick = () => m.remove(); m.querySelectorAll('a').forEach(a => a.addEventListener('click', () => m.remove()));
+  });
 }
 
 /* ---------- SELL ---------- */
