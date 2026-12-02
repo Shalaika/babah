@@ -90,11 +90,11 @@ details.more summary{cursor:pointer;font-weight:700;color:var(--muted);padding:6
 .ckeys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.ckeys .btn{min-height:48px;font-weight:800}
 .sukli{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px}
 .sukliOut{font-size:1.5rem;font-weight:800;margin-top:6px;color:var(--good)}
-.lendbox{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px;padding:8px 12px;border-radius:14px;background:#e6f4f1;border:1.5px solid #0f766e}
-.lendbox .lt{font-weight:800;color:#0f766e;font-size:.95rem}
-.lendbox .lstep{display:flex;align-items:center;gap:6px}
-.lendbox .lstep button{width:44px;height:44px;border-radius:50%;border:0;background:#0f766e;color:#fff;font-size:1.6rem;font-weight:800;line-height:1;cursor:pointer}
-.lendbox .ln{min-width:56px;text-align:center;font-size:2.2rem;font-weight:900;color:#0f766e;line-height:1}
+.lendbox{display:inline-flex;align-items:center;gap:6px;padding:2px 4px 2px 12px;border-radius:999px;background:#e6f4f1;border:1.5px solid #0f766e}
+.lendbox .lt{font-weight:800;color:#0f766e;font-size:.82rem}
+.lendbox .lstep{display:inline-flex;align-items:center;gap:2px}
+.lendbox .lstep button{width:32px;height:32px;border-radius:50%;border:0;background:#0f766e;color:#fff;font-size:1.2rem;font-weight:800;line-height:1;cursor:pointer}
+.lendbox .ln{min-width:30px;text-align:center;font-size:1.5rem;font-weight:900;color:#0f766e;line-height:1}
 .xchip.on{background:var(--ink);color:#fff;border:1px solid var(--ink)}
 #rbox .chip{padding:6px 14px;min-height:36px;font-size:.88rem}#rbox input[type=date],#rbox #rq{min-height:40px;padding:6px 10px;font-size:.92rem}
 #rbox .rtable{font-size:.86rem}#rbox .rtable td,#rbox .rtable th{padding-left:8px;padding-right:8px}#rbox .rtable td{white-space:nowrap}
@@ -269,7 +269,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '66';
+const APP_VER = '67';
 (function () {
   const check = async () => {
     try {
@@ -649,7 +649,7 @@ function renderLines() {
     return `<div class="item"><div><div class="nm">${esc(prodName(p))}</div>
       <div class="pr small">${edit ? `<span class="muted">₱</span><input class="price num" data-price="${p.id}" inputmode="decimal" placeholder="Presyo" value="${esc(priceOf(p))}">` : `<span class="num">${peso(num(priceOf(p)))}</span> <button class="plink" data-a="editprice" data-p="${p.id}" aria-label="baguhin ang presyo">✎</button>`}</div></div>
       <div class="stepper"><button data-a="dec" data-p="${p.id}" aria-label="bawas">−</button><input class="qty num" data-qty="${p.id}" inputmode="numeric" value="${q}" aria-label="bilang"><button data-a="inc" data-p="${p.id}" aria-label="dagdag">+</button></div>
-      <div class="xchips"><button class="xchip ${(s.swap[p.id] || 0) > 0 ? 'on' : ''}" data-a="swap" data-p="${p.id}">🔁 Palit-tangke ${(s.swap[p.id] || 0)}/${q}</button>${(s.lend[p.id] || 0) > 0 ? '' : `<button class="xchip" data-a="lend" data-p="${p.id}">📦 Hiram ang tangke</button>`}</div>${(s.lend[p.id] || 0) > 0 ? `<div class="lendbox"><span class="lt">📦 Hiram na tangke</span><span class="lstep"><button data-a="lendm" data-p="${p.id}" aria-label="bawas hiram">−</button><b class="ln num">${s.lend[p.id]}</b><button data-a="lend" data-p="${p.id}" aria-label="dagdag hiram">+</button></span></div>` : ''}</div>`;
+      <div class="xchips"><button class="xchip ${(s.swap[p.id] || 0) > 0 ? 'on' : ''}" data-a="swap" data-p="${p.id}">🔁 Palit-tangke ${(s.swap[p.id] || 0)}/${q}</button>${(s.lend[p.id] || 0) > 0 ? '' : `<button class="xchip" data-a="lend" data-p="${p.id}">📦 Hiram ang tangke</button>`}${(s.lend[p.id] || 0) > 0 ? `<div class="lendbox"><span class="lt">📦 Hiram</span><span class="lstep"><button data-a="lendm" data-p="${p.id}" aria-label="bawas hiram">−</button><b class="ln num">${s.lend[p.id]}</b><button data-a="lend" data-p="${p.id}" aria-label="dagdag hiram">+</button></span></div>` : ''}</div></div>`;
   };
   const favs = favIds().map(id => prods.find(p => p.id === id));
   const sq = (s.psq || '').toLowerCase().trim().split(/\s+/).filter(Boolean);
