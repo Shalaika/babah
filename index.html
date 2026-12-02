@@ -465,7 +465,7 @@ async function vHome(v) {
 /* ---------- SELL ---------- */
 function newSell() {
   return {mode:'walkin', customer:null, items:{}, prices:{}, discount:'', paid:null, method:'CASH', ref:'', branch:S.me.branch_id,
-          channel:'COUNTER', tend:'', final:'', editPrice:{}, swap:{}, lend:{}, approvalId:null, approvalState:null, check:null, reqId:uuid(), done:null, results:[], q:'', showReg:false};
+          channel:'COUNTER', tend:'', final:'', reason:'', editPrice:{}, swap:{}, lend:{}, approvalId:null, approvalState:null, check:null, reqId:uuid(), done:null, results:[], q:'', showReg:false};
 }
 function sellTotals() {
   const s = S.sell; let gross = 0;
@@ -493,6 +493,8 @@ async function vSell(v) {
     <div class="row between"><b>Total</b><b class="num" id="grossOut" style="font-size:1.3rem">₱0.00</b></div>
     <label class="f" style="margin-top:8px">May tawad? I-type ang final na presyo (₱)<input id="final" inputmode="decimal" placeholder="Iwanang blangko kung walang tawad"></label>
     <div id="discOut" class="small" style="margin-top:4px;color:var(--good);font-weight:700"></div>
+    <div id="reasonBox" hidden style="margin-top:6px"><div class="small muted">Bakit may tawad? (kailangan)</div>
+      <div class="chips" style="flex-wrap:wrap;overflow:visible">${['Suki','Maramihan','Promo','Iba pa'].map(r => `<button class="chip" data-a="reason" data-v="${r}">${r}</button>`).join('')}</div></div>
     <div id="sukliBox" class="sukli" hidden style="margin-top:10px">
       <div class="small muted">Magkano ang inabot ng customer?</div>
       <div class="row" style="gap:6px;margin-top:4px"><input id="tend" class="grow num" inputmode="decimal" placeholder="₱ inabot">
@@ -568,6 +570,7 @@ function renderLines() {
 function renderSukli() {
   const s = S.sell, t = sellTotals(), box = $('#sukliBox'); if (!box) return;
   $('#grossOut').textContent = peso(t.gross); $('#discOut').textContent = t.disc > 0 ? `Tawad ₱${t.disc.toLocaleString('en-PH')} → babayaran: ${peso(t.total)}` : '';
+  const rb = $('#reasonBox'); if (rb) { rb.hidden = !(t.disc > 0); rb.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.v === s.reason)); }
   const show = s.method === 'CASH' && t.paid > 0; box.hidden = !show; if (!show) return;
   const tend = num(s.tend), out = $('#sukliOut');
   out.innerHTML = !tend ? '' : tend >= t.paid ? `Sukli: <b class="num">${peso(tend - t.paid)}</b>` : `<span style="color:var(--bad)">Kulang pa ${peso(t.paid - tend)}</span>`;
@@ -612,6 +615,7 @@ function bindSell(v) {
     if (a === 'mode') { s.mode = b.dataset.v; s.customer = null; s.check = null; s.approvalId = null; s.approvalState = null; if (s.mode === 'walkin') { s.paid = null; $('#paid').value = ''; } renderCustBox(); renderSummary(); vSellHead(); }
     else if (a === 'brand') { s.brand = b.dataset.v; renderLines(); }
     else if (a === 'chan') { s.channel = b.dataset.v; document.querySelectorAll('[data-a=chan]').forEach(x => x.classList.toggle('on', x.dataset.v === s.channel)); renderSummary(); }
+    else if (a === 'reason') { s.reason = b.dataset.v; renderSukli(); }
     else if (a === 'add') { const id = +b.dataset.p; s.items[id] = (s.items[id] || 0) + 1; renderLines(); renderSummary(); }
     else if (a === 'editprice') { const id = +b.dataset.p; s.editPrice[id] = true; renderLines(); const i = document.querySelector('[data-price="' + id + '"]'); if (i) i.focus(); }
     else if (a === 'tend') { const t = sellTotals(); s.tend = b.dataset.v === 'exact' ? String(t.paid) : b.dataset.v; $('#tend').value = s.tend; renderSukli(); }
@@ -683,6 +687,7 @@ async function submitSale(confirmed) {
   if (!items.length) throw new Error('Add at least one item.');
   if (items.some(i => !(i.unit_price >= 0) || s.prices[i.product_id] === '')) throw new Error('Every item needs a price.');
   if (t.total <= 0) throw new Error('Total must be more than ₱0.');
+  if (t.disc > 0 && !s.reason) throw new Error('Pumili ng dahilan ng tawad (Suki, Maramihan, Promo o Iba pa).');
   if (t.balance > 0 && (s.mode === 'walkin' || !s.customer)) throw new Error('Credit needs a registered customer.');
   if (t.paid > 0 && s.method !== 'CASH' && !s.ref.trim()) throw new Error('Enter the payment reference number.');
   const cid = s.mode === 'walkin' ? S.setup.cash_customer_id : s.customer.customer_id;
@@ -692,7 +697,7 @@ async function submitSale(confirmed) {
   if (xl('lend').length && (s.mode === 'walkin' || !s.customer)) throw new Error('Ang hiram ay para lang sa customer na may account.');
   if (!confirmed && (t.balance > 0 || xl('lend').length || xl('swap').length)) return confirmSaleModal(t, items, cid);
   const r = await rpc('api_create_sale', {p_customer:cid, p_branch:s.branch, p_channel:s.channel, p_items:items, p_discount:t.disc, p_initial:t.paid,
-    p_method:s.method, p_reference:s.ref.trim() || null, p_client_request_id:s.reqId, p_approval:needsApproval ? s.approvalId : null, p_swaps:xl('swap'), p_lends:xl('lend')});
+    p_method:s.method, p_reference:s.ref.trim() || null, p_client_request_id:s.reqId, p_approval:needsApproval ? s.approvalId : null, p_swaps:xl('swap'), p_lends:xl('lend'), p_discount_reason:t.disc > 0 ? s.reason : null});
   bumpFav(items);
   const tendN = num(s.tend);
   s.done = {...r, tend:(s.method === 'CASH' && tendN >= t.paid && tendN > 0) ? tendN : 0, customer:s.mode === 'walkin' ? 'Walk-in' : s.customer.full_name, method:s.method, lines:items.map(i => ({name:prodName(S.setup.products.find(p => p.id === i.product_id)), qty:i.qty, price:i.unit_price}))};
@@ -1245,7 +1250,7 @@ async function vRecordsRaw(v) {
   });
 }
 const REPORTS = [['BENTA','🛒','Benta',true],['SINGIL','💵','Singil',true],['LOADING','🚚','Loading sa supplier',true],['BAYAD_SUPPLIER','🏦','Bayad sa supplier',true],['GASTOS','🧾','Gastos',true],
-  ['HIRAM','📦','Nasa customer na tangke',false],['TANGKE_GALAW','🔁','Galaw ng tangke',true],['STOCK','📊','Stock ngayon',false],['UTANG_CUSTOMER','👥','Utang ng customer',false],['UTANG_SUPPLIER','🚛','Utang sa supplier',false]];
+  ['HIRAM','📦','Nasa customer na tangke',false],['TANGKE_GALAW','🔁','Galaw ng tangke',true],['STOCK','📊','Stock ngayon',false],['UTANG_CUSTOMER','👥','Utang ng customer',false],['UTANG_SUPPLIER','🚛','Utang sa supplier',false],['TAWAD','🏷️','Mga tawad',true],['TAWAD_STAFF','🧮','Tawad kada empleyado',true]];
 async function vRecords(v) {
   const st = S.rep || (S.rep = {k:'BENTA', from:manilaToday(), to:manilaToday(), q:'', preset:'today'});
   const setPreset = p => { const t = manilaToday(); st.preset = p;
