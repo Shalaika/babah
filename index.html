@@ -144,6 +144,38 @@ textarea{min-height:84px;resize:vertical}
 .soon{background:#e11d1d;color:#fff;text-align:center;padding:12px 16px;font-weight:700;line-height:1.35;font-size:.95rem}
 .soon b{display:inline-block;background:#fff;color:#e11d1d;border-radius:20px;padding:2px 12px;margin-right:8px;letter-spacing:.06em;font-size:.8rem}
 .soon a{color:#fff;text-decoration:underline;white-space:nowrap}
+
+/* ---- motion ---- */
+@media (prefers-reduced-motion:no-preference){
+@keyframes rise{from{translate:0 110px;opacity:0}to{translate:0 0;opacity:1}}
+@keyframes fup{from{translate:0 22px;opacity:0}to{translate:0 0;opacity:1}}
+@keyframes pop{0%{scale:.2;opacity:0}60%{scale:1.14;opacity:1}100%{scale:1;opacity:1}}
+@keyframes bob{0%,100%{translate:0 0}50%{translate:0 -7px}}
+@keyframes barin{from{translate:0 100%}to{translate:0 0}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes sheetup{from{translate:0 60px;opacity:0}to{translate:0 0;opacity:1}}
+@keyframes bump{0%{scale:1}35%{scale:1.22}100%{scale:1}}
+.heroin>div:first-child>*{animation:fup .7s cubic-bezier(.2,.7,.2,1) both}
+.heroin>div:first-child>*:nth-child(2){animation-delay:.12s}.heroin>div:first-child>*:nth-child(3){animation-delay:.24s}
+.ht{animation:rise .95s cubic-bezier(.16,.8,.2,1) both}
+.ht.t3{animation-delay:.05s}.ht.t2{animation-delay:.2s}.ht.t4{animation-delay:.32s}.ht.t5{animation-delay:.44s}.ht.t1{animation-delay:.56s}
+.badge{animation:pop .6s cubic-bezier(.3,1.4,.5,1) .95s both,bob 3.6s ease-in-out 1.7s infinite}
+.bar{animation:barin .4s cubic-bezier(.2,.8,.2,1)}
+.sheet.show{animation:fade .2s}.sheet.show .box{animation:sheetup .32s cubic-bezier(.2,.8,.2,1)}
+.bump{animation:bump .35s ease}
+.rv{opacity:0;translate:0 26px;transition:opacity .6s ease,translate .6s cubic-bezier(.2,.7,.2,1)}
+.rv.in{opacity:1;translate:0 0}
+.rv.nt{transition:none}
+.p.rv{transition:opacity .6s ease,translate .6s cubic-bezier(.2,.7,.2,1),border-color .15s,box-shadow .15s}
+.p.na.rv.in{opacity:.6}
+.p .pic.ph{overflow:hidden}.p .pic.ph img{transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+.p{transition:transform .25s ease,border-color .15s,box-shadow .2s}
+.perks li svg{transition:transform .3s}
+@media(hover:hover){.p:not(.na):hover{transform:translateY(-5px);box-shadow:0 14px 28px rgba(15,28,46,.16)}.p:not(.na):hover .pic.ph img{transform:scale(1.07)}.perks li:hover svg{transform:scale(1.18) rotate(-6deg)}.call,.btn{transition:transform .15s,background .2s}.call:hover{transform:translateY(-2px)}.call:active,.btn:active{transform:scale(.97)}}
+header.top{transition:box-shadow .3s}header.top.sc{box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.topin img{transition:height .3s}header.top.sc .topin img{height:34px}
+.art{will-change:transform}
+}
 </style>
 </head>
 <body>
@@ -257,6 +289,34 @@ $('#go').onclick = () => {
 (async () => {
   try { const c = await rpc('public_catalog'); prods = (c.products || []).slice().sort((x, y) => String(x.brand).localeCompare(String(y.brand)) || Number(x.size_kg) - Number(y.size_kg)); $('#bar').hidden = false; draw(); }
   catch (e) { $('#main').innerHTML = '<p class="muted" style="text-align:center;padding:30px">Hindi ma-load ang mga produkto ngayon. I-refresh ang page o subukan ulit mamaya.</p>'; }
+})();
+
+/* ---- motion js ---- */
+(function () {
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
+  if (reduce || !('IntersectionObserver' in window)) return;
+  const seen = new Set();
+  const key = el => (el.className.split(' ')[0] || el.tagName) + '|' + ((el.querySelector('.n,h3,b,span') || el).textContent || '').trim().slice(0, 30);
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { const el = e.target; setTimeout(() => el.classList.add('in'), +el.dataset.d || 0); seen.add(el.dataset.k); io.unobserve(el); } }), { threshold: .12, rootMargin: '0px 0px -6% 0px' });
+  function scan() {
+    document.querySelectorAll('.perks li,main .brand,main .p,main .how li,main .contact > *,main .note').forEach((el, i) => {
+      if (el.dataset.k) return;
+      el.dataset.k = key(el);
+      el.classList.add('rv');
+      if (seen.has(el.dataset.k)) { el.classList.add('nt', 'in'); return; }
+      const sib = el.parentElement ? Array.prototype.indexOf.call(el.parentElement.children, el) : 0;
+      el.dataset.d = Math.min(sib % 4, 3) * 90;
+      io.observe(el);
+    });
+  }
+  scan();
+  new MutationObserver(scan).observe(document.getElementById('main'), { childList: true });
+  /* header shadow + gentle parallax */
+  const hd = document.querySelector('header.top'), art = document.querySelector('.art'); let tick = false;
+  addEventListener('scroll', () => { if (tick) return; tick = true; requestAnimationFrame(() => { const y = scrollY; hd.classList.toggle('sc', y > 8); if (art && y < 900) art.style.transform = 'translateY(' + (y * .08).toFixed(1) + 'px)'; tick = false; }); }, { passive: true });
+  /* bump the total when the cart changes */
+  const tot = document.getElementById('tot'); let last = tot.textContent;
+  new MutationObserver(() => { if (tot.textContent !== last) { last = tot.textContent; tot.classList.remove('bump'); void tot.offsetWidth; tot.classList.add('bump'); } }).observe(tot, { childList: true, characterData: true, subtree: true });
 })();
 </script>
 </body>
