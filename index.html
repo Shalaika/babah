@@ -476,7 +476,7 @@ function bindSell(v) {
     const b = e.target.closest('[data-a]'); if (!b) return; const s = S.sell, a = b.dataset.a;
     if (a === 'mode') { s.mode = b.dataset.v; s.customer = null; s.check = null; s.approvalId = null; s.approvalState = null; if (s.mode === 'walkin') { s.paid = null; $('#paid').value = ''; } renderCustBox(); renderSummary(); vSellHead(); }
     else if (a === 'brand') { s.brand = b.dataset.v; renderLines(); }
-    else if (a === 'chan') { s.channel = b.dataset.v; renderSummary(); }
+    else if (a === 'chan') { s.channel = b.dataset.v; document.querySelectorAll('[data-a=chan]').forEach(x => x.classList.toggle('on', x.dataset.v === s.channel)); renderSummary(); }
     else if (a === 'inc' || a === 'dec') { const id = +b.dataset.p; s.items[id] = Math.max(0, (s.items[id] || 0) + (a === 'inc' ? 1 : -1)); renderLines(); renderSummary(); }
     else if (a === 'payfull') { s.paid = null; $('#paid').value = ''; renderSummary(); }
     else if (a === 'paynone') { s.paid = 0; $('#paid').value = '0'; renderSummary(); }
