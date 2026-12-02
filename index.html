@@ -75,15 +75,17 @@ details.more summary{cursor:pointer;font-weight:700;color:var(--muted);padding:6
 .sbar button{flex:none;min-height:50px;font-size:1.05rem}
 @media (min-width:901px){
   header.top .wrap{max-width:none}
-  nav.tabs{position:fixed;left:0;top:46px;bottom:0;width:206px;border-bottom:0;border-right:1px solid var(--line);overflow-y:auto;z-index:15}
-  nav.tabs .wrap{flex-direction:column;gap:2px;max-width:none;padding:10px 8px;overflow:visible}
-  nav.tabs a{padding:11px 12px;border-bottom:0;border-left:4px solid transparent;border-radius:8px;font-size:1rem}
+  nav.tabs{position:fixed;left:0;top:46px;bottom:0;width:248px;border-bottom:0;border-right:1px solid var(--line);overflow-y:auto;z-index:15}
+  nav.tabs .wrap{flex-direction:column;gap:4px;max-width:none;padding:14px 12px;overflow:visible}
+  nav.tabs a{padding:14px 16px;gap:14px;border-bottom:0;border-left:4px solid transparent;border-radius:10px;font-size:1.05rem}
+  nav.tabs a[href="#suppliers"],nav.tabs a[href="#expenses"],nav.tabs a[href="#setup"]{margin-top:14px;position:relative}
+  nav.tabs a[href="#suppliers"]::before,nav.tabs a[href="#expenses"]::before,nav.tabs a[href="#setup"]::before{content:'';position:absolute;left:8px;right:8px;top:-9px;border-top:1px solid var(--line)}
   nav.tabs a.on{background:var(--bg);border-left-color:var(--accent)}
-  main.wrap{margin-left:206px;margin-right:0;max-width:none;padding-top:22px;padding-left:max(32px,calc((100vw - 206px - 1080px)/2));padding-right:max(32px,calc((100vw - 206px - 1080px)/2))}
+  main.wrap{margin-left:248px;margin-right:0;max-width:none;padding-top:22px;padding-left:max(32px,calc((100vw - 248px - 1080px)/2));padding-right:max(32px,calc((100vw - 248px - 1080px)/2))}
   .tiles{grid-template-columns:repeat(4,1fr);grid-auto-rows:1fr;gap:14px}
   .tile{min-height:128px;padding:18px}.tile b{font-size:1.05rem;line-height:1.25}.tile span{font-size:.88rem;line-height:1.35}
   nav.tabs a svg{width:21px;height:21px}
-  #toast{left:calc(50% + 103px)}
+  #toast{left:calc(50% + 124px)}
 }
 @media (max-width:700px){
   .sbar{bottom:calc(66px + env(safe-area-inset-bottom,0px))}
