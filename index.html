@@ -91,6 +91,8 @@ details.more summary{cursor:pointer;font-weight:700;color:var(--muted);padding:6
 .sukli{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px}
 .sukliOut{font-size:1.5rem;font-weight:800;margin-top:6px;color:var(--good)}
 .xchip.on{background:var(--ink);color:#fff;border:1px solid var(--ink)}
+#rbox .chip{padding:6px 14px;min-height:36px;font-size:.88rem}#rbox input[type=date],#rbox #rq{min-height:40px;padding:6px 10px;font-size:.92rem}
+#rbox .rtable{font-size:.86rem}#rbox .rtable td,#rbox .rtable th{padding-left:8px;padding-right:8px}#rbox .rtable td{white-space:nowrap}
 /* Talaan: grouped picker + nicer table + document view */
 .rgroups{display:flex;gap:6px;overflow-x:auto;margin:12px 0 6px;padding-bottom:2px;scrollbar-width:none}.rgroups::-webkit-scrollbar{display:none}
 .rgb{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:9px 14px;font-weight:700;cursor:pointer;min-height:42px;white-space:nowrap}
@@ -258,7 +260,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '60';
+const APP_VER = '61';
 (function () {
   const check = async () => {
     try {
@@ -1461,7 +1463,9 @@ async function vRecords(v) {
   v.querySelectorAll('[data-k],[data-g]').forEach(b => b.onclick = () => { st.k = b.dataset.k || b.dataset.g; st.q = ''; vRecords(v); });
   $('#rraw').onclick = () => vRecordsRaw(v);
   const data = await rpc('api_report', {p_kind:st.k, p_from:st.from, p_to:st.to});
-  const cols = data.cols, rows = data.rows;
+  const rows = data.rows;
+  // itago ang Branch kung iisa lang ang laman (nasa header na ng ulat)
+  const cols = data.cols.filter(c => !(c[0] === 'Branch' && new Set(rows.map(r => r[c[0]])).size <= 1));
   const fmtv = (val, f) => val === null || val === undefined || val === '' ? '' : f === 'peso' ? peso(val) : f === 'int' ? String(val) : String(val);
   const draw = () => {
     const q = st.q.trim().toLowerCase();
