@@ -99,8 +99,8 @@ button.btn.danger{background:transparent;color:var(--bad);border:1px solid var(-
 .repb span{font-size:1.25rem}.repb.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .rtable tbody tr{cursor:pointer}.rtable tbody tr:hover{background:var(--surface2)}.rtable th.r,.rtable td.r{text-align:right}.rtable tfoot td{border-top:2px solid var(--ink);border-bottom:0;position:sticky;bottom:0;background:var(--surface)}.rtable td{white-space:nowrap}
 .crow{display:grid;grid-template-columns:1fr 78px 78px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
-.crow.open{grid-template-columns:1fr 64px 64px 100px 100px}
-@media(max-width:700px){.crow.open{grid-template-columns:repeat(4,1fr)}.crow.open .cn{grid-column:1/-1}.crow.chead.open span:first-child{display:none}}
+.crow.open{grid-template-columns:1fr 64px 64px 100px 100px}.crow.wp{grid-template-columns:1fr 64px 64px 100px}
+@media(max-width:700px){.crow.wp{grid-template-columns:repeat(3,1fr)}.crow.chead.wp span:first-child{display:none}.crow.open{grid-template-columns:repeat(4,1fr)}.crow.open .cn,.crow.wp .cn{grid-column:1/-1}.crow.chead.open span:first-child{display:none}}
 .profit{font-size:.78rem;font-weight:700}.crow.open .cc,.crow.open .cp{padding:6px 4px;min-width:0}
 .crow:last-child{border-bottom:0}.crow.chead{font-size:.7rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:700;padding:10px 0 6px;position:sticky;top:0;background:var(--surface)}
 .crow .cn{display:flex;flex-direction:column;min-width:0}.crow input{min-height:42px;padding:6px 8px;text-align:center;font-weight:700;width:100%}
@@ -482,7 +482,7 @@ async function vSell(v) {
   if (s.done) { return renderSellDone(v); }
   const branches = S.setup.branches;
   v.innerHTML = `
-  <h2>Bagong benta <small class="muted" style="font-size:.7rem;font-weight:500">v38</small></h2>
+  <h2>Bagong benta <small class="muted" style="font-size:.7rem;font-weight:500">v39</small></h2>
   <div class="card">
     <div class="seg compact"><button data-a="mode" data-v="walkin" class="${s.mode === 'walkin' ? 'on' : ''}">Walang account <small>cash lang</small></button>
       <button data-a="mode" data-v="reg" class="${s.mode === 'reg' ? 'on' : ''}">May account <small>pwedeng utang</small></button></div>
@@ -923,19 +923,19 @@ async function vStock(v, branchId) {
   const bid = branchId || S.stockBranch || S.me.branch_id || S.setup.branches[0].id; S.stockBranch = bid;
   const d = await rpc('api_count_sheet', {p_branch:bid}), rows = d.rows, blind = !!d.blind;
   const mode = (!d.opening_done && has('MANAGER')) ? (S.stockMode || 'OPENING') : 'COUNT';
-  const isOpen = mode === 'OPENING';
+  const isOpen = mode === 'OPENING', withP = isOpen || (!blind && has('MANAGER'));
   v.innerHTML = `<div class="row between"><h2>Bilang ng stock</h2>
     <label class="f" style="min-width:150px"><select id="sbr">${opts(S.setup.branches.map(b => [b.id, b.name]), bid)}</select></label></div>
   ${!d.opening_done && has('MANAGER') ? `<div class="seg" style="margin:8px 0"><button class="${isOpen ? 'on' : ''}" data-m="OPENING">Panimulang stock (isang beses)</button><button class="${!isOpen ? 'on' : ''}" data-m="COUNT">Regular na bilang</button></div>` : ''}
-  <div class="notice">${isOpen ? '<b>Panimulang stock:</b> ilagay ang laman ng bodega ngayon at ang <b>puhunan bawat isa</b> (magkano mo binili ang isang puno). Puno at walang laman = bilang. Puhunan = bili mo. Presyo = benta mo; ito ang gagamitin para makita ang tubo. Isang beses lang ito sa bawat branch, kaya hindi madodoble.' : '<b>Regular na bilang:</b> bilangin ang aktuwal at ilagay sa tabi. Ang iiwanang blangko ay hindi mababago. Hindi ipinapakita ang bilang ng system — bilangin ang tunay na laman.'}</div>
+  <div class="notice">${isOpen ? '<b>Panimulang stock:</b> ilagay ang laman ng bodega ngayon at ang <b>puhunan bawat isa</b> (magkano mo binili ang isang puno). Puno at walang laman = bilang. Puhunan = bili mo. Presyo = benta mo; ito ang gagamitin para makita ang tubo. Isang beses lang ito sa bawat branch, kaya hindi madodoble.' : '<b>Regular na bilang:</b> bilangin ang aktuwal at ilagay sa tabi. Ang iiwanang blangko ay hindi mababago. ' + (blind ? 'Hindi ipinapakita ang bilang ng system — bilangin ang tunay na laman.' : 'Bilangin ang tunay na laman.') + (withP ? ' Puwede mo ring baguhin ang presyo ng benta sa kanan.' : '')}</div>
   <div class="chips" id="sbrand" style="margin:8px 0">${['ALL'].concat([...new Set(rows.map(r => r.brand || pname(r).split(' ').slice(0, -1).join(' ')))]).map((b, k) => `<button class="chip ${k === 0 ? 'on' : ''}" data-b="${esc(b)}">${b === 'ALL' ? 'Lahat' : esc(b)}</button>`).join('')}</div>
-  <div class="card" style="padding:0 12px 4px"><div class="crow chead ${isOpen ? 'open' : ''}"><span></span><span>Puno</span><span>Walang laman</span>${isOpen ? '<span>Puhunan bawat isa (₱)</span><span>Presyo ng benta (₱)</span>' : ''}</div>
-  ${rows.map(r => `<div class="crow ${isOpen ? 'open' : ''}" data-p="${r.product_id}" data-e="${r.empty_id || ''}" data-b="${esc(r.brand || pname(r).split(' ').slice(0, -1).join(' '))}">
+  <div class="card" style="padding:0 12px 4px"><div class="crow chead ${isOpen ? 'open' : withP ? 'wp' : ''}"><span></span><span>Puno</span><span>Walang laman</span>${isOpen ? '<span>Puhunan bawat isa (₱)</span><span>Presyo ng benta (₱)</span>' : withP ? '<span>Presyo ng benta (₱)</span>' : ''}</div>
+  ${rows.map(r => `<div class="crow ${isOpen ? 'open' : withP ? 'wp' : ''}" data-p="${r.product_id}" data-e="${r.empty_id || ''}" data-b="${esc(r.brand || pname(r).split(' ').slice(0, -1).join(' '))}">
     <div class="cn"><b>${esc(pname(r))}</b>${blind ? '' : `<span class="small muted">system: ${r.full_qty} puno${r.empty_id ? ' · ' + r.empty_qty + ' walang laman' : ''}</span>`}
-    <span class="profit muted" data-pf="${r.product_id}">${(!isOpen && !blind) ? profitText(num((S.setup.products.find(p => p.id === r.product_id) || {}).default_price), num(r.avg_cost)) : ''}</span></div>
+    <span class="profit muted" data-pf="${r.product_id}">${(!isOpen && withP) ? profitText(num((S.setup.products.find(p => p.id === r.product_id) || {}).default_price), num(r.avg_cost)) : ''}</span></div>
     <input class="cf num" inputmode="numeric" placeholder="${isOpen || blind ? '0' : r.full_qty}" aria-label="Puno">
     ${r.empty_id ? `<input class="ce num" inputmode="numeric" placeholder="${isOpen || blind ? '0' : r.empty_qty}" aria-label="Walang laman">` : '<span></span>'}
-    ${isOpen ? `<input class="cc num" inputmode="decimal" value="${r.avg_cost > 0 ? r.avg_cost : ''}" placeholder="₱" aria-label="Puhunan bawat isa"><input class="cp num" inputmode="decimal" value="${(S.setup.products.find(p => p.id === r.product_id) || {}).default_price ?? ''}" placeholder="₱" aria-label="Presyo ng benta">` : ''}</div>`).join('')}</div>
+    ${isOpen ? `<input class="cc num" inputmode="decimal" value="${r.avg_cost > 0 ? r.avg_cost : ''}" placeholder="₱" aria-label="Puhunan bawat isa"><input class="cp num" inputmode="decimal" value="${(S.setup.products.find(p => p.id === r.product_id) || {}).default_price ?? ''}" placeholder="₱" aria-label="Presyo ng benta">` : withP ? `<input class="cp num" inputmode="decimal" value="${(S.setup.products.find(p => p.id === r.product_id) || {}).default_price ?? ''}" placeholder="₱" aria-label="Presyo ng benta">` : ''}</div>`).join('')}</div>
   <details style="margin:10px 0"><summary class="small muted" style="cursor:pointer">+ Dagdag na tala (hindi kailangan)</summary><label class="f"><input id="snote" placeholder="hal. katapusan ng buwan, nasira, nawala"></label></details>
   <div class="sbar" style="margin-top:10px"><div id="scprev" class="small muted" style="flex:1"></div><button class="btn pri" id="scgo">${isOpen ? 'I-save ang panimulang stock' : 'I-save ang bilang'}</button></div>
   <div class="sec"><h2>Mga nakaraang bilang</h2></div>
@@ -960,26 +960,28 @@ async function vStock(v, branchId) {
     });
     return {lines, diffs, bad};
   };
-  const prev = () => { if (isOpen) $$('.crow[data-p]', v).forEach(tr => { const el = tr.querySelector('[data-pf]'), cc = tr.querySelector('.cc'), cp = tr.querySelector('.cp'); if (el && cc && cp) el.innerHTML = profitText(num(cp.value), num(cc.value)); });
+  const prev = () => { if (withP) $$('.crow[data-p]', v).forEach(tr => { const el = tr.querySelector('[data-pf]'), cc = tr.querySelector('.cc'), cp = tr.querySelector('.cp'), r = rows.find(x => x.product_id === +tr.dataset.p); if (el && cp) el.innerHTML = profitText(num(cp.value), cc ? num(cc.value) : num(r.avg_cost)); });
     const c = collect(); const mv = c.diffs.filter(x => x.d !== 0);
     $('#scprev').innerHTML = c.bad ? `<span style="color:var(--bad)">${esc(c.bad)}</span>` : (c.lines.length ? ((blind || isOpen) ? `${c.lines.length} ang binilang` : `${c.lines.length} ang binilang · ${mv.length} ang may pagkakaiba`) : 'Maglagay ng bilang sa tabi ng produkto.'); };
   v.addEventListener('input', prev); prev();
   $$('#sbrand .chip', v).forEach(b => b.onclick = () => { $$('#sbrand .chip', v).forEach(x => x.classList.toggle('on', x === b)); $$('.crow[data-p]', v).forEach(r => r.style.display = (b.dataset.b === 'ALL' || r.dataset.b === b.dataset.b) ? '' : 'none'); });
+  const priceChanges = () => withP ? $$('.crow[data-p]', v).map(tr => { const cp = tr.querySelector('.cp'), pid = +tr.dataset.p, pr = cp ? num(cp.value) : 0, cur = num((S.setup.products.find(p => p.id === pid) || {}).default_price);
+    return (cp && cp.value.trim() !== '' && pr > 0 && pr !== cur) ? {pid, pr} : null; }).filter(Boolean) : [];
   $('#scgo').onclick = () => {
-    const c = collect(); if (c.bad) return toast(c.bad, true); if (!c.lines.length) return toast('Maglagay muna ng bilang.', true);
-    const key = uuid();
+    const c = collect(); if (c.bad) return toast(c.bad, true);
+    if (!c.lines.length) { const pc = priceChanges(); if (!pc.length) return toast('Maglagay muna ng bilang o bagong presyo.', true);
+      return act($('#scgo'), async () => { for (const x of pc) await rpc('api_set_product_price', {p_id:x.pid, p_price:x.pr}); await refreshBase(); toast('Na-update ang ' + pc.length + ' presyo'); vStock(v, bid); }); }
+    const key = uuid(), pcs = priceChanges();
     const m = modal(`<h3>Tama ba ang bilang?</h3><p class="small muted">${branchName(bid)} · ${isOpen ? 'Panimulang stock' : 'Regular na bilang'}</p>
       <div class="card scroll"><table><thead><tr><th>Produkto</th>${blind ? '' : '<th class="r">System</th>'}<th class="r">Bilang</th>${blind ? '' : '<th class="r">Diff</th>'}</tr></thead><tbody>
       ${c.diffs.map(x => `<tr><td class="small">${esc(x.label)}</td>${blind ? '' : `<td class="r num">${x.sys}</td>`}<td class="r num">${x.n}</td>${blind ? '' : `<td class="r num" style="color:${x.d < 0 ? 'var(--bad)' : x.d > 0 ? 'var(--good,green)' : 'inherit'}"><b>${x.d > 0 ? '+' : ''}${x.d}</b></td>`}</tr>`).join('')}</tbody></table></div>
-      <p class="small muted">Hindi na ito mababawi. Kung nagkamali, gagawa ng bagong bilang.</p>
+      ${pcs.length ? `<p class="small"><b>💲 Bagong presyo:</b> ${pcs.map(x => esc(prodName(S.setup.products.find(p => p.id === x.pid))) + ' ₱' + x.pr).join(' · ')}</p>` : ''}<p class="small muted">Hindi na ito mababawi. Kung nagkamali, gagawa ng bagong bilang.</p>
       <div class="row"><button class="btn pri grow" id="scy">Oo, i-save</button><button class="btn ghost" id="scn">Balikan</button></div>`);
     $('#scn', m).onclick = () => m.remove();
     $('#scy', m).onclick = ev => act(ev.target, async () => {
       const cid = await rpc('api_record_count', {p_branch:bid, p_kind:mode, p_lines:c.lines, p_notes:$('#snote').value.trim() || null, p_key:key});
       m.remove(); toast('Saved'); S.stock = await rpc('api_stock'); S.stockMode = null;
-      if (isOpen) { for (const tr of $$('.crow[data-p]', v)) { const cp = tr.querySelector('.cp'); const pid = +tr.dataset.p, pr = cp ? num(cp.value) : 0, cur = num((S.setup.products.find(p => p.id === pid) || {}).default_price);
-        if (cp && cp.value.trim() !== '' && pr > 0 && pr !== cur) { try { await rpc('api_set_product_price', {p_id:pid, p_price:pr}); } catch (e) {} } }
-        try { await refreshBase(); } catch (e) {} }
+      if (withP) { for (const x of pcs) { try { await rpc('api_set_product_price', {p_id:x.pid, p_price:x.pr}); } catch (e) {} } try { await refreshBase(); } catch (e) {} }
       let vars = []; if (!isOpen) { try { vars = await rpc('api_count_variances', {p_count:cid}); } catch (e) {} }
       if (vars.length) return askVarianceReasons(cid, vars, () => vStock(v, bid));
       vStock(v, bid);
