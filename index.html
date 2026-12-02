@@ -99,9 +99,9 @@ button.btn.danger{background:transparent;color:var(--bad);border:1px solid var(-
 .repb span{font-size:1.25rem}.repb.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .rtable tbody tr{cursor:pointer}.rtable tbody tr:hover{background:var(--surface2)}.rtable th.r,.rtable td.r{text-align:right}.rtable tfoot td{border-top:2px solid var(--ink);border-bottom:0;position:sticky;bottom:0;background:var(--surface)}.rtable td{white-space:nowrap}
 .crow{display:grid;grid-template-columns:1fr 78px 78px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
-.crow.open{grid-template-columns:1fr 66px 66px 80px 80px}
+.crow.open{grid-template-columns:1fr 64px 64px 100px 100px}
 @media(max-width:700px){.crow.open{grid-template-columns:repeat(4,1fr)}.crow.open .cn{grid-column:1/-1}.crow.chead.open span:first-child{display:none}}
-.profit{font-size:.78rem;font-weight:700}
+.profit{font-size:.78rem;font-weight:700}.crow.open .cc,.crow.open .cp{padding:6px 4px;min-width:0}
 .crow:last-child{border-bottom:0}.crow.chead{font-size:.7rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:700;padding:10px 0 6px;position:sticky;top:0;background:var(--surface)}
 .crow .cn{display:flex;flex-direction:column;min-width:0}.crow input{min-height:42px;padding:6px 8px;text-align:center;font-weight:700;width:100%}
 .sbar{position:sticky;bottom:0;z-index:12;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:12px;box-shadow:0 -4px 16px rgba(0,0,0,.14);margin-top:8px}
@@ -482,7 +482,7 @@ async function vSell(v) {
   if (s.done) { return renderSellDone(v); }
   const branches = S.setup.branches;
   v.innerHTML = `
-  <h2>Bagong benta <small class="muted" style="font-size:.7rem;font-weight:500">v37</small></h2>
+  <h2>Bagong benta <small class="muted" style="font-size:.7rem;font-weight:500">v38</small></h2>
   <div class="card">
     <div class="seg compact"><button data-a="mode" data-v="walkin" class="${s.mode === 'walkin' ? 'on' : ''}">Walang account <small>cash lang</small></button>
       <button data-a="mode" data-v="reg" class="${s.mode === 'reg' ? 'on' : ''}">May account <small>pwedeng utang</small></button></div>
@@ -935,7 +935,7 @@ async function vStock(v, branchId) {
     <span class="profit muted" data-pf="${r.product_id}">${(!isOpen && !blind) ? profitText(num((S.setup.products.find(p => p.id === r.product_id) || {}).default_price), num(r.avg_cost)) : ''}</span></div>
     <input class="cf num" inputmode="numeric" placeholder="${isOpen || blind ? '0' : r.full_qty}" aria-label="Puno">
     ${r.empty_id ? `<input class="ce num" inputmode="numeric" placeholder="${isOpen || blind ? '0' : r.empty_qty}" aria-label="Walang laman">` : '<span></span>'}
-    ${isOpen ? `<input class="cc num" inputmode="decimal" value="${r.avg_cost > 0 ? r.avg_cost : ''}" placeholder="₱ bawat isa" aria-label="Puhunan bawat isa"><input class="cp num" inputmode="decimal" value="${(S.setup.products.find(p => p.id === r.product_id) || {}).default_price ?? ''}" placeholder="₱ presyo" aria-label="Presyo ng benta">` : ''}</div>`).join('')}</div>
+    ${isOpen ? `<input class="cc num" inputmode="decimal" value="${r.avg_cost > 0 ? r.avg_cost : ''}" placeholder="₱" aria-label="Puhunan bawat isa"><input class="cp num" inputmode="decimal" value="${(S.setup.products.find(p => p.id === r.product_id) || {}).default_price ?? ''}" placeholder="₱" aria-label="Presyo ng benta">` : ''}</div>`).join('')}</div>
   <details style="margin:10px 0"><summary class="small muted" style="cursor:pointer">+ Dagdag na tala (hindi kailangan)</summary><label class="f"><input id="snote" placeholder="hal. katapusan ng buwan, nasira, nawala"></label></details>
   <div class="sbar" style="margin-top:10px"><div id="scprev" class="small muted" style="flex:1"></div><button class="btn pri" id="scgo">${isOpen ? 'I-save ang panimulang stock' : 'I-save ang bilang'}</button></div>
   <div class="sec"><h2>Mga nakaraang bilang</h2></div>
