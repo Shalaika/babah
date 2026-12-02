@@ -357,6 +357,12 @@ td.r,th.r{text-align:right}
 /* Logo: nakagitna sa Transaksyon */
 @media (min-width:701px){header.top .wrap{padding-left:0}header.top .brand{width:248px;justify-content:center;flex:none}}
 @media (max-width:700px){header.top .wrap{justify-content:center}header.top .who{display:none}}
+
+/* Form: pantay at hindi nag-ooverlap sa phone */
+.modal .grid{align-items:start}.modal .grid>*{min-width:0}
+.modal input[type=date]{width:100%;min-width:0;box-sizing:border-box;min-height:46px;-webkit-appearance:none;appearance:none;display:block;background:var(--surface)}
+.modal label.f{display:flex;flex-direction:column;gap:4px;font-size:.78rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.modal label.f input,.modal label.f select{text-transform:none;letter-spacing:0;font-weight:500;font-size:1rem;color:var(--ink);min-height:46px}
 </style>
 </head>
 <body>
@@ -365,7 +371,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '88';
+const APP_VER = '90';
 (function () {
   const check = async () => {
     try {
@@ -1396,23 +1402,23 @@ function agingTable(rows, nameKey) {
   <tr><td><b>All</b></td>${cols.map(c => `<td class="r num"><b>${tot(c[0]) ? peso(tot(c[0])) : '—'}</b></td>`).join('')}<td class="r num"><b>${peso(tot('total'))}</b></td></tr></tbody></table></div>`;
 }
 function loadingModal() {
-  const S0 = S.setup; if (!S0.suppliers.length || !S0.products.length) return toast('Add a supplier and a product first (Setup tab, owner).', true);
+  const S0 = S.setup; if (!S0.suppliers.length || !S0.products.length) return toast('Kailangan muna ng supplier at produkto (Setup, owner).', true);
   let rows = [{p:S0.products[0].id, q:'', c:''}];
   const m = modal(`<h3>Bagong loading sa supplier</h3><form id="lf"><div class="small muted" style="margin:0 0 4px">Dumating na ba ang laman?</div>
     <div class="seg compact" id="lrecv" style="margin-bottom:10px"><button type="button" data-v="later" class="on">Papunta pa<small>Dagdag sa stock kapag dumating</small></button><button type="button" data-v="now">Dumating na<small>Pasok agad sa stock</small></button></div>
   <div class="grid"><label class="f">Supplier<select id="lsup">${opts(S0.suppliers.map(s => [s.id, s.name]), '')}</select></label>
-  <label class="f">Receiving branch<select id="lbr">${opts(S0.branches.map(b => [b.id, b.name]), S.me.branch_id)}</select></label></div>
-  <h3 style="margin-top:14px">Items loaded</h3><div id="lrows"></div><button type="button" class="btn sm ghost" id="addrow">+ Add item</button>
+  <label class="f">Papasok sa branch<select id="lbr">${opts(S0.branches.map(b => [b.id, b.name]), S.me.branch_id)}</select></label></div>
+  <h3 style="margin-top:14px">Mga kargang item</h3><div id="lrows"></div><button type="button" class="btn sm ghost" id="addrow">+ Dagdag na item</button>
   <div class="total big"><span>Total</span><span class="num" id="ltot">₱0.00</span></div>
-  <div class="grid" style="margin-top:10px"><label class="f">Paid now (₱, optional)<input id="lpaid" inputmode="decimal" placeholder="0"></label>
-  <label class="f">Method<select id="lmeth">${opts(METHODS, 'CASH')}</select></label>
+  <div class="grid" style="margin-top:10px"><label class="f">Binayad na (₱)<input id="lpaid" inputmode="decimal" placeholder="0"></label>
+  <label class="f">Paano binayad<select id="lmeth">${opts(METHODS, 'CASH')}</select></label>
   <label class="f" id="lrefW" style="display:none">Reference no.<input id="lref"></label></div>
-  <div class="grid" style="margin-top:10px"><label class="f">Due date (optional)<input id="ldue" type="date"></label><label class="f">Supplier invoice / receipt no.<input id="ldoc"></label></div>
-  <label class="f" style="margin-top:10px">Notes<input id="lnote"></label><br>
+  <div class="grid" style="margin-top:10px"><label class="f">Takdang bayad<input id="ldue" type="date"></label><label class="f">Resibo no. ng supplier<input id="ldoc"></label></div>
+  <label class="f" style="margin-top:10px">Tala<input id="lnote"></label><br>
   <p class="small muted">Kapag “Papunta pa”: madadagdag lang sa stock pagpindot mo ng “Natanggap na” sa loading.</p>
-  <div class="row"><button class="btn pri grow" type="submit">Save loading</button><button class="btn ghost" type="button" id="lx">Cancel</button></div></form>`);
+  <div class="row"><button class="btn pri grow" type="submit">I-save ang loading</button><button class="btn ghost" type="button" id="lx">Kanselahin</button></div></form>`);
   const draw = () => { $('#lrows', m).innerHTML = rows.map((r, i) => `<div class="row" style="margin-bottom:6px;flex-wrap:nowrap"><select data-i="${i}" data-k="p" style="flex:2">${opts(S0.products.map(p => [p.id, prodName(p)]), r.p)}</select>
-    <input data-i="${i}" data-k="q" inputmode="numeric" placeholder="Qty" value="${esc(r.q)}" style="flex:1;min-width:60px"><input data-i="${i}" data-k="c" inputmode="decimal" placeholder="Cost each" value="${esc(r.c)}" style="flex:1;min-width:80px">
+    <input data-i="${i}" data-k="q" inputmode="numeric" placeholder="Dami" value="${esc(r.q)}" style="flex:1;min-width:60px"><input data-i="${i}" data-k="c" inputmode="decimal" placeholder="Puhunan" value="${esc(r.c)}" style="flex:1;min-width:80px">
     ${rows.length > 1 ? `<button type="button" class="btn sm ghost" data-del="${i}" aria-label="remove">✕</button>` : ''}</div>`).join(''); tot(); };
   const tot = () => { $('#ltot', m).textContent = peso(rows.reduce((a, r) => a + num(r.q) * num(r.c), 0)); };
   draw();
