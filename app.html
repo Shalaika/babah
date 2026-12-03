@@ -284,7 +284,7 @@ th{font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--mu
 td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 td.r,th.r{text-align:right}
 .scroll{overflow-x:auto}
-.chip.sm{padding:5px 12px;font-size:.85rem;min-height:0}.tankbar{margin:6px 0 4px;padding:8px 10px;border:2px solid var(--line);border-radius:16px;background:var(--surface)}.tbtn{flex:1;border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:14px;padding:10px 8px;font-weight:800;font-size:.95rem;cursor:pointer;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.tbtn small{font-weight:600;color:var(--muted);font-size:.72rem}.tbtn.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface));color:var(--accent)}.tbtn.on.lend{border-color:#9a4b00;color:#9a4b00;background:#fff3e0}.tbtn.on small{color:inherit}
+.chip.sm{padding:5px 12px;font-size:.85rem;min-height:0}.tankbar{margin:6px 0 4px;padding:8px 10px;border:2px solid var(--line);border-radius:16px;background:var(--surface)}.tbtn{flex:1;border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:14px;padding:10px 8px;font-weight:800;font-size:.95rem;cursor:pointer;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.tbtn small{font-weight:600;color:var(--muted);font-size:.72rem}.tbtn.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface));color:var(--accent)}.tbtn.on.lend{border-color:#9a4b00;color:#9a4b00;background:#fff3e0}.tbtn.on small{color:inherit}
 .cartgrid{display:grid;gap:8px;margin-top:6px}.cartgrid .item{margin-top:0!important;padding:8px 12px!important}.cartgrid .item .lt{color:var(--ink)}.cartgrid .xchip{padding:4px 10px;min-height:30px;font-size:.78rem}
 @media(max-width:700px){
 #view .card{padding:10px}
@@ -397,7 +397,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '141';
+const APP_VER = '142';
 (function () {
   const check = async () => {
     try {
@@ -950,7 +950,7 @@ function renderLines() {
   const hiddenOos = (!sq.length && !s.showOOS) ? shown.filter(p => !inStock(p)) : [];
   if (!sq.length && !s.showOOS) shown = shown.filter(inStock);
   const cart = prods.filter(p => (s.items[p.id] || 0) > 0);
-  const cartHtml = (cart.length ? `<div class="small muted" style="margin:0 0 2px">🛒 Napili (${cart.length})</div>` + '<div class="cartgrid">' + cart.map(cartRow).join('') + '</div>' + (cart.some(p => p.kind === 'LPG_REFILL') ? (() => { const rq = cart.filter(p => p.kind === 'LPG_REFILL').reduce((a, p) => a + (s.items[p.id] || 0), 0), ln = s.tank === 'lend'; return `<div class="tankbar"><div style="font-weight:800;font-size:.95rem;margin:0 0 4px">Nagbigay ba ng walang laman na tangke ang customer?</div><div class="row" style="gap:8px"><button class="tbtn ${!ln ? 'on' : ''}" data-a="tank" data-v="swap">✅ Oo — palit-tangke</button><button class="tbtn ${ln ? 'on lend' : ''}" data-a="tank" data-v="lend">❌ Wala — hiram</button></div><div style="margin-top:4px;font-size:.85rem;font-weight:700;color:${ln ? '#9a4b00' : 'var(--good,#15803d)'}">${ln ? '⚠ Uutangin ng customer ang ' + rq + ' tangke — ibabalik niya mamaya.' : '✔ Tatanggapin mo ang ' + rq + ' walang laman na tangke.'}</div></div>`; })() : '') : '');
+  const cartHtml = (cart.length ? `<div class="small muted" style="margin:0 0 2px">🛒 Napili (${cart.length})</div>` + '<div class="cartgrid">' + cart.map(cartRow).join('') + '</div>' + (cart.some(p => p.kind === 'LPG_REFILL') ? (() => { const rq = cart.filter(p => p.kind === 'LPG_REFILL').reduce((a, p) => a + (s.items[p.id] || 0), 0), ln = s.tank === 'lend'; return `<div class="tankbar"><div style="font-weight:800;font-size:.95rem;margin:0 0 4px">Nagbigay ba ng walang laman na tangke ang customer?</div><div class="row" style="gap:8px"><button class="tbtn ${!ln ? 'on' : ''}" data-a="tank" data-v="swap">✅ May ibinigay na empty<small>palit-tangke</small></button><button class="tbtn ${ln ? 'on lend' : ''}" data-a="tank" data-v="lend">📦 Walang ibinigay<small>utang na tangke</small></button></div><div style="margin-top:4px;font-size:.85rem;font-weight:700;color:${ln ? '#9a4b00' : 'var(--good,#15803d)'}">${ln ? '⚠ Dadalhin ng customer ang ' + rq + ' tangke nang walang kapalit. Uutang siya — ibabalik niya mamaya.' : '✔ Tatanggapin mo ang ' + rq + ' walang laman na tangke.'}</div></div>`; })() : '') : '');
   box.innerHTML = (cartHtml ? cartHtml + '<div style="height:14px;border-bottom:1px solid var(--line,#e5e7eb);margin-bottom:12px"></div>' : '') + (showFavs ? `<div class="small muted" style="margin:0 0 4px">⭐ Madalas bilhin</div><div class="ptiles">${favs.map(tile).join('')}</div>` : '')
     + `<div class="chips" style="margin-top:8px">${['ALL'].concat(brands).map(b => `<button class="chip ${s.brand === b ? 'on' : ''}" data-a="brand" data-v="${esc(b)}">${b === 'ALL' ? 'Lahat' : esc(b)}${b !== 'ALL' && picked(b) ? ' <span class="dot">' + picked(b) + '</span>' : ''}</button>`).join('')}</div>`
     + `<div class="ptiles">${shown.map(tile).join('') || '<div class="muted small" style="grid-column:1/-1;padding:8px 0">Walang nahanap. Subukan ang ibang salita o brand.</div>'}</div>`
@@ -1033,12 +1033,7 @@ function bindSell(v) {
     else if (a === 'tend') { const t = sellTotals(); s.tend = b.dataset.v === 'exact' ? String(t.paid) : b.dataset.v; $('#tend').value = s.tend; renderSummary(); }
     else if (a === 'inc' || a === 'dec') { const id = +b.dataset.p; s.items[id] = Math.max(0, (s.items[id] || 0) + (a === 'inc' ? 1 : -1)); clampXtra(s); renderLines(); renderSummary(); }
     else if (a === 'tank') {
-      if (b.dataset.v === 'lend' && (s.mode === 'walkin' || !s.customer)) {
-        const pm = modal(`<h3>📦 Sino ang hihiram ng tangke?</h3><p class="muted small">Kailangan ng pangalan para masundan ang tangke natin.</p>
-          <div class="row" style="gap:8px;flex-direction:column;align-items:stretch"><button class="btn pri" id="hfind" style="min-height:50px">🔎 May account na siya — hanapin</button><button class="btn" id="hnew" style="min-height:50px">➕ Bagong customer</button></div>`);
-        $('#hfind', pm).onclick = () => { pm.remove(); s.mode = 'reg'; s.customer = null; s.check = null; renderCustBox(); renderSummary(); renderLines(); const q = $('#cq'); if (q) { q.focus(); q.scrollIntoView({block:'center'}); } toast('Hanapin ang customer, tapos pindutin ulit ang “Wala, hiram”.'); };
-        $('#hnew', pm).onclick = () => { pm.remove(); newCustomerModal(c => { s.mode = 'reg'; s.customer = {customer_id:c.id, full_name:c.name, code:c.code, receivable:0}; s.check = null; s.tank = 'lend'; renderCustBox(); renderSummary(); renderLines(); }); };
-        return; }
+      if (b.dataset.v === 'lend' && !s.customer) { window.scrollTo({top:0, behavior:'smooth'}); const q = $('#cq'); if (q) q.focus(); toast('Ilagay muna ang pangalan ng customer sa itaas, tapos pindutin ulit ito.'); return; }
       s.tank = b.dataset.v; renderLines(); renderSummary(); }
     else if (a === 'swapall') { const id = +b.dataset.p; s.swap[id] = Math.max(0, (s.items[id] || 0) - (s.lend[id] || 0)); renderLines(); renderSummary(); }
     else if (a === 'lendm') { const id = +b.dataset.p; s.lend[id] = Math.max(0, (s.lend[id] || 0) - 1); renderLines(); renderSummary(); }
