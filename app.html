@@ -385,7 +385,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '126';
+const APP_VER = '127';
 (function () {
   const check = async () => {
     try {
@@ -1088,7 +1088,7 @@ async function submitSale(confirmed) {
   if (t.total <= 0) throw new Error('Total must be more than ₱0.');
   if (t.disc > 0 && !s.reason) throw new Error('Pumili ng dahilan ng tawad (Suki, Maramihan, Promo o Iba pa).');
   if (t.balance > 0 && (s.mode === 'walkin' || !s.customer)) throw new Error('Credit needs a registered customer.');
-  if (t.paid > 0 && s.method !== 'CASH' && !s.ref.trim()) throw new Error('Enter the payment reference number.');
+  if (t.paid > 0 && s.method !== 'CASH' && !s.ref.trim()) throw new Error('Ilagay ang reference no. ng bayad.');
   if (t.paid > 0 && s.method !== 'CASH' && !proofOk(s)) throw new Error(s.noProof ? 'Isulat kung bakit walang screenshot.' : 'Ilagay ang screenshot ng GCash/Maya/bank na bayad, o pindutin ang “Walang screenshot?”.');
   const cid = s.mode === 'walkin' ? S.setup.cash_customer_id : s.customer.customer_id;
   const needsApproval = t.balance > 0 && s.check && s.check.requires_approval;
@@ -1659,20 +1659,22 @@ async function receiveModal(id, l) {
 }
 function payModal(l) {
   const m = modal(`<h3>Bayaran ang supplier</h3><p class="muted small">${esc(l.loading_ref)} · ${esc(l.supplier_name)} · balanse <b>${peso(l.outstanding_payable)}</b></p><form id="pf">
-  <div class="grid"><label class="f">Amount (₱)<input id="pa" inputmode="decimal" value="${l.outstanding_payable}"></label>
-  <label class="f">Method<select id="pm">${opts(METHODS, 'CASH')}</select></label>
-  <label class="f" id="prW" style="display:none">Reference no.<input id="pr"></label></div><br>
-  <div class="row"><button class="btn pri grow" type="submit">Record payment</button><button class="btn ghost" type="button" id="px">Cancel</button></div></form>`);
+  <div class="grid"><label class="f">Halaga (₱)<input id="pa" inputmode="decimal" value="${l.outstanding_payable}"></label>
+  <label class="f">Paraan<select id="pm">${opts(METHODS, 'CASH')}</select></label>
+  <label class="f" id="prW" style="display:none">Reference no.<input id="pr"></label></div>
+  <label class="row" style="gap:8px;margin:10px 0;align-items:flex-start;cursor:pointer"><input type="checkbox" id="powner" style="width:22px;height:22px;flex:none"><span><b>Galing sa bulsa ng may-ari</b><br><span class="small muted">Kusang ilalagay sa "Dagdag puhunan" ang halagang ito, para tama ang pera sa kamay.</span></span></label>
+  <div class="row"><button class="btn pri grow" type="submit">I-save ang bayad</button><button class="btn ghost" type="button" id="px">Kanselahin</button></div></form>`);
   const key = uuid();
   $('#pm', m).onchange = e => $('#prW', m).style.display = e.target.value === 'CASH' ? 'none' : '';
   $('#px', m).onclick = () => m.remove();
   $('#pf', m).onsubmit = ev => { ev.preventDefault(); act($('button[type=submit]', m), async () => {
     const amt = num($('#pa', m).value), meth = $('#pm', m).value;
-    if (amt <= 0) throw new Error('Enter the amount.');
+    if (amt <= 0) throw new Error('Ilagay ang halaga.');
     if (meth !== 'CASH' && !$('#pr', m).value.trim()) throw new Error('Enter the payment reference number.');
+    if ($('#powner', m).checked) await rpc('api_capital_add', {p_kind:'IN', p_amount:amt, p_method:meth, p_note:'Pambayad sa ' + l.loading_ref + ' (' + l.supplier_name + ')', p_date:manilaToday(), p_key:key + '-cap'});
     const r = await rpc('api_pay_supplier', {p_supplier:l.supplier_id, p_branch:S.me.branch_id, p_method:meth, p_reference:$('#pr', m).value.trim() || null,
       p_allocations:[{loading_id:l.loading_id, amount:amt}], p_key:key});
-    m.remove(); toast('Paid · ' + r.payment_ref); vSuppliers($('#view'));
+    m.remove(); toast('Nabayaran · ' + r.payment_ref); vSuppliers($('#view'));
   }); };
 }
 
