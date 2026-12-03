@@ -376,7 +376,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '116';
+const APP_VER = '117';
 (function () {
   const check = async () => {
     try {
@@ -614,7 +614,7 @@ async function vOrders(v) {
   const rows = await rpc('api_online_orders', {p_status:st.f});
   try { S.onlineNew = Number(await rpc('api_online_order_count')) || 0; } catch (e) {}
   const when = t => new Date(t).toLocaleString('en-PH', {timeZone:'Asia/Manila', month:'short', day:'numeric', hour:'numeric', minute:'2-digit'});
-  v.innerHTML = `<h2>Online Order</h2>
+  v.innerHTML = `<h2>Online na order</h2>
   <div class="card flat" style="margin-bottom:10px"><b>Link para sa customer</b><div class="small muted" style="margin:2px 0 8px">I-send sa Messenger, i-post sa Facebook page o i-print bilang QR.</div>
     <div class="row"><input readonly id="olink" value="${ORDER_LINK}" style="flex:1;min-width:0"><button class="btn" id="ocopy">Kopyahin</button></div></div>
   <div class="chips tchips">${[['NEW','Bago'],['DONE','Tapos na'],['CANCELLED','Kinansela'],['ALL','Lahat']].map(f => `<button class="chip ${st.f === f[0] ? 'on' : ''}" data-f="${f[0]}">${f[1]}${f[0] === 'NEW' && S.onlineNew ? ` <em>${S.onlineNew}</em>` : ''}</button>`).join('')}</div>
@@ -1143,7 +1143,7 @@ async function vCollect(v) {
   if (c.done) return renderCollectDone(v);
   if (!c.detail) {
     if (!c.results.length && !c.q) c.results = await rpc('api_search_customers', {p_q:''});
-    v.innerHTML = `<h2>Collect payment</h2><div class="card"><input id="cq" placeholder="Search customer by name, phone or code" value="${esc(c.q)}" autocomplete="off">
+    v.innerHTML = `<h2>Maningil ng bayad</h2><div class="card"><input id="cq" placeholder="Hanapin ang customer: pangalan, telepono o code" value="${esc(c.q)}" autocomplete="off">
       <div class="small muted" style="margin-top:6px">Mga may utang lang ang lalabas dito.</div><div style="margin-top:10px" id="cres"></div></div>`;
     const draw = () => { const owing = c.results.map((r, i) => [r, i]).filter(([r]) => +r.receivable > 0 || +r.open_invoices > 0); $('#cres').innerHTML = owing.length ? owing.map(([r, i]) => `<button class="list-btn" data-i="${i}"><div class="row between"><b>${esc(r.full_name)}</b><span class="num" style="font-weight:800;color:${r.receivable > 0 ? 'var(--accent)' : 'var(--muted)'}">${peso(r.receivable)}</span></div>
       <div class="small muted">${esc(r.code)} · ${esc(r.contact_no || '')} · ${r.open_invoices} open invoice${r.open_invoices === 1 ? '' : 's'}${r.overdue_receivable > 0 ? ' · <b style="color:var(--bad)">overdue</b>' : ''}</div></button>`).join('') : `<div class="empty">${c.q ? 'Walang nakitang may utang na ganyan ang pangalan.' : 'Walang may utang ngayon 🎉'}</div>`; };
@@ -1159,7 +1159,7 @@ async function vCollect(v) {
   <div class="grid" style="margin:12px 0"><div class="stat ar"><div class="k">Owes</div><div class="v">${peso(d.balance.receivable)}</div></div>
     <div class="stat"><div class="k">Overdue</div><div class="v" style="color:${d.balance.overdue_receivable > 0 ? 'var(--bad)' : 'inherit'}">${peso(d.balance.overdue_receivable)}</div></div>
     <div class="stat"><div class="k">Advance on file</div><div class="v">${peso(d.balance.advance_available)}</div></div></div>
-  ${inv.length ? `<div class="card"><h3>Pick invoices to pay</h3><div id="invs">${inv.map(i => `<label class="item" style="grid-template-columns:auto 1fr auto;cursor:pointer"><input type="checkbox" data-inv="${i.invoice_id}" ${c.checked[i.invoice_id] ? 'checked' : ''}>
+  ${inv.length ? `<div class="card"><h3>Piliin ang babayarang invoice</h3><div id="invs">${inv.map(i => `<label class="item" style="grid-template-columns:auto 1fr auto;cursor:pointer"><input type="checkbox" data-inv="${i.invoice_id}" ${c.checked[i.invoice_id] ? 'checked' : ''}>
       <span><b>${esc(i.invoice_no)}</b> <span class="muted small">${fdate(i.invoice_date)} · due ${fdate(i.due_date)}</span> ${i.is_overdue ? `<span class="pill bad">${i.days_overdue}d overdue</span>` : ''}${i.payment_status === 'PARTIALLY_PAID' ? ' <span class="pill warn">Partly paid</span>' : ''}</span>
       <span class="num" style="font-weight:700">${peso(i.outstanding)}</span></label>`).join('')}</div></div>
   <div class="card"><div class="grid"><label class="f">Amount received (₱)<input id="amt" inputmode="decimal"></label>
@@ -1167,7 +1167,7 @@ async function vCollect(v) {
     <label class="f" id="crefW">Reference no.<input id="cref" placeholder="GCash/Maya/bank ref"></label><div id="cproofW" style="grid-column:1/-1;display:none"><div class="grid">${proofField('cproof', 'cproofPrev')}</div></div></div>
     <div id="allocBox"></div></div>
   <button class="btn pri" id="doCollect" style="width:100%;min-height:50px;font-size:1.05rem">Record payment</button>` : `<div class="card empty">Nothing to collect. This customer has no unpaid invoices.</div>`}
-  <div class="sec"><h2>Recent activity</h2></div>
+  <div class="sec"><h2>Mga huling transaksyon</h2></div>
   <div class="card scroll"><table><thead><tr><th>Date</th><th>Entry</th><th class="r">Amount</th><th class="r">Balance</th></tr></thead><tbody>
   ${d.ledger.slice(0, 12).map(l => `<tr><td>${fdate(l.entry_date)}</td><td>${{INVOICE:'Sale ' + esc(l.invoice_no || ''),COLLECTION:'Payment ' + esc(l.payment_ref || '') + ' (' + esc(l.method || '') + ')',ADVANCE_RECEIVED:'Advance received',ADVANCE_APPLIED:'Advance applied',COLLECTION_REVERSAL:'Payment reversed'}[l.entry_type] || esc(l.entry_type)}</td>
     <td class="r num">${peso(l.ar_delta || l.advance_delta)}</td><td class="r num">${peso(l.running_receivable)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">No activity yet.</td></tr>'}</tbody></table></div>`;
@@ -1205,7 +1205,7 @@ async function vCollect(v) {
 }
 function renderCollectDone(v) {
   const r = S.collect.done;
-  v.innerHTML = `<h2>Payment recorded</h2><div class="notice good"><b>${esc(r.receipt_no)}</b> · ${peso(r.amount)} received. Remaining balance: <b>${peso(r.balance_after)}</b></div>
+  v.innerHTML = `<h2>Naitala na ang bayad</h2><div class="notice good"><b>${esc(r.receipt_no)}</b> · ${peso(r.amount)} received. Remaining balance: <b>${peso(r.balance_after)}</b></div>
   ${receiptHtml('Collection receipt ' + r.receipt_no, r.out.map(o => ['Paid ' + o.no, peso(o.amount)]).concat(r.excess > 0 ? [['Advance', peso(r.excess)]] : []),
     [['Customer', r.customer], ['Method', r.method], ['Received', peso(r.amount), true], ['Balance now', peso(r.balance_after)]])}
   <div class="row" style="margin-top:12px"><button class="btn pri grow" id="again">Another payment</button><button class="btn ghost" id="prn">Print receipt</button></div>`;
@@ -1239,7 +1239,7 @@ async function custDetail(v, id) {
     <div class="small" style="margin-top:6px">Status: <b>${esc(cr.status || '—')}</b> · Limit <b>${peso(cr.credit_limit)}</b>${cr.max_outstanding != null ? ' · Max balance <b>' + peso(cr.max_outstanding) + '</b>' : ''} · Terms <b>${cr.payment_terms_days ?? '—'} days</b>
     ${cr.require_manager_approval ? ' · Needs manager approval' : ''}${cr.allow_additional_credit === false ? ' · No new credit while owing' : ''}</div>
     <div class="row" style="gap:6px;margin-top:8px">${chips}</div></div>
-  <div class="sec"><h2>Unpaid invoices</h2></div>
+  <div class="sec"><h2>Mga invoice na hindi pa bayad</h2></div>
   <div class="card scroll"><table><thead><tr><th>Invoice</th><th>Due</th><th class="r">Total</th><th class="r">Balance</th></tr></thead><tbody>
   ${d.open_invoices.map(i => `<tr><td>${esc(i.invoice_no)}</td><td>${fdate(i.due_date)} ${i.is_overdue ? `<span class="pill bad">${i.days_overdue}d late</span>` : ''}</td><td class="r num">${peso(i.total_amount)}</td><td class="r num"><b>${peso(i.outstanding)}</b></td></tr>`).join('') || '<tr><td colspan="4" class="muted">Nothing unpaid.</td></tr>'}</tbody></table></div>
   <div class="sec"><h2>Ledger</h2><span class="tag">all branches, newest first</span></div>
@@ -1273,7 +1273,7 @@ function editCustModal(id, c) {
   }); };
 }
 function creditModal(id, cr) {
-  const m = modal(`<h3>Credit settings</h3><form id="crf">
+  const m = modal(`<h3>Setting ng utang (credit)</h3><form id="crf">
   <label class="chk"><input type="checkbox" id="cra" ${cr.credit_allowed !== false ? 'checked' : ''}> Allow credit (pay later) for this customer</label><br>
   <div class="grid"><label class="f">Credit limit (₱)<input id="crl" inputmode="decimal" value="${cr.credit_limit ?? 0}"></label>
   <label class="f">Max balance (₱, optional)<input id="crm" inputmode="decimal" value="${cr.max_outstanding ?? ''}" placeholder="No cap"></label>
@@ -1622,7 +1622,7 @@ function loadingModal() {
 async function receiveModal(id, l) {
   const items = await rpc('api_loading_items', {p_loading:id}).then(x => x.filter(i => i.remaining > 0));
   if (!items.length) return toast('Everything is already received.');
-  const m = modal(`<h3>Confirm stock received</h3><p class="muted small">${esc(l.loading_ref)} · ${esc(l.supplier_name)}. Enter what actually arrived. You can receive in parts.</p><form id="rf">
+  const m = modal(`<h3>Kumpirmahin ang natanggap na stock</h3><p class="muted small">${esc(l.loading_ref)} · ${esc(l.supplier_name)}. Ilagay ang talagang dumating. Puwedeng paunti-unti.</p><form id="rf">
   ${items.map(i => `<div class="item" style="grid-template-columns:1fr auto"><div><div class="nm">${esc(i.brand)} ${Number(i.size_kg)}kg</div><div class="small muted">${i.remaining} still to receive of ${i.qty} · ${peso(i.unit_cost)} each</div></div>
     <input class="price num" data-item="${i.id}" inputmode="numeric" value="${i.remaining}" style="width:90px"></div>`).join('')}
   <div class="row" style="margin-top:12px"><button class="btn pri grow" type="submit">Add to stock</button><button class="btn ghost" type="button" id="rx">Cancel</button></div></form>`);
@@ -1635,7 +1635,7 @@ async function receiveModal(id, l) {
   }); };
 }
 function payModal(l) {
-  const m = modal(`<h3>Pay supplier</h3><p class="muted small">${esc(l.loading_ref)} · ${esc(l.supplier_name)} · balance <b>${peso(l.outstanding_payable)}</b></p><form id="pf">
+  const m = modal(`<h3>Bayaran ang supplier</h3><p class="muted small">${esc(l.loading_ref)} · ${esc(l.supplier_name)} · balanse <b>${peso(l.outstanding_payable)}</b></p><form id="pf">
   <div class="grid"><label class="f">Amount (₱)<input id="pa" inputmode="decimal" value="${l.outstanding_payable}"></label>
   <label class="f">Method<select id="pm">${opts(METHODS, 'CASH')}</select></label>
   <label class="f" id="prW" style="display:none">Reference no.<input id="pr"></label></div><br>
@@ -1657,11 +1657,11 @@ function payModal(l) {
 async function vApprovals(v) {
   const r = await rpc('api_approvals');
   v.innerHTML = `<h2>Approvals</h2>
-  ${has('MANAGER') ? `<div class="sec"><h2>Waiting for you</h2></div>${r.pending.length ? r.pending.map(a => `<div class="card"><div class="row between"><div><b>${esc(a.full_name)}</b> wants credit of <b class="num">${peso(a.requested_amount)}</b>
+  ${has('MANAGER') ? `<div class="sec"><h2>Naghihintay ng sagot mo</h2></div>${r.pending.length ? r.pending.map(a => `<div class="card"><div class="row between"><div><b>${esc(a.full_name)}</b> wants credit of <b class="num">${peso(a.requested_amount)}</b>
     <div class="small muted">Asked by ${esc(a.requested_by_name)} · ${new Date(a.created_at).toLocaleString('en-PH')} · needs ${esc(a.required_role.toLowerCase())}</div></div></div>
     <div class="row" style="gap:6px;margin-top:8px">${(a.reason_codes || []).map(w => `<span class="pill warn">${esc(WARN[w] || w)}</span>`).join('')}</div>
     <div class="row" style="margin-top:10px"><button class="btn good grow" data-ok="${a.id}">Approve</button><button class="btn bad grow" data-no="${a.id}">Reject</button></div></div>`).join('') : '<div class="card empty">Nothing waiting.</div>'}` : ''}
-  <div class="sec"><h2>My requests</h2><span class="tag">last 2 days</span></div>
+  <div class="sec"><h2>Mga hiling ko</h2><span class="tag">huling 2 araw</span></div>
   ${r.mine.length ? r.mine.map(a => `<div class="card row between"><span><b>${esc(a.full_name)}</b> · <span class="num">${peso(a.requested_amount)}</span></span>
     <span>${a.status === 'APPROVED' ? (a.consumed_at ? '<span class="pill mute">Used</span>' : '<span class="pill good">Approved</span>') : a.status === 'REJECTED' ? '<span class="pill bad">Rejected</span>' : '<span class="pill warn">Waiting</span>'}</span></div>`).join('') : '<div class="card empty">No requests.</div>'}`;
   v.onclick = async e => {
@@ -1863,7 +1863,7 @@ async function vSetup(v) {
     <form id="fb" class="row" style="margin-top:10px;flex-wrap:nowrap"><input id="bc" placeholder="Code (e.g. B2)" style="flex:1" required><input id="bn" placeholder="Branch name" style="flex:2" required><button class="btn sm pri">Add</button></form></div>
   <div class="card"><h3>Suppliers</h3>${st.suppliers.map(s => `<div class="item" style="grid-template-columns:1fr auto auto"><span>${esc(s.name)}</span><span class="pill mute">${s.payment_terms_days} days</span> <button class="btn sm danger" data-del="sup|${s.id}|${esc(s.name)}" aria-label="Burahin">🗑</button></div>`).join('') || '<div class="muted small">None yet. Add your LPG supplier (for example, the family LPG store).</div>'}
     <form id="fs" class="row" style="margin-top:10px"><input id="sc" placeholder="Code" style="flex:1" required><input id="sn" placeholder="Supplier name" style="flex:2" required><input id="st" placeholder="Terms (days)" inputmode="numeric" style="flex:1" value="7"><button class="btn sm pri">Add</button></form></div></div>
-  <div class="card"><h3>Products & prices</h3><div class="scroll">${st.products.map(p => `<div class="item" style="grid-template-columns:1fr auto auto auto"><span>${esc(prodName(p))}</span>
+  <div class="card"><h3>Mga produkto at presyo</h3><div class="scroll">${st.products.map(p => `<div class="item" style="grid-template-columns:1fr auto auto auto"><span>${esc(prodName(p))}</span>
     <input class="price num" data-pp="${p.id}" inputmode="decimal" value="${p.default_price ?? ''}" placeholder="Price"><button class="btn sm ghost${(S.priceSaved || {})[p.id] === String(+p.default_price) ? ' saved' : ''}" data-sp="${p.id}">${(S.priceSaved || {})[p.id] === String(+p.default_price) ? '\u2713 Saved' : 'Save'}</button> <button class="btn sm danger" data-del="prod|${p.id}|${esc(prodName(p))}" aria-label="Burahin">🗑</button></div>`).join('') || '<div class="muted small">No products yet.</div>'}</div>
     <form id="fp" class="grid" style="margin-top:10px;align-items:end"><label class="f">Brand<input id="pb" placeholder="e.g. Gasul" required></label><label class="f">Size (kg)<input id="pz" inputmode="decimal" placeholder="11" required></label>
     <label class="f">Type<select id="pk"><option value="LPG_REFILL">LPG refill</option><option value="CYLINDER_OUTRIGHT">Cylinder (outright)</option></select></label>
@@ -1897,7 +1897,7 @@ async function vSetup(v) {
   v.onclick = async e => {
     const sp = e.target.closest('[data-sp]'), rp = e.target.closest('[data-rp]'), tg = e.target.closest('[data-tg]');
     if (sp) await act(sp, async () => { await rpc('api_set_product_price', {p_id:+sp.dataset.sp, p_price:num($(`[data-pp="${sp.dataset.sp}"]`).value)}); toast('Price saved'); (S.priceSaved = S.priceSaved || {})[sp.dataset.sp] = String(num($(`[data-pp="${sp.dataset.sp}"]`).value)); await refreshBase(); const b = document.querySelector(`[data-sp="${sp.dataset.sp}"]`); if (b) { b.textContent = '\u2713 Saved'; b.classList.add('saved'); } });
-    if (rp) { const m = modal(`<h3>Reset password</h3><form id="rpf"><label class="f">New password (8+ characters)<input id="rpn" minlength="8" required></label><br><div class="row"><button class="btn pri grow">Save</button><button type="button" class="btn ghost" id="rpx">Cancel</button></div></form>`);
+    if (rp) { const m = modal(`<h3>I-reset ang password</h3><form id="rpf"><label class="f">Bagong password (8+ na character)<input id="rpn" minlength="8" required></label><br><div class="row"><button class="btn pri grow">Save</button><button type="button" class="btn ghost" id="rpx">Cancel</button></div></form>`);
       $('#rpx', m).onclick = () => m.remove(); $('#rpf', m).onsubmit = ev => { ev.preventDefault(); act($('button', m), async () => { await rpc('api_reset_password', {p_employee:+rp.dataset.rp, p_password:$('#rpn', m).value}); m.remove(); toast('Password changed'); }); }; }
     const rb = e.target.closest('[data-rb]');
     if (rb) { const [bid, ...bn] = rb.dataset.rb.split('|'); const m = modal(`<h3>Palitan ang pangalan ng branch</h3><form id="rbf"><label class="f">Pangalan<input id="rbn" required value="${esc(bn.join('|'))}"></label><br><div class="row"><button class="btn pri grow">I-save</button><button type="button" class="btn ghost" id="rbx">Kanselahin</button></div></form>`);
