@@ -372,7 +372,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '108';
+const APP_VER = '109';
 (function () {
   const check = async () => {
     try {
@@ -538,7 +538,7 @@ async function enter() {
   $('#app').innerHTML = `
   <header class="top"><div class="wrap">
     <div class="brand"><span class="logo"><img src="${LOGO_D}" alt="BABAH LPG Trading"></span></div>
-    <div class="who"><div class="wtxt"><b>${esc(S.me.name)}</b><br>${(() => { const d = new Date(manilaToday() + 'T00:00:00Z'); return ['January','February','March','April','May','June','July','August','September','October','November','December'][d.getUTCMonth()] + ' ' + d.getUTCDate() + ', ' + d.getUTCFullYear(); })()}</div></div>
+    <div class="who"><div class="wtxt"><b>${esc(S.me.name)}</b><br>${(() => { const d = new Date(manilaToday() + 'T00:00:00Z'); return ['January','February','March','April','May','June','July','August','September','October','November','December'][d.getUTCMonth()] + ' ' + d.getUTCDate() + ', ' + d.getUTCFullYear(); })()} <span style="opacity:.55;font-size:.75em">· v${APP_VER}</span></div></div>
   </div></header>
   <nav class="tabs"><div class="wrap" id="tabs"></div><div class="navout"><button class="lo" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8M6.3 6.8a8 8 0 1011.4 0"/></svg><span>Mag-logout</span></button></div></nav>
   <main class="wrap" id="view"></main>`;
