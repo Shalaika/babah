@@ -372,7 +372,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '98';
+const APP_VER = '99';
 (function () {
   const check = async () => {
     try {
@@ -1216,10 +1216,13 @@ async function vStock(v, branchId) {
   const mode = (!d.opening_done && has('MANAGER')) ? (S.stockMode || 'OPENING') : 'COUNT';
   const histShown = (d.history || []).filter(h => h.kind === 'CHECK' && !h.applied && h.diff_lines > 0 && !blind);
   const isOpen = mode === 'OPENING', withP = isOpen || (!blind && has('MANAGER'));
+  const lastC = (d.history || []).map(h => h.counted_at).filter(Boolean).sort().pop(), lastDays = lastC ? Math.floor((Date.now() - new Date(lastC).getTime()) / 86400000) : null;
+  const lastHtml = isOpen ? '' : (lastC ? `<div class="small" style="margin:8px 0;font-weight:600;color:${lastDays > 7 ? 'var(--bad)' : lastDays > 5 ? '#b45309' : 'var(--good)'}">Huling bilang: ${lastDays <= 0 ? 'ngayong araw' : lastDays === 1 ? 'kahapon' : lastDays + ' araw na ang nakalipas'} (${fdate(lastC)})${lastDays > 7 ? ' \u2014 oras na para magbilang ulit' : ''}</div>` : '<div class="small" style="margin:8px 0;font-weight:600;color:var(--bad)">Wala pang bilang. Magbilang na.</div>');
   v.innerHTML = `<div class="row between"><h2>Bilang ng stock</h2>
     <label class="f" style="min-width:150px"><select id="sbr">${opts(S.setup.branches.map(b => [b.id, b.name]), bid)}</select></label></div>
   ${!d.opening_done && has('MANAGER') ? `<div class="seg" style="margin:8px 0"><button class="${isOpen ? 'on' : ''}" data-m="OPENING">Panimulang stock (isang beses)</button><button class="${!isOpen ? 'on' : ''}" data-m="COUNT">Regular na bilang</button></div>` : ''}
   <div class="notice">${isOpen ? '<b>Panimulang stock:</b> ilagay ang laman ng bodega ngayon at ang <b>puhunan bawat isa</b> (magkano mo binili ang isang puno). Puno at walang laman = bilang. Puhunan = bili mo. Presyo = benta mo; ito ang gagamitin para makita ang tubo. Isang beses lang ito sa bawat branch, kaya hindi madodoble.' : '<b>Regular na bilang:</b> bilangin ang aktuwal at ilagay sa tabi. Ang iiwanang blangko ay hindi mababago. ' + (blind ? 'Nasa itaas ng bawat produkto ang bilang ng system. Ilagay ang tunay mong nabilang — tseke lang ito at hindi babaguhin ang stock.' : 'Bilangin ang tunay na laman.') + (withP ? ' Puwede mo ring baguhin ang presyo ng benta sa kanan.' : '')}</div>
+  ${lastHtml}
   ${blind ? '' : '<div class="card" id="stot" style="padding:12px 14px;margin:8px 0"></div>'}
   <div class="chips" id="sbrand" style="margin:8px 0">${['ALL'].concat([...new Set(rows.map(r => r.brand || pname(r).split(' ').slice(0, -1).join(' ')))]).map((b, k) => `<button class="chip ${k === 0 ? 'on' : ''}" data-b="${esc(b)}">${b === 'ALL' ? 'Lahat' : esc(b)}</button>`).join('')}</div>
   <div class="card" style="padding:0 12px 4px"><div class="crow chead ${isOpen ? 'open' : withP ? 'wp' : ''}"><span></span><span>Puno</span><span>Walang laman</span>${isOpen ? '<span>Puhunan bawat isa (₱)</span><span>Presyo ng benta (₱)</span>' : withP ? '<span>Presyo ng benta (₱)</span>' : ''}</div>
