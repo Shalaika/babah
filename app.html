@@ -372,7 +372,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '102';
+const APP_VER = '103';
 (function () {
   const check = async () => {
     try {
@@ -1450,8 +1450,11 @@ function fixLoadingModal(l, done) {
 async function vSuppliers(v) {
   const r = await rpc('api_loadings', {p_only_open:false}), L = r.loadings;
   const owed = L.reduce((a, l) => a + num(l.outstanding_payable), 0);
+  const T = r.totals || {purchased:L.reduce((x, l) => x + num(l.total_amount), 0), paid:L.reduce((x, l) => x + num(l.paid_amount), 0), count:L.length};
   v.innerHTML = `<div class="row between"><h2>Mga loading sa supplier</h2><button class="btn sm pri" id="nl">+ Bagong loading</button></div>
-  <div class="grid" style="margin:12px 0"><div class="stat ap"><div class="k">Utang natin sa supplier</div><div class="v">${peso(owed)}</div></div>
+  <div class="grid" style="margin:12px 0"><div class="stat"><div class="k">Kabuuang binili</div><div class="v">${peso(T.purchased)}</div><div class="small muted">${T.count} loading</div></div>
+   <div class="stat"><div class="k">Nabayaran na</div><div class="v" style="color:var(--good)">${peso(T.paid)}</div></div>
+   <div class="stat ap"><div class="k">Utang natin sa supplier</div><div class="v">${peso(owed)}</div></div>
    <div class="stat"><div class="k">Bukas na loading</div><div class="v">${L.filter(l => num(l.outstanding_payable) > 0).length}</div></div>
    <div class="stat"><div class="k">Lampas na sa due</div><div class="v" style="color:${L.some(l => l.is_overdue) ? 'var(--bad)' : 'inherit'}">${peso(L.filter(l => l.is_overdue).reduce((a, l) => a + num(l.outstanding_payable), 0))}</div></div></div>
   ${L.length ? L.map(l => `<div class="card"><div class="row between"><div><b>${esc(l.loading_ref)}</b> · ${esc(l.supplier_name)}<div class="small muted">${fdate(l.loaded_at)} · ${esc(branchName(l.receiving_branch_id))} · due ${fdate(l.due_date)}</div></div>
