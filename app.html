@@ -372,7 +372,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '100';
+const APP_VER = '101';
 (function () {
   const check = async () => {
     try {
@@ -1475,7 +1475,7 @@ function agingTable(rows, nameKey) {
   const tot = k => rows.reduce((a, r) => a + num(r[k]), 0);
   return `<div class="card scroll"><table><thead><tr><th>${nameKey === 'supplier_name' ? 'Supplier' : 'Customer'}</th>${cols.map(c => `<th class="r">${c[1]}</th>`).join('')}<th class="r">Total</th></tr></thead><tbody>
   ${rows.map(r => `<tr><td>${esc(r[nameKey])}</td>${cols.map(c => `<td class="r num" ${c[0] !== 'not_yet_due' && num(r[c[0]]) > 0 ? 'style="color:var(--bad);font-weight:700"' : ''}>${num(r[c[0]]) ? peso(r[c[0]]) : '—'}</td>`).join('')}<td class="r num"><b>${peso(r.total)}</b></td></tr>`).join('')}
-  <tr><td><b>All</b></td>${cols.map(c => `<td class="r num"><b>${tot(c[0]) ? peso(tot(c[0])) : '—'}</b></td>`).join('')}<td class="r num"><b>${peso(tot('total'))}</b></td></tr></tbody></table></div>`;
+  ${rows.length > 1 ? `<tr><td><b>All</b></td>${cols.map(c => `<td class="r num"><b>${tot(c[0]) ? peso(tot(c[0])) : '—'}</b></td>`).join('')}<td class="r num"><b>${peso(tot('total'))}</b></td></tr>` : ''}</tbody></table></div>`;
 }
 function loadingModal() {
   const S0 = S.setup; if (!S0.suppliers.length || !S0.products.length) return toast('Kailangan muna ng supplier at produkto (Setup, owner).', true);
