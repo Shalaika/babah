@@ -372,7 +372,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '96';
+const APP_VER = '97';
 (function () {
   const check = async () => {
     try {
@@ -1259,6 +1259,26 @@ async function vStock(v, branchId) {
     const c = collect(); const mv = c.diffs.filter(x => x.d !== 0);
     $('#scprev').innerHTML = c.bad ? `<span style="color:var(--bad)">${esc(c.bad)}</span>` : (c.lines.length ? (isOpen ? `${c.lines.length} ang binilang` : `${c.lines.length} ang binilang · ${mv.length} ang may pagkakaiba`) : 'Maglagay ng bilang sa tabi ng produkto.'); };
   v.addEventListener('input', prev); prev();
+  // Excel-style keyboard moves: Up/Down/Enter go to the row above/below in the same column, Left/Right move across columns
+  $$('.crow[data-p] input', v).forEach(i => i.setAttribute('enterkeyhint', 'next'));
+  if (!v._xl) { v._xl = true;
+    v.addEventListener('focusin', e => { if (e.target.matches && e.target.matches('.crow[data-p] input')) setTimeout(() => { try { e.target.select(); } catch (x) {} }, 0); });
+    v.addEventListener('keydown', e => {
+      const t = e.target; if (!t.matches || !t.matches('.crow[data-p] input')) return;
+      const cols = ['cf', 'ce', 'cc', 'cp'], col = cols.find(c => t.classList.contains(c)), rowsEl = $$('.crow[data-p]', v).filter(r => r.offsetParent !== null);
+      const idx = rowsEl.indexOf(t.closest('.crow')); let to = null;
+      const vert = dir => { for (let k = idx + dir; k >= 0 && k < rowsEl.length; k += dir) { const el = rowsEl[k].querySelector('.' + col); if (el) return el; } return null; };
+      const horiz = dir => { const row = t.closest('.crow'); for (let k = cols.indexOf(col) + dir; k >= 0 && k < cols.length; k += dir) { const el = row.querySelector('.' + cols[k]); if (el) return el; } return null; };
+      if (e.key === 'ArrowDown' || e.key === 'Enter') to = vert(1);
+      else if (e.key === 'ArrowUp') to = vert(-1);
+      else if (e.key === 'ArrowRight' && (t.selectionStart === t.value.length || t.selectionStart === 0 && t.selectionEnd === t.value.length)) to = horiz(1);
+      else if (e.key === 'ArrowLeft' && (t.selectionStart === 0)) to = horiz(-1);
+      else return;
+      e.preventDefault();
+      if (to) { to.focus(); to.scrollIntoView({block:'nearest'}); }
+      else if (e.key === 'Enter') { const g = $('#scgo'); if (g) g.focus(); }
+    });
+  }
   $$('#sbrand .chip', v).forEach(b => b.onclick = () => { $$('#sbrand .chip', v).forEach(x => x.classList.toggle('on', x === b)); $$('.crow[data-p]', v).forEach(r => r.style.display = (b.dataset.b === 'ALL' || r.dataset.b === b.dataset.b) ? '' : 'none'); });
   const priceChanges = () => withP ? $$('.crow[data-p]', v).map(tr => { const cp = tr.querySelector('.cp'), pid = +tr.dataset.p, pr = cp ? num(cp.value) : 0, cur = num((S.setup.products.find(p => p.id === pid) || {}).default_price);
     return (cp && cp.value.trim() !== '' && pr > 0 && pr !== cur) ? {pid, pr} : null; }).filter(Boolean) : [];
