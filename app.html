@@ -376,7 +376,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '113';
+const APP_VER = '114';
 (function () {
   const check = async () => {
     try {
@@ -841,10 +841,15 @@ function bindProof(inputId, prevId, holder) {
 const proofOk = h => !!h.proofFile || (!!h.noProof && String(h.noWhy || '').trim().length >= 3);
 async function afterPay(h, key, id, proofPath) {
   try {
-    if (proofPath) await rpc('api_attach_payment_proof', {p_path:proofPath, [key]:id});
+    if (proofPath) { const a = await rpc('api_attach_payment_proof', {p_path:proofPath, [key]:id}); aiCheck(a && a.payment_id); }
     else if (h.noProof) await rpc('api_waive_payment_proof', {p_reason:h.noWhy, p_confirmed:!!h.noConf, [key]:id});
   } catch (e) { toast('Naisave ang bayad pero hindi nakabit ang screenshot/dahilan: ' + e.message, true); }
 }
+function aiCheck(pid) {   // binabasa ng AI ang screenshot; hindi hinihintay, hindi nakaharang sa pag-save
+  if (!pid) return Promise.resolve(null);
+  return sb.functions.invoke('check-proof', {body:{payment_id:pid}}).then(r => r.error ? {error:r.error.message} : r.data).catch(e => ({error:String(e && e.message || e)}));
+}
+const AI_BADGE = {MATCH:['good', '✓ AI: tugma ang halaga at reference no.'], PARTIAL:['warn', '⚠ AI: may hindi tugma'], MISMATCH:['bad', '✗ AI: hindi tugma'], NOT_RECEIPT:['bad', '✗ AI: hindi mukhang resibo'], UNREADABLE:['warn', '⚠ AI: hindi mabasa ang larawan']};
 async function proofUrl(path) {
   const {data, error} = await sb.storage.from('payment-proofs').createSignedUrl(path, 300);
   if (error || !data) throw new Error('Hindi mabuksan ang screenshot.');
@@ -857,10 +862,15 @@ function verifyModal(done) {
       <div class="notice info">Buksan ang GCash/Maya/bank app mo. Tingnan kung <b>nandoon ang parehong halaga at reference no.</b>, saka pindutin ang “✓ Nakita ko”. Kung wala, huwag i-verify: i-reverse ang bayad sa Transaksyon.</div>
       ${r.rows.length ? r.rows.map(x => `<div class="card" data-pid="${x.payment_id}"><div class="row between"><div><b>${esc(x.customer)}</b><div class="small muted">${esc(x.method)} · Ref ${esc(x.reference_no || '—')}<br>${new Date(x.collected_at).toLocaleString('en-PH', {timeZone:'Asia/Manila', month:'short', day:'numeric', hour:'numeric', minute:'2-digit'})} · tinanggap ni ${esc(x.received_by_name || '—')}</div></div><b class="num" style="font-size:1.1rem">${peso(x.amount)}</b></div>
         <div class="vimg" style="margin-top:8px">${x.file_path ? `<button class="btn sm ghost" data-view="${esc(x.file_path)}">📷 Tingnan ang screenshot</button>` : `<span class="pill bad">Walang screenshot</span>${x.no_proof_reason ? ` <span class="small">Dahilan: <b>${esc(x.no_proof_reason)}</b></span>` : ''}`}</div>
+        ${x.ai_status && AI_BADGE[x.ai_status] ? `<div class="notice ${AI_BADGE[x.ai_status][0]}" style="margin:8px 0 0"><b>${AI_BADGE[x.ai_status][1]}</b>${x.ai_note ? `<div class="small">${esc(x.ai_note)}</div>` : ''}</div>` : (x.file_path ? `<div style="margin-top:8px"><button class="btn sm ghost" data-ai="${x.payment_id}">🔍 Pabasa sa AI</button></div>` : '')}
         <div class="row" style="margin-top:8px"><button class="btn sm pri" data-ok="${x.payment_id}">✓ Nakita ko sa GCash/bank</button></div></div>`).join('') : '<div class="card empty">Wala nang kailangang i-verify. 🎉</div>'}
       <div class="row" style="margin-top:8px"><button class="btn ghost grow" id="vclose">Isara</button></div>`;
     $('#vclose', m).onclick = () => { m.remove(); if (done) done(); };
     m.querySelectorAll('[data-view]').forEach(b => b.onclick = () => act(b, async () => { const u = await proofUrl(b.dataset.view); b.parentElement.innerHTML = `<a href="${u}" target="_blank" rel="noopener"><img src="${u}" alt="Screenshot" style="max-width:100%;border-radius:8px;border:1px solid var(--line)"></a>`; }));
+    m.querySelectorAll('[data-ai]').forEach(b => b.onclick = () => act(b, async () => { b.textContent = 'Binabasa…'; const d = await aiCheck(+b.dataset.ai);
+      if (!d || d.error) throw new Error('Hindi gumana ang AI: ' + ((d && d.error) || 'subukan ulit mamaya'));
+      if (d.status === 'NO_KEY') throw new Error(d.note);
+      const nr = await rpc('api_unverified_payments'); r.rows = nr.rows; draw(r); }));
     m.querySelectorAll('[data-ok]').forEach(b => b.onclick = () => act(b, async () => { await rpc('api_verify_payment', {p_payment_id:+b.dataset.ok}); toast('Na-verify na ✓'); r.rows = r.rows.filter(x => x.payment_id !== +b.dataset.ok); draw(r); }));
   };
   rpc('api_unverified_payments').then(draw).catch(e => { toast(e.message, true); m.remove(); });
