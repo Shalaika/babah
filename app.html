@@ -312,6 +312,13 @@ td.r,th.r{text-align:right}
 @media (min-width:700px){.modal-bg{align-items:center}.modal{border-radius:14px}}
 .login{max-width:420px;margin:8vh auto 0}
 .login .card{padding:22px}
+.invr{font-family:Arial,Helvetica,sans-serif;font-size:.86rem;border:1px solid var(--line);border-style:solid;background:#fff;color:#111}
+.invr .ih{display:flex;align-items:center;gap:10px;border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:8px}.invr .ih b{font-size:1.05rem;display:block}.invr .ih small{color:#555}.invr .ino{margin-left:auto;text-align:right;font-weight:800}
+.invr .im{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;margin-bottom:8px}.invr .im div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #bbb;padding:2px 0}.invr .im span{color:#555}
+.invr table{width:100%;border-collapse:collapse}.invr th{text-align:left;font-size:.72rem;color:#555;border-bottom:1.5px solid #111;padding:4px 4px;text-transform:none;letter-spacing:0}.invr td{padding:5px 4px;border-bottom:1px dotted #aaa;vertical-align:top}.invr .r{text-align:right;white-space:nowrap}
+.invr .it{display:flex;justify-content:flex-end;margin-top:8px}.invr .it div{min-width:230px}.invr .it p{display:flex;justify-content:space-between;gap:12px;margin:2px 0}.invr .it .tt{font-weight:800;font-size:1.05rem;border-top:1.5px solid #111;padding-top:4px;margin-top:4px}
+.invr .sg{display:flex;gap:24px;margin-top:30px}.invr .sg div{flex:1;border-top:1px solid #111;text-align:center;font-size:.75rem;padding-top:3px}.invr .th{text-align:center;margin-top:12px;font-weight:700}
+@media print{.invr{border:0;font-size:11pt}}
 .receipt{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88rem;background:var(--surface);border:1px dashed var(--muted);border-radius:8px;padding:14px}
 .receipt hr{border:0;border-top:1px dashed var(--muted)}
 .receipt .l{display:flex;justify-content:space-between;gap:10px}
@@ -376,7 +383,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '120';
+const APP_VER = '121';
 (function () {
   const check = async () => {
     try {
@@ -1101,11 +1108,23 @@ function receiptHtml(title, lines, rows) {
   ${lines.map(l => `<div class="l"><span>${esc(l[0])}</span><span>${esc(l[1])}</span></div>`).join('')}<hr>
   ${rows.map(l => `<div class="l"${l[2] ? ' style="font-weight:800"' : ''}><span>${esc(l[0])}</span><span>${esc(l[1])}</span></div>`).join('')}<hr><div style="text-align:center">Salamat po!</div></div>`;
 }
+function invoiceReceiptHtml(d) {
+  const gross = d.lines.reduce((a, l) => a + l.qty * l.price, 0), disc = Math.max(0, Math.round((gross - num(d.total)) * 100) / 100), qty = d.lines.reduce((a, l) => a + l.qty, 0);
+  const M = {CASH:'Cash', GCASH:'GCash', MAYA:'Maya', BANK_TRANSFER:'Bank transfer'}[d.method] || d.method || '';
+  const now = new Date().toLocaleString('fil-PH', {timeZone:'Asia/Manila', dateStyle:'long', timeStyle:'short'});
+  return `<div class="receipt invr" id="receipt"><div class="ih"><img src="${LOGO}" alt="BABAH LPG Trading" style="height:46px"><div><b>BABAH LPG TRADING</b><small>Resibo ng benta</small></div><div class="ino">${esc(d.invoice_no)}</div></div>
+  <div class="im"><div><span>Customer</span><b>${esc(d.customer)}</b></div><div><span>Petsa</span><b>${esc(now)}</b></div><div><span>Paraan ng bayad</span><b>${esc(M)}</b></div><div><span>Nagbenta</span><b>${esc(S.me.name || '')}</b></div></div>
+  <table><thead><tr><th class="r" style="width:12%">Dami</th><th>Paglalarawan</th><th class="r">Presyo</th><th class="r">Kabuuan</th></tr></thead><tbody>
+  ${d.lines.map(l => `<tr><td class="r">${l.qty}</td><td>${esc(l.name)}</td><td class="r">${peso(l.price)}</td><td class="r">${peso(l.qty * l.price)}</td></tr>`).join('')}</tbody></table>
+  <div class="it"><div><p><span>Kabuuang dami</span><span>${qty}</span></p>${disc > 0 ? `<p><span>Tawad</span><span>−${peso(disc)}</span></p>` : ''}<p class="tt"><span>KABUUAN</span><span>${peso(d.total)}</span></p>
+  <p><span>Bayad</span><span>${peso(d.paid)}</span></p>${d.tend ? `<p><span>Inabot</span><span>${peso(d.tend)}</span></p><p><span>Sukli</span><span>${peso(d.tend - d.paid)}</span></p>` : ''}
+  ${num(d.outstanding) > 0 ? `<p style="font-weight:800"><span>Utang (due ${esc(fdate(d.due_date))})</span><span>${peso(d.outstanding)}</span></p>` : ''}</div></div>
+  <div class="sg"><div>Inihanda ni</div><div>Tinanggap ni (pirma at pangalan)</div></div><div class="th">Salamat po!</div></div>`;
+}
 function renderSellDone(v) {
   const d = S.sell.done, owed = d.outstanding > 0;
   v.innerHTML = `<h2>✅ Naisave na</h2><div class="notice ${owed ? 'warn' : 'good'}"><b>${esc(d.invoice_no)}</b> · ${owed ? 'Customer owes ' + peso(d.outstanding) + ' (due ' + fdate(d.due_date) + ')' : 'Fully paid'}</div>
-  ${receiptHtml('Sales invoice ' + d.invoice_no, d.lines.map(l => [`${l.qty} × ${l.name}`, peso(l.qty * l.price)]),
-    [['Customer', d.customer], ['Total', peso(d.total), true], ['Paid', peso(d.paid)], ['Balance', peso(d.outstanding)], ['Due', owed ? fdate(d.due_date) : '—']])}
+  ${invoiceReceiptHtml(d)}
   ${d.tend ? `<div class="sukli" style="margin-top:10px"><div class="small muted">Inabot ${peso(d.tend)}</div><div class="sukliOut">Sukli: <b class="num">${peso(d.tend - d.paid)}</b></div></div>` : ''}
   <button class="btn pri" id="again" style="width:100%;min-height:58px;font-size:1.15rem;margin-top:12px">➕ Bagong benta</button>
   <div class="row" style="margin-top:8px"><button class="btn grow" id="shr">📤 I-share ang resibo</button><button class="btn ghost" id="prn">Print</button></div>`;
