@@ -372,7 +372,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '101';
+const APP_VER = '102';
 (function () {
   const check = async () => {
     try {
@@ -1640,9 +1640,9 @@ async function vRecordsRaw(v) {
     XLSX.writeFile(wb, 'BABAH-talaan-' + manilaToday() + '.xlsx'); toast('Na-download');
   });
 }
-const REP_GROUPS = [['💰','Pera',['BENTA','SINGIL','GASTOS','KITA','KITA_PRODUCT']], ['🚚','Supplier',['LOADING','BAYAD_SUPPLIER','UTANG_SUPPLIER']], ['👥','Customer',['UTANG_CUSTOMER','HIRAM']], ['📦','Stock at tangke',['STOCK','TANGKE_GALAW','KULANG','KULANG_STAFF']], ['🏷️','Tawad',['TAWAD','TAWAD_STAFF']]];
+const REP_GROUPS = [['💰','Pera',['BENTA','SINGIL','GASTOS','KITA','KITA_PRODUCT']], ['🚚','Supplier',['LOADING','BAYAD_SUPPLIER','UTANG_SUPPLIER']], ['👥','Customer',['UTANG_CUSTOMER','HIRAM']], ['📦','Stock at tangke',['MOVING','STOCK','TANGKE_GALAW','KULANG','KULANG_STAFF']], ['🏷️','Tawad',['TAWAD','TAWAD_STAFF']]];
 const REPORTS = [['BENTA','🛒','Benta',true],['SINGIL','💵','Singil',true],['LOADING','🚚','Loading sa supplier',true],['BAYAD_SUPPLIER','🏦','Bayad sa supplier',true],['GASTOS','🧾','Gastos',true],
-  ['HIRAM','📦','Nasa customer na tangke',false],['TANGKE_GALAW','🔁','Galaw ng tangke',true],['STOCK','📊','Stock ngayon',false],['UTANG_CUSTOMER','👥','Utang ng customer',false],['UTANG_SUPPLIER','🚛','Utang sa supplier',false],['TAWAD','🏷️','Mga tawad',true],['TAWAD_STAFF','🧮','Tawad kada empleyado',true],['KITA','💰','Kita (Net profit)',true],['KITA_PRODUCT','📈','Tubo kada produkto',true],['KULANG','⚠️','Kulang/sobra sa bilang',true],['KULANG_STAFF','🧾','Kulang kada empleyado',true]];
+  ['HIRAM','📦','Nasa customer na tangke',false],['TANGKE_GALAW','🔁','Galaw ng tangke',true],['STOCK','📊','Stock ngayon',false],['UTANG_CUSTOMER','👥','Utang ng customer',false],['UTANG_SUPPLIER','🚛','Utang sa supplier',false],['TAWAD','🏷️','Mga tawad',true],['TAWAD_STAFF','🧮','Tawad kada empleyado',true],['KITA','💰','Kita (Net profit)',true],['KITA_PRODUCT','📈','Tubo kada produkto',true],['MOVING','🔥','Pinakamabenta (moving)',true],['KULANG','⚠️','Kulang/sobra sa bilang',true],['KULANG_STAFF','🧾','Kulang kada empleyado',true]];
 function openReportDoc(rk, st, cols, rows) {
   const fv = (val, f) => val === null || val === undefined || val === '' ? '' : f === 'peso' ? peso(val) : String(val);
   const sums = cols.map(c => c[1] === 'peso' ? rows.reduce((a, r) => a + Number(r[c[0]] || 0), 0) : null);
