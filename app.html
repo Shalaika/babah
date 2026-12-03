@@ -111,6 +111,10 @@ details.more summary{cursor:pointer;font-weight:700;color:var(--muted);padding:6
 .ptile .ts.low{background:#fff4e0;color:#b45309}.ptile .ts.out{background:#fde8e6;color:var(--bad)}
 .ptile.on{background:color-mix(in srgb,var(--bc) 9%,var(--surface));border-color:var(--bc);border-left-color:var(--bc);box-shadow:0 0 0 2px var(--bc)}
 .ptile .tq{top:-8px;right:-8px;min-width:30px;height:30px;border-radius:15px;font-size:1rem;background:var(--bc)}
+/* plain tiles: no brand colors; turn red only when selected */
+.ptile{border-left:1.5px solid var(--line)}.ptile .tp{color:var(--ink)}
+.ptile.on{background:color-mix(in srgb,var(--accent) 8%,var(--surface));border-color:var(--accent);border-left-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.ptile.on .tp{color:var(--accent)}.ptile .tq{background:var(--accent)}
 #lines .chip{padding:10px 16px;font-size:.95rem}
 #psearch{border-radius:14px;font-size:1rem}
 .seg.alt.compact button.on{background:#fff0ee;border:1.5px solid var(--accent);color:var(--accent)}
@@ -372,7 +376,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '111';
+const APP_VER = '112';
 (function () {
   const check = async () => {
     try {
