@@ -372,7 +372,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '97';
+const APP_VER = '98';
 (function () {
   const check = async () => {
     try {
@@ -1220,6 +1220,7 @@ async function vStock(v, branchId) {
     <label class="f" style="min-width:150px"><select id="sbr">${opts(S.setup.branches.map(b => [b.id, b.name]), bid)}</select></label></div>
   ${!d.opening_done && has('MANAGER') ? `<div class="seg" style="margin:8px 0"><button class="${isOpen ? 'on' : ''}" data-m="OPENING">Panimulang stock (isang beses)</button><button class="${!isOpen ? 'on' : ''}" data-m="COUNT">Regular na bilang</button></div>` : ''}
   <div class="notice">${isOpen ? '<b>Panimulang stock:</b> ilagay ang laman ng bodega ngayon at ang <b>puhunan bawat isa</b> (magkano mo binili ang isang puno). Puno at walang laman = bilang. Puhunan = bili mo. Presyo = benta mo; ito ang gagamitin para makita ang tubo. Isang beses lang ito sa bawat branch, kaya hindi madodoble.' : '<b>Regular na bilang:</b> bilangin ang aktuwal at ilagay sa tabi. Ang iiwanang blangko ay hindi mababago. ' + (blind ? 'Nasa itaas ng bawat produkto ang bilang ng system. Ilagay ang tunay mong nabilang — tseke lang ito at hindi babaguhin ang stock.' : 'Bilangin ang tunay na laman.') + (withP ? ' Puwede mo ring baguhin ang presyo ng benta sa kanan.' : '')}</div>
+  ${blind ? '' : '<div class="card" id="stot" style="padding:12px 14px;margin:8px 0"></div>'}
   <div class="chips" id="sbrand" style="margin:8px 0">${['ALL'].concat([...new Set(rows.map(r => r.brand || pname(r).split(' ').slice(0, -1).join(' ')))]).map((b, k) => `<button class="chip ${k === 0 ? 'on' : ''}" data-b="${esc(b)}">${b === 'ALL' ? 'Lahat' : esc(b)}</button>`).join('')}</div>
   <div class="card" style="padding:0 12px 4px"><div class="crow chead ${isOpen ? 'open' : withP ? 'wp' : ''}"><span></span><span>Puno</span><span>Walang laman</span>${isOpen ? '<span>Puhunan bawat isa (₱)</span><span>Presyo ng benta (₱)</span>' : withP ? '<span>Presyo ng benta (₱)</span>' : ''}</div>
   ${rows.map(r => `<div class="crow ${isOpen ? 'open' : withP ? 'wp' : ''}" data-p="${r.product_id}" data-e="${r.empty_id || ''}" data-b="${esc(r.brand || pname(r).split(' ').slice(0, -1).join(' '))}">
@@ -1258,7 +1259,13 @@ async function vStock(v, branchId) {
   const prev = () => { if (withP) $$('.crow[data-p]', v).forEach(tr => { const el = tr.querySelector('[data-pf]'), cc = tr.querySelector('.cc'), cp = tr.querySelector('.cp'), r = rows.find(x => x.product_id === +tr.dataset.p); if (el && cp) el.innerHTML = profitText(num(cp.value), cc ? num(cc.value) : num(r.avg_cost)); });
     const c = collect(); const mv = c.diffs.filter(x => x.d !== 0);
     $('#scprev').innerHTML = c.bad ? `<span style="color:var(--bad)">${esc(c.bad)}</span>` : (c.lines.length ? (isOpen ? `${c.lines.length} ang binilang` : `${c.lines.length} ang binilang · ${mv.length} ang may pagkakaiba`) : 'Maglagay ng bilang sa tabi ng produkto.'); };
-  v.addEventListener('input', prev); prev();
+  const tot = () => { const el = $('#stot', v); if (!el) return; let pu = 0, em = 0, cost = 0, sale = 0;
+    $$('.crow[data-p]', v).forEach(tr => { const r = rows.find(x => x.product_id === +tr.dataset.p), pr = num((S.setup.products.find(p => p.id === r.product_id) || {}).default_price);
+      if (isOpen) { const f = parseInt(tr.querySelector('.cf').value, 10) || 0, ei = tr.querySelector('.ce'), e = ei ? (parseInt(ei.value, 10) || 0) : 0, cc = tr.querySelector('.cc'), cp = tr.querySelector('.cp'); pu += f; em += e; cost += f * num(cc && cc.value); sale += f * num(cp ? cp.value : pr); }
+      else { pu += num(r.full_qty); em += num(r.empty_qty); cost += num(r.full_qty) * num(r.avg_cost); sale += num(r.full_qty) * pr; } });
+    const box = (l, val, c) => `<div style="flex:1;min-width:130px"><div class="small muted">${l}</div><div class="num" style="font-size:1.15rem;font-weight:800${c ? ';color:' + c : ''}">${val}</div></div>`;
+    el.innerHTML = `<div class="small muted" style="margin-bottom:6px"><b>Kabuuan ng stock</b> ${isOpen ? '(ayon sa inilalagay mo)' : '(ayon sa system ngayon)'}</div><div style="display:flex;flex-wrap:wrap;gap:10px 16px">${box('Puno', pu + ' tangke')}${box('Walang laman', em + ' tangke')}${withP ? box('Halaga (puhunan)', peso(cost)) + box('Halaga (presyo ng benta)', peso(sale)) + box('Posibleng tubo', peso(sale - cost), sale - cost >= 0 ? 'var(--good)' : 'var(--bad)') : ''}</div>`; };
+  v.addEventListener('input', () => { prev(); tot(); }); prev(); tot();
   // Excel-style keyboard moves: Up/Down/Enter go to the row above/below in the same column, Left/Right move across columns
   $$('.crow[data-p] input', v).forEach(i => i.setAttribute('enterkeyhint', 'next'));
   if (!v._xl) { v._xl = true;
