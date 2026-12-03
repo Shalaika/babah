@@ -386,7 +386,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '136';
+const APP_VER = '137';
 (function () {
   const check = async () => {
     try {
@@ -778,7 +778,7 @@ async function vSell(v) {
   <div class="card"><input id="psearch" type="search" placeholder="🔍 Hanapin ang produkto — o i-tap sa baba (+1)" style="width:100%;min-height:44px;margin:0 0 2px"><div id="lines"></div></div>
   <div class="card" id="totCard">
     <div class="row between"><b>Total</b><b class="num" id="grossOut" style="font-size:1.3rem">₱0.00</b></div>
-    <details class="more" id="tawadD" style="margin-top:4px"><summary>＋ May tawad?</summary><label class="f" style="margin-top:6px">I-type ang final na presyo (₱)<input id="final" inputmode="decimal" placeholder="Iwanang blangko kung walang tawad"></label></details>
+    <details class="more" id="tawadD" open style="margin-top:4px"><summary>＋ May tawad?</summary><div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><span class="small muted">Bawas:</span>${[10,20,50,100].map(x => `<button class="btn sm" data-a="tawad" data-v="${x}">−₱${x}</button>`).join('')}<button class="btn sm ghost" data-a="tawad" data-v="0">Walang tawad</button></div><label class="f" style="margin-top:6px">O i-type ang final na presyo (₱)<input id="final" inputmode="decimal" placeholder="Iwanang blangko kung walang tawad"></label></details>
     <div id="discOut" class="small" style="margin-top:4px;color:var(--good);font-weight:700"></div>
     <div id="reasonBox" hidden style="margin-top:6px"><div class="small muted">Bakit may tawad? (kailangan)</div>
       <div class="chips" style="flex-wrap:wrap;overflow:visible">${['Suki','Maramihan','Promo','Iba pa'].map(r => `<button class="chip" data-a="reason" data-v="${r}">${r}</button>`).join('')}</div></div>
@@ -1021,6 +1021,7 @@ function bindSell(v) {
     else if (a === 'calc') calcModal();
     else if (a === 'add') { const id = +b.dataset.p; s.items[id] = (s.items[id] || 0) + 1; renderLines(); renderSummary(); }
     else if (a === 'editprice') { const id = +b.dataset.p; s.editPrice[id] = true; renderLines(); const i = document.querySelector('[data-price="' + id + '"]'); if (i) i.focus(); }
+    else if (a === 'tawad') { const t = sellTotals(), x = Number(b.dataset.v); s.final = x ? String(Math.max(0, t.gross - x)) : ''; $('#final').value = s.final; renderSummary(); }
     else if (a === 'tend') { const t = sellTotals(); s.tend = b.dataset.v === 'exact' ? String(t.paid) : b.dataset.v; $('#tend').value = s.tend; renderSummary(); }
     else if (a === 'inc' || a === 'dec') { const id = +b.dataset.p; s.items[id] = Math.max(0, (s.items[id] || 0) + (a === 'inc' ? 1 : -1)); clampXtra(s); renderLines(); renderSummary(); }
     else if (a === 'tank') {
