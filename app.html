@@ -385,7 +385,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '129';
+const APP_VER = '130';
 (function () {
   const check = async () => {
     try {
@@ -1351,7 +1351,7 @@ async function vStock(v, branchId) {
   <div class="chips" id="sbrand" style="margin:8px 0">${['ALL'].concat([...new Set(rows.map(r => r.brand || pname(r).split(' ').slice(0, -1).join(' ')))]).map((b, k) => `<button class="chip ${k === 0 ? 'on' : ''}" data-b="${esc(b)}">${b === 'ALL' ? 'Lahat' : esc(b)}</button>`).join('')}</div>
   <div class="card" style="padding:0 12px 4px"><div class="crow chead ${isOpen ? 'open' : withP ? 'wp' : ''}"><span></span><span>Puno</span><span>Walang laman</span>${isOpen ? '<span>Puhunan bawat isa (₱)</span><span>Presyo ng benta (₱)</span>' : withP ? '<span>Presyo ng benta (₱)</span>' : ''}</div>
   ${rows.map(r => `<div class="crow ${isOpen ? 'open' : withP ? 'wp' : ''}" data-p="${r.product_id}" data-e="${r.empty_id || ''}" data-b="${esc(r.brand || pname(r).split(' ').slice(0, -1).join(' '))}">
-    <div class="cn"><b>${esc(pname(r))}</b><span class="stkline"><span class="stk sk-f">${r.full_qty} puno</span>${r.empty_id ? `<span class="stk sk-e">${r.empty_qty} walang laman</span>` : ''}</span>
+    <div class="cn"><b>${esc(pname(r))}</b><span class="stkline"><span class="stk sk-f">${r.full_qty} puno</span>${r.empty_id ? `<span class="stk sk-e">${r.empty_qty} walang laman</span>` : ''}${num(r.lent_qty) > 0 ? `<span class="stk" style="background:#fff3e0;color:#9a4b00">📦 ${r.lent_qty} nasa customer (hiram)</span>` : ''}</span>
     <span class="profit muted" data-pf="${r.product_id}">${(!isOpen && withP) ? profitText(num((S.setup.products.find(p => p.id === r.product_id) || {}).default_price), num(r.avg_cost)) : ''}</span></div>
     <input class="cf num" inputmode="numeric" placeholder="${isOpen ? '0' : r.full_qty}" aria-label="Puno">
     ${r.empty_id ? `<input class="ce num" inputmode="numeric" placeholder="${isOpen ? '0' : r.empty_qty}" aria-label="Walang laman">` : '<span></span>'}
@@ -1386,12 +1386,12 @@ async function vStock(v, branchId) {
   const prev = () => { if (withP) $$('.crow[data-p]', v).forEach(tr => { const el = tr.querySelector('[data-pf]'), cc = tr.querySelector('.cc'), cp = tr.querySelector('.cp'), r = rows.find(x => x.product_id === +tr.dataset.p); if (el && cp) el.innerHTML = profitText(num(cp.value), cc ? num(cc.value) : num(r.avg_cost)); });
     const c = collect(); const mv = c.diffs.filter(x => x.d !== 0);
     $('#scprev').innerHTML = c.bad ? `<span style="color:var(--bad)">${esc(c.bad)}</span>` : (c.lines.length ? (isOpen ? `${c.lines.length} ang binilang` : `${c.lines.length} ang binilang · ${mv.length} ang may pagkakaiba`) : 'Maglagay ng bilang sa tabi ng produkto.'); };
-  const tot = () => { const el = $('#stot', v); if (!el) return; let pu = 0, em = 0, cost = 0, sale = 0;
+  const tot = () => { const el = $('#stot', v); if (!el) return; let pu = 0, em = 0, cost = 0, sale = 0; const lent = rows.reduce((a, r) => a + Math.max(0, num(r.lent_qty)), 0);
     $$('.crow[data-p]', v).forEach(tr => { const r = rows.find(x => x.product_id === +tr.dataset.p), pr = num((S.setup.products.find(p => p.id === r.product_id) || {}).default_price);
       if (isOpen) { const f = parseInt(tr.querySelector('.cf').value, 10) || 0, ei = tr.querySelector('.ce'), e = ei ? (parseInt(ei.value, 10) || 0) : 0, cc = tr.querySelector('.cc'), cp = tr.querySelector('.cp'); pu += f; em += e; cost += f * num(cc && cc.value); sale += f * num(cp ? cp.value : pr); }
       else { pu += num(r.full_qty); em += num(r.empty_qty); cost += num(r.full_qty) * num(r.avg_cost); sale += num(r.full_qty) * pr; } });
     const box = (l, val, c) => `<div style="flex:1;min-width:130px"><div class="small muted">${l}</div><div class="num" style="font-size:1.15rem;font-weight:800${c ? ';color:' + c : ''}">${val}</div></div>`;
-    el.innerHTML = `<div class="small muted" style="margin-bottom:6px"><b>Kabuuan ng stock</b> ${isOpen ? '(ayon sa inilalagay mo)' : '(ayon sa system ngayon)'}</div><div style="display:flex;flex-wrap:wrap;gap:10px 16px">${box('Puno', pu + ' tangke')}${box('Walang laman', em + ' tangke')}${withP ? box('Halaga (puhunan)', peso(cost)) + box('Halaga (presyo ng benta)', peso(sale)) + box('Posibleng tubo', peso(sale - cost), sale - cost >= 0 ? 'var(--good)' : 'var(--bad)') : ''}</div>`; };
+    el.innerHTML = `<div class="small muted" style="margin-bottom:6px"><b>Kabuuan ng stock</b> ${isOpen ? '(ayon sa inilalagay mo)' : '(ayon sa system ngayon)'}</div><div style="display:flex;flex-wrap:wrap;gap:10px 16px">${box('Puno', pu + ' tangke')}${box('Walang laman', em + ' tangke')}${box('📦 Nasa customer (hiram)', lent + ' tangke', lent > 0 ? '#9a4b00' : '')}${withP ? box('Halaga (puhunan)', peso(cost)) + box('Halaga (presyo ng benta)', peso(sale)) + box('Posibleng tubo', peso(sale - cost), sale - cost >= 0 ? 'var(--good)' : 'var(--bad)') : ''}</div>`; };
   v.addEventListener('input', () => { prev(); tot(); }); prev(); tot();
   // Excel-style keyboard moves: Up/Down/Enter go to the row above/below in the same column, Left/Right move across columns
   $$('.crow[data-p] input', v).forEach(i => i.setAttribute('enterkeyhint', 'next'));
