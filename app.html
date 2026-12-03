@@ -385,7 +385,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '128';
+const APP_VER = '129';
 (function () {
   const check = async () => {
     try {
@@ -1432,7 +1432,7 @@ async function vStock(v, branchId) {
       m.remove(); toast(blind && !isOpen ? 'Naitala ang tseke. Hindi nagbago ang stock sa system.' : 'Saved'); S.stock = await rpc('api_stock'); S.stockMode = null;
       if (withP) { for (const x of pcs) { try { await rpc('api_set_product_price', {p_id:x.pid, p_price:x.pr}); } catch (e) {} } try { await refreshBase(); } catch (e) {} }
       let vars = []; if (!isOpen) { try { vars = await rpc('api_count_variances', {p_count:cid}); } catch (e) {} }
-      if (vars.length) return askVarianceReasons(cid, vars, () => vStock(v, bid));
+      /* Hindi na humihingi ng dahilan (ang may-ari ang nagbibilang). Naitatala pa rin ang kulang/sobra sa ulat. */
       vStock(v, bid);
     });
   };
