@@ -376,7 +376,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '114';
+const APP_VER = '115';
 (function () {
   const check = async () => {
     try {
@@ -1673,13 +1673,19 @@ async function vApprovals(v) {
 /* ---------- DASHBOARD ---------- */
 async function vDashboard(v) {
   const d = await rpc('api_dashboard'), s = d.summary, bad = d.recon.filter(r => num(r.difference) !== 0);
-  const td = manilaToday(); let kita = null;
+  const td = manilaToday(); let kita = null, pm = null;
+  try { pm = await rpc('api_payment_methods'); } catch (e) {}
   try { const mm = await rpc('api_report', {p_kind:'KITA', p_from:td.slice(0, 8) + '01', p_to:td}); kita = mm.rows.reduce((a, r) => ({s:a.s + num(r.Benta), c:a.c + num(r['Puhunan ng nabenta']), x:a.x + num(r.Gastos)}), {s:0, c:0, x:0}); } catch (e) {}
   v.innerHTML = `<h2>Owner dashboard</h2><p class="muted small" style="margin:4px 0 0">Money we owe and money owed to us are shown separately and are never netted off.</p>
   ${bad.length ? `<div class="notice bad"><b>Books do not reconcile.</b> ${bad.map(b => esc(b.check) + ' (' + peso(b.difference) + ')').join('; ')}</div>` : '<div class="notice good">✓ Books reconcile: ledgers, invoices and payments all agree.</div>'}
   ${kita ? `<div class="sec"><h2>💰 Kita ngayong buwan</h2><span class="tag">benta − puhunan − gastos</span></div>
   <div class="grid"><div class="stat"><div class="k">Benta</div><div class="v">${peso(kita.s)}</div></div><div class="stat"><div class="k">Puhunan ng nabenta</div><div class="v">${peso(kita.c)}</div></div>
    <div class="stat"><div class="k">Gastos</div><div class="v">${peso(kita.x)}</div></div><div class="stat"><div class="k">Net profit</div><div class="v" style="color:${kita.s - kita.c - kita.x >= 0 ? 'var(--good)' : 'var(--bad)'}">${peso(kita.s - kita.c - kita.x)}</div></div></div>` : ''}
+  ${pm ? `<div class="sec"><h2>💳 Bayad na natanggap ayon sa paraan</h2><span class="tag">cash, GCash, Maya, bank</span></div>
+  <div class="card scroll"><table><thead><tr><th>Paraan</th><th class="r">Ngayon</th><th class="r">Ngayong buwan</th><th class="r">Lahat</th><th class="r">Hindi pa na-verify</th></tr></thead><tbody>
+  ${pm.map(m => `<tr><td><b>${esc({CASH:'Cash', GCASH:'GCash', MAYA:'Maya', BANK_TRANSFER:'Bank transfer'}[m.method] || m.method)}</b></td><td class="r num">${peso(m.today)}</td><td class="r num">${peso(m.month)}</td><td class="r num">${peso(m.total)}</td>
+    <td class="r num">${m.method === 'CASH' ? '<span class="muted">—</span>' : (num(m.unverified_n) > 0 ? `<b style="color:var(--warn)">${m.unverified_n} · ${peso(m.unverified_amt)}</b>` : '<span style="color:var(--good)">✓ wala</span>')}</td></tr>`).join('')}
+  <tr><td><b>Kabuuan</b></td><td class="r num"><b>${peso(pm.reduce((a, m) => a + num(m.today), 0))}</b></td><td class="r num"><b>${peso(pm.reduce((a, m) => a + num(m.month), 0))}</b></td><td class="r num"><b>${peso(pm.reduce((a, m) => a + num(m.total), 0))}</b></td><td class="r">${pm.some(m => num(m.unverified_n) > 0) ? '<button class="btn sm pri" id="dunv">I-verify</button>' : ''}</td></tr></tbody></table></div>` : ''}
   <div class="sec"><h2 style="color:var(--ap)">Accounts payable</h2><span class="tag">what BABAH owes suppliers</span></div>
   <div class="grid"><div class="stat ap"><div class="k">Total owed</div><div class="v">${peso(s.total_supplier_payables)}</div></div>
    <div class="stat"><div class="k">Overdue</div><div class="v" style="color:${num(s.overdue_supplier_balances) > 0 ? 'var(--bad)' : 'inherit'}">${peso(s.overdue_supplier_balances)}</div></div>
@@ -1707,6 +1713,7 @@ async function vDashboard(v) {
   <div class="card scroll"><table><thead><tr><th>Loading</th><th>Supplier</th><th>Due</th><th>Status</th><th class="r">Balance</th></tr></thead><tbody>${d.payables_due.map(p => `<tr><td>${esc(p.loading_ref)}</td><td>${esc(p.supplier_name)}</td><td>${fdate(p.due_date)} ${p.is_overdue ? '<span class="pill bad">late</span>' : ''}</td><td>${statusPill(p.payment_status)}</td><td class="r num"><b>${peso(p.outstanding_payable)}</b></td></tr>`).join('') || '<tr><td colspan="5" class="muted">Nothing owed.</td></tr>'}</tbody></table></div>
   <div class="sec"><h2>Stock on hand</h2></div>
   <div class="card scroll"><table><thead><tr><th>Branch</th><th>Product</th><th class="r">Qty</th><th class="r">Avg cost</th></tr></thead><tbody>${d.stock.map(k => `<tr><td>${esc(k.branch_name)}</td><td>${esc(k.brand)} ${Number(k.size_kg)}kg</td><td class="r num"><b>${k.qty_on_hand}</b></td><td class="r num">${peso(k.avg_cost)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">No stock yet. Record a supplier loading first.</td></tr>'}</tbody></table></div>`;
+  const du = $('#dunv'); if (du) du.onclick = () => verifyModal(() => vDashboard(v));
 }
 
 /* ---------- SETUP (owner) ---------- */
