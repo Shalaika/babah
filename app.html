@@ -376,7 +376,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '115';
+const APP_VER = '116';
 (function () {
   const check = async () => {
     try {
@@ -1574,10 +1574,10 @@ async function vSuppliers(v) {
   };
 }
 function agingTable(rows, nameKey) {
-  if (!rows || !rows.length) return '<div class="card empty">Nothing outstanding.</div>';
-  const cols = [['not_yet_due','Not yet due'],['d1_7','1–7 d'],['d8_15','8–15 d'],['d16_30','16–30 d'],['d31_60','31–60 d'],['over_60','60+ d']];
+  if (!rows || !rows.length) return '<div class="card empty">Walang utang.</div>';
+  const cols = [['not_yet_due','Hindi pa due'],['d1_7','1–7 araw'],['d8_15','8–15 araw'],['d16_30','16–30 araw'],['d31_60','31–60 araw'],['over_60','60+ araw']];
   const tot = k => rows.reduce((a, r) => a + num(r[k]), 0);
-  return `<div class="card scroll"><table><thead><tr><th>${nameKey === 'supplier_name' ? 'Supplier' : 'Customer'}</th>${cols.map(c => `<th class="r">${c[1]}</th>`).join('')}<th class="r">Total</th></tr></thead><tbody>
+  return `<div class="card scroll"><table><thead><tr><th>${nameKey === 'supplier_name' ? 'Supplier' : 'Customer'}</th>${cols.map(c => `<th class="r">${c[1]}</th>`).join('')}<th class="r">Kabuuan</th></tr></thead><tbody>
   ${rows.map(r => `<tr><td>${esc(r[nameKey])}</td>${cols.map(c => `<td class="r num" ${c[0] !== 'not_yet_due' && num(r[c[0]]) > 0 ? 'style="color:var(--bad);font-weight:700"' : ''}>${num(r[c[0]]) ? peso(r[c[0]]) : '—'}</td>`).join('')}<td class="r num"><b>${peso(r.total)}</b></td></tr>`).join('')}
   ${rows.length > 1 ? `<tr><td><b>All</b></td>${cols.map(c => `<td class="r num"><b>${tot(c[0]) ? peso(tot(c[0])) : '—'}</b></td>`).join('')}<td class="r num"><b>${peso(tot('total'))}</b></td></tr>` : ''}</tbody></table></div>`;
 }
@@ -1673,47 +1673,74 @@ async function vApprovals(v) {
 /* ---------- DASHBOARD ---------- */
 async function vDashboard(v) {
   const d = await rpc('api_dashboard'), s = d.summary, bad = d.recon.filter(r => num(r.difference) !== 0);
-  const td = manilaToday(); let kita = null, pm = null;
+  const td = manilaToday(); let kita = null, pm = null, cp = null;
   try { pm = await rpc('api_payment_methods'); } catch (e) {}
+  try { cp = await rpc('api_cash_position'); } catch (e) {}
   try { const mm = await rpc('api_report', {p_kind:'KITA', p_from:td.slice(0, 8) + '01', p_to:td}); kita = mm.rows.reduce((a, r) => ({s:a.s + num(r.Benta), c:a.c + num(r['Puhunan ng nabenta']), x:a.x + num(r.Gastos)}), {s:0, c:0, x:0}); } catch (e) {}
-  v.innerHTML = `<h2>Owner dashboard</h2><p class="muted small" style="margin:4px 0 0">Money we owe and money owed to us are shown separately and are never netted off.</p>
-  ${bad.length ? `<div class="notice bad"><b>Books do not reconcile.</b> ${bad.map(b => esc(b.check) + ' (' + peso(b.difference) + ')').join('; ')}</div>` : '<div class="notice good">✓ Books reconcile: ledgers, invoices and payments all agree.</div>'}
+  const stockVal = d.stock.reduce((a, k) => a + num(k.qty_on_hand) * num(k.avg_cost), 0);
+  const brs = d.branches.filter(b => ['payables', 'receivables', 'overdue_receivables', 'collections_received', 'supplier_payments_made'].some(k => num(b[k]) !== 0));
+  const NEG = n => num(n) < 0 ? 'color:var(--bad)' : '';
+  v.innerHTML = `<h2>Dashboard ng may-ari</h2><p class="muted small" style="margin:4px 0 0">Hiwalay ang utang natin at ang utang sa atin. Hindi sila pinagbabawas.</p>
+  ${bad.length ? `<div class="notice bad"><b>Hindi tugma ang libro.</b> ${bad.map(b => esc(b.check) + ' (' + peso(b.difference) + ')').join('; ')}</div>` : '<div class="notice good">✓ Tugma ang libro: pareho ang ledger, invoice at bayad.</div>'}
+  ${cp ? `<div class="sec"><h2>🏦 Pera na dapat nasa kamay</h2><span class="tag">puhunan + kinolekta − binayad − gastos</span></div>
+  <div class="grid"><div class="stat"><div class="k">Cash</div><div class="v" style="${NEG(cp.cash)}">${peso(cp.cash)}</div></div>
+   <div class="stat"><div class="k">Bank</div><div class="v" style="${NEG(cp.bank)}">${peso(cp.bank)}</div></div>
+   <div class="stat"><div class="k">GCash / Maya</div><div class="v" style="${NEG(cp.wallet)}">${peso(cp.wallet)}</div></div>
+   <div class="stat"><div class="k">Kabuuang pera</div><div class="v" style="${NEG(num(cp.cash) + num(cp.bank) + num(cp.wallet))}">${peso(num(cp.cash) + num(cp.bank) + num(cp.wallet))}</div></div>
+   <div class="stat"><div class="k">Halaga ng stock</div><div class="v">${peso(stockVal)}</div></div></div>
+  ${num(cp.cash) < 0 ? '<div class="notice warn">Negatibo ang cash dahil may binayaran sa supplier na wala pang naitalang puhunan. Pindutin ang <b>Dagdag puhunan</b> kung galing sa bulsa mo ang pera.</div>' : ''}
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button class="btn sm pri" id="capIn">➕ Dagdag puhunan</button><button class="btn sm" id="capOut">➖ Kuha ng may-ari</button></div>
+  ${cp.entries.length ? `<div class="card scroll"><table><thead><tr><th>Petsa</th><th>Uri</th><th>Paraan</th><th>Tala</th><th class="r">Halaga</th></tr></thead><tbody>${cp.entries.map(x => `<tr><td>${fdate(x.entry_date)}</td><td>${x.kind === 'IN' ? 'Dagdag puhunan' : 'Kuha ng may-ari'}</td><td>${esc({CASH:'Cash', GCASH:'GCash', MAYA:'Maya', BANK_TRANSFER:'Bank'}[x.method] || x.method)}</td><td>${esc(x.note || '')}</td><td class="r num"><b style="color:${x.kind === 'IN' ? 'var(--good)' : 'var(--bad)'}">${x.kind === 'IN' ? '+' : '−'}${peso(x.amount)}</b></td></tr>`).join('')}</tbody></table></div>` : ''}` : ''}
   ${kita ? `<div class="sec"><h2>💰 Kita ngayong buwan</h2><span class="tag">benta − puhunan − gastos</span></div>
   <div class="grid"><div class="stat"><div class="k">Benta</div><div class="v">${peso(kita.s)}</div></div><div class="stat"><div class="k">Puhunan ng nabenta</div><div class="v">${peso(kita.c)}</div></div>
-   <div class="stat"><div class="k">Gastos</div><div class="v">${peso(kita.x)}</div></div><div class="stat"><div class="k">Net profit</div><div class="v" style="color:${kita.s - kita.c - kita.x >= 0 ? 'var(--good)' : 'var(--bad)'}">${peso(kita.s - kita.c - kita.x)}</div></div></div>` : ''}
+   <div class="stat"><div class="k">Gastos</div><div class="v">${peso(kita.x)}</div></div><div class="stat"><div class="k">Tubo</div><div class="v" style="color:${kita.s - kita.c - kita.x >= 0 ? 'var(--good)' : 'var(--bad)'}">${peso(kita.s - kita.c - kita.x)}</div></div></div>` : ''}
   ${pm ? `<div class="sec"><h2>💳 Bayad na natanggap ayon sa paraan</h2><span class="tag">cash, GCash, Maya, bank</span></div>
   <div class="card scroll"><table><thead><tr><th>Paraan</th><th class="r">Ngayon</th><th class="r">Ngayong buwan</th><th class="r">Lahat</th><th class="r">Hindi pa na-verify</th></tr></thead><tbody>
   ${pm.map(m => `<tr><td><b>${esc({CASH:'Cash', GCASH:'GCash', MAYA:'Maya', BANK_TRANSFER:'Bank transfer'}[m.method] || m.method)}</b></td><td class="r num">${peso(m.today)}</td><td class="r num">${peso(m.month)}</td><td class="r num">${peso(m.total)}</td>
     <td class="r num">${m.method === 'CASH' ? '<span class="muted">—</span>' : (num(m.unverified_n) > 0 ? `<b style="color:var(--warn)">${m.unverified_n} · ${peso(m.unverified_amt)}</b>` : '<span style="color:var(--good)">✓ wala</span>')}</td></tr>`).join('')}
   <tr><td><b>Kabuuan</b></td><td class="r num"><b>${peso(pm.reduce((a, m) => a + num(m.today), 0))}</b></td><td class="r num"><b>${peso(pm.reduce((a, m) => a + num(m.month), 0))}</b></td><td class="r num"><b>${peso(pm.reduce((a, m) => a + num(m.total), 0))}</b></td><td class="r">${pm.some(m => num(m.unverified_n) > 0) ? '<button class="btn sm pri" id="dunv">I-verify</button>' : ''}</td></tr></tbody></table></div>` : ''}
-  <div class="sec"><h2 style="color:var(--ap)">Accounts payable</h2><span class="tag">what BABAH owes suppliers</span></div>
-  <div class="grid"><div class="stat ap"><div class="k">Total owed</div><div class="v">${peso(s.total_supplier_payables)}</div></div>
-   <div class="stat"><div class="k">Overdue</div><div class="v" style="color:${num(s.overdue_supplier_balances) > 0 ? 'var(--bad)' : 'inherit'}">${peso(s.overdue_supplier_balances)}</div></div>
-   <div class="stat"><div class="k">Unpaid / partly paid</div><div class="v">${s.unpaid_loadings} / ${s.partially_paid_loadings}</div></div>
-   <div class="stat"><div class="k">Paid today</div><div class="v">${peso(s.supplier_payments_today)}</div></div>
-   <div class="stat"><div class="k">Paid this month</div><div class="v">${peso(s.supplier_payments_month)}</div></div></div>
-  <div class="sec"><h2 style="color:var(--accent)">Accounts receivable</h2><span class="tag">what customers owe BABAH</span></div>
-  <div class="grid"><div class="stat ar"><div class="k">Total owed to us</div><div class="v">${peso(s.total_customer_receivables)}</div></div>
-   <div class="stat"><div class="k">Overdue</div><div class="v" style="color:${num(s.overdue_customer_balances) > 0 ? 'var(--bad)' : 'inherit'}">${peso(s.overdue_customer_balances)}</div></div>
-   <div class="stat"><div class="k">Customers overdue</div><div class="v">${s.customers_overdue}</div></div>
-   <div class="stat"><div class="k">Collected today</div><div class="v">${peso(s.collections_today)}</div></div>
-   <div class="stat"><div class="k">Collected this month</div><div class="v">${peso(s.collections_month)}</div></div></div>
-  <div class="sec"><h2>Cash vs. sales</h2><span class="tag">a credit sale is revenue but not yet cash</span></div>
-  <div class="grid"><div class="stat"><div class="k">Cash sales</div><div class="v">${peso(s.cash_sales)}</div></div><div class="stat"><div class="k">Credit sales</div><div class="v">${peso(s.credit_sales)}</div></div>
-   <div class="stat"><div class="k">Supplier purchases</div><div class="v">${peso(s.supplier_purchases)}</div></div>
-   <div class="stat"><div class="k">Cash collected (all time)</div><div class="v">${peso(s.total_collections)}</div></div>
-   <div class="stat"><div class="k">Paid to suppliers (all time)</div><div class="v">${peso(s.total_supplier_payments)}</div></div></div>
-  <div class="sec"><h2>By branch</h2></div>
-  <div class="card scroll"><table><thead><tr><th>Branch</th><th class="r">We owe</th><th class="r">Owed to us</th><th class="r">Overdue (customers)</th><th class="r">Collected</th><th class="r">Paid suppliers</th></tr></thead><tbody>
-  ${d.branches.map(b => `<tr><td><b>${esc(b.name)}</b></td><td class="r num" style="color:var(--ap)">${peso(b.payables)}</td><td class="r num" style="color:var(--accent)">${peso(b.receivables)}</td><td class="r num">${peso(b.overdue_receivables)}</td><td class="r num">${peso(b.collections_received)}</td><td class="r num">${peso(b.supplier_payments_made)}</td></tr>`).join('')}</tbody></table></div>
-  <div class="sec"><h2>Customers who owe us</h2><span class="tag">by how late</span></div>${agingTable(d.customer_aging, 'customer_name')}
-  <div class="sec"><h2>Overdue invoices</h2></div>
-  <div class="card scroll"><table><thead><tr><th>Customer</th><th>Invoice</th><th>Late</th><th class="r">Balance</th></tr></thead><tbody>${d.overdue_invoices.map(i => `<tr><td>${esc(i.customer_name)}</td><td>${esc(i.invoice_no)}</td><td>${i.days_overdue} days</td><td class="r num"><b>${peso(i.outstanding)}</b></td></tr>`).join('') || '<tr><td colspan="4" class="muted">None. 🎉</td></tr>'}</tbody></table></div>
-  <div class="sec"><h2>Supplier balances to pay</h2></div>${agingTable(d.supplier_aging, 'supplier_name')}
-  <div class="card scroll"><table><thead><tr><th>Loading</th><th>Supplier</th><th>Due</th><th>Status</th><th class="r">Balance</th></tr></thead><tbody>${d.payables_due.map(p => `<tr><td>${esc(p.loading_ref)}</td><td>${esc(p.supplier_name)}</td><td>${fdate(p.due_date)} ${p.is_overdue ? '<span class="pill bad">late</span>' : ''}</td><td>${statusPill(p.payment_status)}</td><td class="r num"><b>${peso(p.outstanding_payable)}</b></td></tr>`).join('') || '<tr><td colspan="5" class="muted">Nothing owed.</td></tr>'}</tbody></table></div>
-  <div class="sec"><h2>Stock on hand</h2></div>
-  <div class="card scroll"><table><thead><tr><th>Branch</th><th>Product</th><th class="r">Qty</th><th class="r">Avg cost</th></tr></thead><tbody>${d.stock.map(k => `<tr><td>${esc(k.branch_name)}</td><td>${esc(k.brand)} ${Number(k.size_kg)}kg</td><td class="r num"><b>${k.qty_on_hand}</b></td><td class="r num">${peso(k.avg_cost)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">No stock yet. Record a supplier loading first.</td></tr>'}</tbody></table></div>`;
+  <div class="sec"><h2 style="color:var(--ap)">Utang natin sa supplier</h2><span class="tag">dapat nating bayaran</span></div>
+  <div class="grid"><div class="stat ap"><div class="k">Kabuuang utang</div><div class="v">${peso(s.total_supplier_payables)}</div></div>
+   <div class="stat"><div class="k">Lampas na sa due</div><div class="v" style="color:${num(s.overdue_supplier_balances) > 0 ? 'var(--bad)' : 'inherit'}">${peso(s.overdue_supplier_balances)}</div></div>
+   <div class="stat"><div class="k">Walang bayad / kulang ang bayad</div><div class="v">${s.unpaid_loadings} / ${s.partially_paid_loadings}</div></div>
+   <div class="stat"><div class="k">Nabayaran ngayon</div><div class="v">${peso(s.supplier_payments_today)}</div></div>
+   <div class="stat"><div class="k">Nabayaran ngayong buwan</div><div class="v">${peso(s.supplier_payments_month)}</div></div></div>
+  <div class="sec"><h2 style="color:var(--accent)">Utang ng customer sa atin</h2><span class="tag">dapat nating singilin</span></div>
+  <div class="grid"><div class="stat ar"><div class="k">Kabuuang utang sa atin</div><div class="v">${peso(s.total_customer_receivables)}</div></div>
+   <div class="stat"><div class="k">Lampas na sa due</div><div class="v" style="color:${num(s.overdue_customer_balances) > 0 ? 'var(--bad)' : 'inherit'}">${peso(s.overdue_customer_balances)}</div></div>
+   <div class="stat"><div class="k">Customer na lampas due</div><div class="v">${s.customers_overdue}</div></div>
+   <div class="stat"><div class="k">Nakolekta ngayon</div><div class="v">${peso(s.collections_today)}</div></div>
+   <div class="stat"><div class="k">Nakolekta ngayong buwan</div><div class="v">${peso(s.collections_month)}</div></div></div>
+  <div class="sec"><h2>Cash vs. benta</h2><span class="tag">ang benta sa utang ay benta na, pero hindi pa pera</span></div>
+  <div class="grid"><div class="stat"><div class="k">Benta (cash)</div><div class="v">${peso(s.cash_sales)}</div></div><div class="stat"><div class="k">Benta (utang)</div><div class="v">${peso(s.credit_sales)}</div></div>
+   <div class="stat"><div class="k">Binili sa supplier</div><div class="v">${peso(s.supplier_purchases)}</div></div>
+   <div class="stat"><div class="k">Nakolekta (lahat)</div><div class="v">${peso(s.total_collections)}</div></div>
+   <div class="stat"><div class="k">Nabayaran sa supplier (lahat)</div><div class="v">${peso(s.total_supplier_payments)}</div></div></div>
+  ${brs.length ? `<div class="sec"><h2>Ayon sa sangay</h2></div>
+  <div class="card scroll"><table><thead><tr><th>Sangay</th><th class="r">Utang natin</th><th class="r">Utang sa atin</th><th class="r">Lampas due (customer)</th><th class="r">Nakolekta</th><th class="r">Nabayaran sa supplier</th></tr></thead><tbody>
+  ${brs.map(b => `<tr><td><b>${esc(b.name)}</b></td><td class="r num" style="color:var(--ap)">${peso(b.payables)}</td><td class="r num" style="color:var(--accent)">${peso(b.receivables)}</td><td class="r num">${peso(b.overdue_receivables)}</td><td class="r num">${peso(b.collections_received)}</td><td class="r num">${peso(b.supplier_payments_made)}</td></tr>`).join('')}</tbody></table></div>` : ''}
+  <div class="sec"><h2>Mga customer na may utang</h2><span class="tag">ayon sa tagal</span></div>${agingTable(d.customer_aging, 'customer_name')}
+  <div class="sec"><h2>Mga invoice na lampas due</h2></div>
+  <div class="card scroll"><table><thead><tr><th>Customer</th><th>Invoice</th><th>Tagal</th><th class="r">Balanse</th></tr></thead><tbody>${d.overdue_invoices.map(i => `<tr><td>${esc(i.customer_name)}</td><td>${esc(i.invoice_no)}</td><td>${i.days_overdue} araw</td><td class="r num"><b>${peso(i.outstanding)}</b></td></tr>`).join('') || '<tr><td colspan="4" class="muted">Wala. 🎉</td></tr>'}</tbody></table></div>
+  <div class="sec"><h2>Utang sa supplier na dapat bayaran</h2></div>${agingTable(d.supplier_aging, 'supplier_name')}
+  <div class="card scroll"><table><thead><tr><th>Loading</th><th>Supplier</th><th>Due</th><th>Bayad</th><th class="r">Balanse</th></tr></thead><tbody>${d.payables_due.map(p => `<tr><td>${esc(p.loading_ref)}</td><td>${esc(p.supplier_name)}</td><td>${fdate(p.due_date)} ${p.is_overdue ? '<span class="pill bad">huli na</span>' : ''}</td><td>${statusPill(p.payment_status)}</td><td class="r num"><b>${peso(p.outstanding_payable)}</b></td></tr>`).join('') || '<tr><td colspan="5" class="muted">Walang utang.</td></tr>'}</tbody></table></div>
+  <div class="sec"><h2>Stock na nasa kamay</h2></div>
+  <div class="card scroll"><table><thead><tr><th>Sangay</th><th>Produkto</th><th class="r">Dami</th><th class="r">Average na puhunan</th></tr></thead><tbody>${d.stock.map(k => `<tr><td>${esc(k.branch_name)}</td><td>${esc(k.brand)} ${Number(k.size_kg)}kg</td><td class="r num"><b>${k.qty_on_hand}</b></td><td class="r num">${peso(k.avg_cost)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Wala pang stock. Itala muna ang loading mula sa supplier.</td></tr>'}</tbody></table></div>`;
   const du = $('#dunv'); if (du) du.onclick = () => verifyModal(() => vDashboard(v));
+  const capForm = kind => {
+    const m = modal(`<h3>${kind === 'IN' ? 'Dagdag puhunan' : 'Kuha ng may-ari'}</h3><form id="cf">
+      <p class="muted small" style="margin:0 0 8px">${kind === 'IN' ? 'Perang galing sa bulsa ng may-ari na ipinasok sa negosyo.' : 'Perang kinuha ng may-ari mula sa negosyo (hindi gastos).'}</p>
+      <label>Halaga (₱)<input id="cfa" type="number" min="0" step="0.01" inputmode="decimal" required></label>
+      <label>Paraan<select id="cfm"><option value="CASH">Cash</option><option value="GCASH">GCash</option><option value="MAYA">Maya</option><option value="BANK_TRANSFER">Bank</option></select></label>
+      <label>Petsa<input id="cfd" type="date" value="${td}" max="${td}" required></label>
+      <label>Tala (optional)<input id="cfn" type="text" maxlength="120" placeholder="hal. puhunan pambayad sa supplier"></label>
+      <div style="display:flex;gap:8px;margin-top:10px"><button class="btn pri" type="submit">I-save</button><button class="btn" type="button" id="cfx">Kanselahin</button></div></form>`);
+    const key = uuid(); $('#cfx', m).onclick = () => m.remove();
+    $('#cf', m).onsubmit = ev => { ev.preventDefault(); act($('button[type=submit]', m), async () => {
+      await rpc('api_capital_add', {p_kind:kind, p_amount:Number($('#cfa', m).value), p_method:$('#cfm', m).value, p_note:$('#cfn', m).value, p_date:$('#cfd', m).value, p_key:key});
+      m.remove(); toast('Naitala na.'); vDashboard(v); }); };
+  };
+  const ci = $('#capIn'), co = $('#capOut'); if (ci) ci.onclick = () => capForm('IN'); if (co) co.onclick = () => capForm('OUT');
 }
 
 /* ---------- SETUP (owner) ---------- */
