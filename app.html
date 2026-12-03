@@ -363,6 +363,7 @@ td.r,th.r{text-align:right}
 .modal input[type=date]{width:100%;min-width:0;box-sizing:border-box;min-height:46px;-webkit-appearance:none;appearance:none;display:block;background:var(--surface)}
 .modal label.f{display:flex;flex-direction:column;gap:4px;font-size:.78rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
 .modal label.f input,.modal label.f select{text-transform:none;letter-spacing:0;font-weight:500;font-size:1rem;color:var(--ink);min-height:46px}
+.btn.saved,.btn.saved:hover{background:#1f9d55!important;color:#fff!important;border-color:#1f9d55!important}
 </style>
 </head>
 <body>
@@ -371,7 +372,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '95';
+const APP_VER = '96';
 (function () {
   const check = async () => {
     try {
@@ -1695,7 +1696,7 @@ async function vSetup(v) {
   <div class="card"><h3>Suppliers</h3>${st.suppliers.map(s => `<div class="item" style="grid-template-columns:1fr auto auto"><span>${esc(s.name)}</span><span class="pill mute">${s.payment_terms_days} days</span> <button class="btn sm danger" data-del="sup|${s.id}|${esc(s.name)}" aria-label="Burahin">🗑</button></div>`).join('') || '<div class="muted small">None yet. Add your LPG supplier (for example, the family LPG store).</div>'}
     <form id="fs" class="row" style="margin-top:10px"><input id="sc" placeholder="Code" style="flex:1" required><input id="sn" placeholder="Supplier name" style="flex:2" required><input id="st" placeholder="Terms (days)" inputmode="numeric" style="flex:1" value="7"><button class="btn sm pri">Add</button></form></div></div>
   <div class="card"><h3>Products & prices</h3><div class="scroll">${st.products.map(p => `<div class="item" style="grid-template-columns:1fr auto auto auto"><span>${esc(prodName(p))}</span>
-    <input class="price num" data-pp="${p.id}" inputmode="decimal" value="${p.default_price ?? ''}" placeholder="Price"><button class="btn sm ghost" data-sp="${p.id}">Save</button> <button class="btn sm danger" data-del="prod|${p.id}|${esc(prodName(p))}" aria-label="Burahin">🗑</button></div>`).join('') || '<div class="muted small">No products yet.</div>'}</div>
+    <input class="price num" data-pp="${p.id}" inputmode="decimal" value="${p.default_price ?? ''}" placeholder="Price"><button class="btn sm ghost${(S.priceSaved || {})[p.id] === String(+p.default_price) ? ' saved' : ''}" data-sp="${p.id}">${(S.priceSaved || {})[p.id] === String(+p.default_price) ? '\u2713 Saved' : 'Save'}</button> <button class="btn sm danger" data-del="prod|${p.id}|${esc(prodName(p))}" aria-label="Burahin">🗑</button></div>`).join('') || '<div class="muted small">No products yet.</div>'}</div>
     <form id="fp" class="grid" style="margin-top:10px;align-items:end"><label class="f">Brand<input id="pb" placeholder="e.g. Gasul" required></label><label class="f">Size (kg)<input id="pz" inputmode="decimal" placeholder="11" required></label>
     <label class="f">Type<select id="pk"><option value="LPG_REFILL">LPG refill</option><option value="CYLINDER_OUTRIGHT">Cylinder (outright)</option></select></label>
     <label class="f">Price (₱)<input id="pp" inputmode="decimal" required></label><button class="btn pri">Add product</button></form></div>
@@ -1724,9 +1725,10 @@ async function vSetup(v) {
   go('#fs', () => rpc('api_add_supplier', {p_code:$('#sc').value, p_name:$('#sn').value, p_terms:parseInt($('#st').value || '0', 10)}), 'Supplier added');
   go('#fp', () => rpc('api_add_product', {p_brand:$('#pb').value, p_size:num($('#pz').value), p_kind:$('#pk').value, p_price:num($('#pp').value)}), 'Product added');
   go('#fe', () => rpc('api_add_employee', {p_name:$('#en').value, p_role:$('#er').value, p_branch:+$('#eb').value, p_email:asEmail($('#ee').value), p_password:$('#ep').value}), 'Employee added');
+  v.addEventListener('input', e => { const pp = e.target.closest && e.target.closest('[data-pp]'); if (!pp) return; const b = $(`[data-sp="${pp.dataset.pp}"]`, v); if (b && b.classList.contains('saved') && String(num(pp.value)) !== (S.priceSaved || {})[pp.dataset.pp]) { b.classList.remove('saved'); b.textContent = 'Save'; } });
   v.onclick = async e => {
     const sp = e.target.closest('[data-sp]'), rp = e.target.closest('[data-rp]'), tg = e.target.closest('[data-tg]');
-    if (sp) await act(sp, async () => { await rpc('api_set_product_price', {p_id:+sp.dataset.sp, p_price:num($(`[data-pp="${sp.dataset.sp}"]`).value)}); toast('Price saved'); await refreshBase(); const b = document.querySelector(`[data-sp="${sp.dataset.sp}"]`), i = document.querySelector(`[data-pp="${sp.dataset.sp}"]`); if (b) { const t = b.textContent; b.textContent = '\u2713 Saved'; b.style.background = '#1f9d55'; b.style.color = '#fff'; b.style.borderColor = '#1f9d55'; if (i) i.style.borderColor = '#1f9d55'; setTimeout(() => { b.textContent = t; b.style.background = b.style.color = b.style.borderColor = ''; if (i) i.style.borderColor = ''; }, 2200); } });
+    if (sp) await act(sp, async () => { await rpc('api_set_product_price', {p_id:+sp.dataset.sp, p_price:num($(`[data-pp="${sp.dataset.sp}"]`).value)}); toast('Price saved'); (S.priceSaved = S.priceSaved || {})[sp.dataset.sp] = String(num($(`[data-pp="${sp.dataset.sp}"]`).value)); await refreshBase(); const b = document.querySelector(`[data-sp="${sp.dataset.sp}"]`); if (b) { b.textContent = '\u2713 Saved'; b.classList.add('saved'); } });
     if (rp) { const m = modal(`<h3>Reset password</h3><form id="rpf"><label class="f">New password (8+ characters)<input id="rpn" minlength="8" required></label><br><div class="row"><button class="btn pri grow">Save</button><button type="button" class="btn ghost" id="rpx">Cancel</button></div></form>`);
       $('#rpx', m).onclick = () => m.remove(); $('#rpf', m).onsubmit = ev => { ev.preventDefault(); act($('button', m), async () => { await rpc('api_reset_password', {p_employee:+rp.dataset.rp, p_password:$('#rpn', m).value}); m.remove(); toast('Password changed'); }); }; }
     const rb = e.target.closest('[data-rb]');
