@@ -376,7 +376,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '117';
+const APP_VER = '118';
 (function () {
   const check = async () => {
     try {
@@ -1782,15 +1782,21 @@ const REP_GROUPS = [['💰','Pera',['BENTA','SINGIL','GASTOS','KITA','KITA_PRODU
 const REPORTS = [['BENTA','🛒','Benta',true],['SINGIL','💵','Singil',true],['LOADING','🚚','Loading sa supplier',true],['BAYAD_SUPPLIER','🏦','Bayad sa supplier',true],['GASTOS','🧾','Gastos',true],
   ['HIRAM','📦','Nasa customer na tangke',false],['TANGKE_GALAW','🔁','Galaw ng tangke',true],['STOCK','📊','Stock ngayon',false],['UTANG_CUSTOMER','👥','Utang ng customer',false],['UTANG_SUPPLIER','🚛','Utang sa supplier',false],['TAWAD','🏷️','Mga tawad',true],['TAWAD_STAFF','🧮','Tawad kada empleyado',true],['KITA','💰','Kita (Net profit)',true],['KITA_PRODUCT','📈','Tubo kada produkto',true],['MOVING','🔥','Pinakamabenta (moving)',true],['KULANG','⚠️','Kulang/sobra sa bilang',true],['KULANG_STAFF','🧾','Kulang kada empleyado',true]];
 function openReportDoc(rk, st, cols, rows) {
-  const fv = (val, f) => val === null || val === undefined || val === '' ? '' : f === 'peso' ? peso(val) : String(val);
+  const VAL = {PAID:'Bayad na', PARTIALLY_PAID:'Kulang ang bayad', UNPAID:'Walang bayad', COUNTER:'Counter', ONLINE:'Online', DELIVERY:'Deliver', RECEIVED:'Natanggap na', PENDING:'Hindi pa dumarating', PARTIAL:'Bahagya', CANCELLED:'Kinansela',
+    CASH:'Cash', GCASH:'GCash', MAYA:'Maya', BANK_TRANSFER:'Bank transfer', CHEQUE:'Tseke'};
+  const HEAD = {Items:'Mga item', Total:'Kabuuan', Discount:'Tawad', Branch:'Sangay', Customer:'Customer', Status:'Bayad', Stock:'Stock', Due:'Due', Paano:'Paano'};
+  const hd = k => HEAD[k] || k;
+  const LINES = {Items:1, 'Ipinambayad sa':1, 'Para sa loading':1, Resibo:1};
+  const fv = (val, f) => val === null || val === undefined || val === '' ? '' : f === 'peso' ? peso(val) : (VAL[String(val)] || String(val));
+  const cell = (val, f, k) => LINES[k] ? esc(fv(val, f)).split(', ').join('<br>') : esc(fv(val, f));
   const sums = cols.map(c => c[1] === 'peso' ? rows.reduce((a, r) => a + Number(r[c[0]] || 0), 0) : null);
-  const period = rk[3] ? (st.from === st.to ? new Date(st.from + 'T00:00:00').toLocaleDateString('en-PH', {year:'numeric', month:'long', day:'numeric'}) : st.from + ' hanggang ' + st.to) : 'Kalagayan hanggang ' + manilaToday();
+  const period = rk[3] ? (st.from === st.to ? new Date(st.from + 'T00:00:00').toLocaleDateString('fil-PH', {year:'numeric', month:'long', day:'numeric'}) : st.from + ' hanggang ' + st.to) : 'Kalagayan hanggang ' + manilaToday();
   const wide = cols.length > 7;
   const body = (word) => `<h1 style="${word ? 'font-size:18pt;margin:0' : ''}">BABAH LPG TRADING</h1>
-    <div class="sub" style="${word ? 'color:#555;margin:2px 0 8px' : ''}"><b>Ulat: ${esc(rk[2])}</b> · ${esc(period)}<br>Branch: ${esc(S.me.branch_name || '')} · Inihanda ni ${esc(S.me.name)} noong ${esc(new Date().toLocaleString('en-PH', {timeZone:'Asia/Manila'}))}</div><hr>
-    <div class="sum" style="${word ? 'margin-bottom:10px' : ''}"><div style="${word ? 'border:1px solid #999;padding:6px 10px;display:inline-block;margin-right:8px' : ''}"><small>Bilang ng tala</small><b>${rows.length}</b></div>${cols.map((c, i) => sums[i] !== null ? `<div style="${word ? 'border:1px solid #999;padding:6px 10px;display:inline-block;margin-right:8px' : ''}"><small>${esc(c[0])}</small><b>${peso(sums[i])}</b></div>` : '').join('')}</div>
-    <table border="1" cellspacing="0" cellpadding="4" style="border-collapse:collapse;width:100%;font-size:${word ? '9pt' : '.8rem'}"><thead><tr>${cols.map(c => `<th class="${c[1] === 'peso' || c[1] === 'int' ? 'r' : ''}" style="background:#eef1f5;text-align:${c[1] === 'peso' || c[1] === 'int' ? 'right' : 'left'}">${esc(c[0])}</th>`).join('')}</tr></thead>
-    <tbody>${rows.map(r => `<tr>${cols.map(c => `<td class="${c[1] === 'peso' || c[1] === 'int' ? 'r' : ''}" style="${c[1] === 'peso' || c[1] === 'int' ? 'text-align:right' : ''}">${esc(fv(r[c[0]], c[1]))}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length}">Walang tala.</td></tr>`}</tbody>
+    <div class="sub" style="${word ? 'color:#555;margin:2px 0 8px' : ''}"><b>Ulat: ${esc(rk[2])}</b> · ${esc(period)}<br>Sangay: ${esc(S.me.branch_name || '')} · Inihanda ni ${esc(S.me.name)} noong ${esc(new Date().toLocaleString('fil-PH', {timeZone:'Asia/Manila', dateStyle:'long', timeStyle:'short'}))}</div><hr>
+    <div class="sum" style="${word ? 'margin-bottom:10px' : ''}"><div style="${word ? 'border:1px solid #999;padding:6px 10px;display:inline-block;margin-right:8px' : ''}"><small>Bilang ng tala</small><b>${rows.length}</b></div>${cols.map((c, i) => sums[i] !== null ? `<div style="${word ? 'border:1px solid #999;padding:6px 10px;display:inline-block;margin-right:8px' : ''}"><small>${esc(hd(c[0]))}</small><b>${peso(sums[i])}</b></div>` : '').join('')}</div>
+    <table border="1" cellspacing="0" cellpadding="4" style="border-collapse:collapse;width:100%;font-size:${word ? '9pt' : '.8rem'}"><thead><tr>${cols.map(c => `<th class="${c[1] === 'peso' || c[1] === 'int' ? 'r' : ''}" style="background:#eef1f5;text-align:${c[1] === 'peso' || c[1] === 'int' ? 'right' : 'left'}">${esc(hd(c[0]))}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(r => `<tr>${cols.map(c => `<td class="${c[1] === 'peso' || c[1] === 'int' ? 'r' : ''}" style="vertical-align:top;${c[1] === 'peso' || c[1] === 'int' ? 'text-align:right' : ''}">${cell(r[c[0]], c[1], c[0])}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length}">Walang tala.</td></tr>`}</tbody>
     ${sums.some(x => x !== null) ? `<tfoot><tr>${cols.map((c, i) => `<td class="${sums[i] !== null ? 'r' : ''}" style="font-weight:bold;${sums[i] !== null ? 'text-align:right' : ''}">${i === 0 ? 'KABUUAN' : sums[i] !== null ? peso(sums[i]) : ''}</td>`).join('')}</tr></tfoot>` : ''}</table>
     <div class="sig"><div>Inihanda ni</div><div>Sinuri ni</div><div>Inaprubahan ni</div></div>`;
   const el = document.createElement('div'); el.id = 'docrep';
