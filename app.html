@@ -386,7 +386,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '138';
+const APP_VER = '139';
 (function () {
   const check = async () => {
     try {
@@ -636,7 +636,7 @@ async function vOrders(v) {
   v.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { st.f = b.dataset.f; vOrders(v); });
   v.querySelectorAll('[data-sell]').forEach(b => b.onclick = () => {
     const o = rows[+b.dataset.sell], n = newSell();
-    n.channel = 'DELIVERY'; n.orderId = o.id; n.orderInfo = o.customer_name + ' · ' + o.order_no;
+    n.channel = 'DELIVERY'; n.orderId = o.id; n.q = o.customer_name || ''; n.orderInfo = o.customer_name + ' · ' + o.order_no;
     (o.items || []).forEach(it => { n.items[it.product_id] = (n.items[it.product_id] || 0) + Number(it.qty); n.prices[it.product_id] = Number(it.price); });
     S.sell = n; location.hash = '#sell';
   });
@@ -745,7 +745,7 @@ async function vHome(v) {
 
 /* ---------- SELL ---------- */
 function newSell() {
-  return {mode:'walkin', customer:null, items:{}, prices:{}, discount:'', paid:null, method:'CASH', ref:'', branch:S.me.branch_id,
+  return {mode:'reg', customer:null, items:{}, prices:{}, discount:'', paid:null, method:'CASH', ref:'', branch:S.me.branch_id,
           channel:'COUNTER', tend:'', final:'', reason:'', editPrice:{}, swap:{}, lend:{}, tank:'swap', approvalId:null, approvalState:null, check:null, reqId:uuid(), done:null, results:[], q:'', showReg:false};
 }
 function sellProfit() {
@@ -769,11 +769,8 @@ async function vSell(v) {
   <h2>Bagong benta <small class="muted" style="font-size:.7rem;font-weight:500">v${APP_VER}</small></h2>
   ${s.orderId ? `<div class="notice info">🛒 Online order: <b>${esc(s.orderInfo)}</b> — i-save para matapos ang order.</div>` : ''}
   <div class="card">
-    <div class="seg compact"><button data-a="mode" data-v="walkin" class="${s.mode === 'walkin' ? 'on' : ''}">Walang Account<small>Cash Only</small></button>
-      <button data-a="mode" data-v="reg" class="${s.mode === 'reg' ? 'on' : ''}">May Account<small>Pwedeng Utang</small></button></div>
     <div id="custBox" style="margin:8px 0"></div>
-    <div class="seg alt compact" style="margin-top:6px"><button data-a="chan" data-v="COUNTER" class="${s.channel === 'COUNTER' ? 'on' : ''}">Walk-in</button>
-      <button data-a="chan" data-v="DELIVERY" class="${s.channel === 'DELIVERY' ? 'on' : ''}">Ide-deliver</button></div>
+    <div class="chips" style="margin-top:6px;flex-wrap:wrap;overflow:visible"><button class="chip ${s.channel === 'COUNTER' ? 'on' : ''}" data-a="chan" data-v="COUNTER">🚶 Walk-in</button><button class="chip ${s.channel === 'DELIVERY' ? 'on' : ''}" data-a="chan" data-v="DELIVERY">🚚 Ide-deliver</button></div>
   </div>
   <div class="card"><input id="psearch" type="search" placeholder="🔍 Hanapin ang produkto — o i-tap sa baba (+1)" style="width:100%;min-height:44px;margin:0 0 2px"><div id="lines"></div></div>
   <div class="card" id="totCard">
@@ -891,12 +888,12 @@ function renderCustBox() {
   document.querySelectorAll('[data-a=mode]').forEach(x => x.classList.toggle('on', x.dataset.v === s.mode));
   document.querySelectorAll('[data-a=chan]').forEach(x => x.classList.toggle('on', x.dataset.v === s.channel));
   const ps = $('#paySeg'); if (ps) ps.style.display = s.mode === 'reg' ? '' : 'none';
-  b.style.margin = s.mode === 'walkin' ? '0' : '8px 0';
-  if (s.mode === 'walkin') { b.innerHTML = ''; return; }
+  b.style.margin = '0 0 8px';
   const sel = s.customer;
   b.innerHTML = `
-    ${sel ? `<div class="notice info row between"><span><b>${esc(sel.full_name)}</b> · ${esc(sel.code)} · owes ${peso(sel.receivable)}</span><button class="btn sm ghost" data-a="clearcust">Change</button></div>` : `
-    <div class="row"><input id="cq" class="grow" placeholder="Search name, phone or code" value="${esc(s.q)}"><button class="btn sm ghost" data-a="newcust">+ New customer</button></div>
+    ${sel ? `<div class="notice info row between"><span><b>${esc(sel.full_name)}</b> · ${esc(sel.code)} · may utang ${peso(sel.receivable)}</span><button class="btn sm ghost" data-a="clearcust">Palitan</button></div>` : `
+    <div class="row"><input id="cq" class="grow" placeholder="👤 Pangalan ng customer (hanapin o i-type)" value="${esc(s.q)}"><button class="btn sm ghost" data-a="newcust">+ Bago</button></div>
+    ${s.q && s.q.trim().length > 1 && !s.results.some(c => (c.full_name || '').toLowerCase() === s.q.trim().toLowerCase()) ? `<button class="list-btn" data-a="newcust" style="margin-top:8px">➕ Bagong customer: <b>${esc(s.q.trim())}</b><div class="small muted">Pangalan lang ang kailangan — cash lang muna</div></button>` : ''}
     <div id="cres" style="margin-top:8px">${s.results.map((c, i) => `<button class="list-btn" data-a="pickcust" data-i="${i}"><b>${esc(c.full_name)}</b> <span class="muted small">${esc(c.code)} · ${esc(c.contact_no || '')}</span>
       <div class="small ${c.overdue_receivable > 0 ? '' : 'muted'}">${c.receivable > 0 ? 'Owes ' + peso(c.receivable) : 'No balance'}${c.overdue_receivable > 0 ? ' · <b style="color:var(--bad)">overdue ' + peso(c.overdue_receivable) + '</b>' : ''}</div></button>`).join('')}</div>`}`;
   const cq = $('#cq'); if (cq) cq.oninput = debounce(async () => { S.sell.q = cq.value; S.sell.results = await rpc('api_search_customers', {p_q:cq.value}).catch(() => []); renderCustBox(); const n = $('#cq'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 300);
@@ -1049,7 +1046,7 @@ function bindSell(v) {
     else if (a === 'paypart') { s.partial = true; if (s.paid === null || num(s.paid) === 0) { s.paid = ''; $('#paid').value = ''; } $('#paidWrap').style.display = ''; $('#paid').focus(); renderSummary(); }
     else if (a === 'clearcust') { s.customer = null; s.check = null; s.approvalId = null; renderCustBox(); renderSummary(); }
     else if (a === 'pickcust') { s.customer = s.results[+b.dataset.i]; s.check = null; renderCustBox(); renderSummary(); }
-    else if (a === 'newcust') { newCustomerModal(c => { s.customer = {customer_id:c.id, full_name:c.name, code:c.code, receivable:0}; renderCustBox(); renderSummary(); }); }
+    else if (a === 'newcust') { newCustomerModal(c => { s.customer = {customer_id:c.id, full_name:c.name, code:c.code, receivable:0}; s.q = ''; s.results = []; renderCustBox(); renderSummary(); renderLines(); }, s.q); }
     else if (a === 'askapproval') await act(b, async () => { const t = sellTotals(); s.approvalId = await rpc('api_request_approval', {p_customer:s.customer.customer_id, p_branch:s.branch, p_amount:t.balance}); s.approvalState = 'PENDING'; toast('Approval requested. Ask the manager to approve.'); renderCredit(); });
     else if (a === 'checkapproval') await act(b, checkApproval);
     else if (a === 'resetapproval') { s.approvalId = null; s.approvalState = null; renderCredit(); }
@@ -1100,6 +1097,7 @@ function confirmSaleModal(t, items, cid) {
 async function submitSale(confirmed) {
   const s = S.sell, t = sellTotals();
   const items = S.setup.products.filter(p => (s.items[p.id] || 0) > 0).map(p => ({product_id:p.id, qty:s.items[p.id], unit_price:num(s.prices[p.id] ?? p.default_price)}));
+  if (!s.customer) throw new Error('Ilagay muna ang pangalan ng customer sa itaas.');
   if (!items.length) throw new Error('Add at least one item.');
   if (items.some(i => !(i.unit_price >= 0) || s.prices[i.product_id] === '')) throw new Error('Every item needs a price.');
   if (t.total <= 0) throw new Error('Total must be more than ₱0.');
@@ -1160,14 +1158,14 @@ function renderSellDone(v) {
 }
 
 /* ---------- new customer modal ---------- */
-function newCustomerModal(done) {
-  const m = modal(`<h3>Bagong customer</h3><p class="muted small">Kailangan ang pangalan at numero ng cellphone.</p>
-  <form id="ncf"><label class="f">Buong pangalan<input id="ncn" required></label><br>
-  <label class="f">Numero ng cellphone<input id="ncp" required inputmode="tel"></label><br>
+function newCustomerModal(done, pre) {
+  const m = modal(`<h3>Bagong customer</h3><p class="muted small">Pangalan lang ang kailangan. Ilagay ang cellphone kung meron.</p>
+  <form id="ncf"><label class="f">Buong pangalan<input id="ncn" required value="${esc(pre || '')}"></label><br>
+  <label class="f">Numero ng cellphone (puwedeng wala)<input id="ncp" inputmode="tel"></label><br>
   <label class="f">Address (puwedeng wala)<input id="nca"></label><br>
   <label class="f">Uri<select id="ncc">${opts(CATEGORIES, 'REGULAR')}</select></label><br>
   <div class="row"><button class="btn pri grow" type="submit">I-save ang customer</button><button class="btn ghost" type="button" id="ncx">Kanselahin</button></div></form>
-  <p class="small muted" style="margin-bottom:0">New customers start with no credit limit, so the first credit sale needs approval until the owner sets their limit.</p>`);
+  <p class="small muted" style="margin-bottom:0">Cash lang muna ang bagong customer. Ang may-ari ang magbibigay ng limit sa utang.</p>`);
   $('#ncx', m).onclick = () => m.remove();
   $('#ncf', m).onsubmit = ev => { ev.preventDefault(); act($('button[type=submit]', m), async () => {
     const name = $('#ncn', m).value.trim();
