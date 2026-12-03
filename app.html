@@ -372,7 +372,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '107';
+const APP_VER = '108';
 (function () {
   const check = async () => {
     try {
@@ -386,7 +386,7 @@ const APP_VER = '107';
       location.replace(location.pathname + '?v=' + m[1] + '&r=' + Date.now() + location.hash);
     } catch (e) {}
   };
-  setTimeout(check, 3000); setTimeout(check, 50000); setTimeout(check, 110000); setTimeout(check, 200000);
+  setTimeout(check, 3000); setTimeout(check, 50000); setTimeout(check, 110000); setTimeout(check, 200000); setInterval(check, 300000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
 })();
 "use strict";
