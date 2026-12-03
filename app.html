@@ -372,7 +372,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '99';
+const APP_VER = '100';
 (function () {
   const check = async () => {
     try {
@@ -446,7 +446,7 @@ async function act(btn, fn) {           // run an async action with a disabled b
 }
 const opts = (list, sel) => list.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(sel) ? ' selected' : ''}>${esc(l)}</option>`).join('');
 const statusPill = s => ({PAID:'<span class="pill good">Bayad na</span>',PARTIALLY_PAID:'<span class="pill warn">Kulang pa ang bayad</span>',UNPAID:'<span class="pill bad">Hindi pa bayad</span>',
-  RECEIVED:'<span class="pill good">Natanggap na ang stock</span>',PARTIALLY_RECEIVED:'<span class="pill warn">Kulang pa ang natanggap</span>',PENDING:'<span class="pill mute">Hindi pa natatanggap</span>'}[s] || esc(s));
+  RECEIVED:'<span class="pill good">✓ Natanggap na ang stock</span>',PARTIALLY_RECEIVED:'<span class="pill warn">Kulang pa ang natanggap</span>',PENDING:'<span class="pill bad">⚠ Hindi pa natatanggap</span>'}[s] || esc(s));
 
 /* ---------- state ---------- */
 const S = {me:null, setup:null, stock:[], route:'', sell:null, collect:null, cust:null, sup:null};
