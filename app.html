@@ -372,7 +372,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '110';
+const APP_VER = '111';
 (function () {
   const check = async () => {
     try {
@@ -817,7 +817,7 @@ async function uploadProof(file) {
   if (error) throw new Error('Hindi na-upload ang screenshot: ' + error.message);
   return path;
 }
-const proofField = (inputId, prevId) => `<label class="f" style="grid-column:1/-1">📷 Screenshot ng bayad (kailangan)<input type="file" id="${inputId}" accept="image/*"></label><div id="${prevId}" style="grid-column:1/-1"></div>
+const proofField = (inputId, prevId) => `<div class="f" style="grid-column:1/-1">Screenshot o litrato ng resibo ng bayad (kailangan)<div class="row" style="gap:8px;margin-top:4px"><label class="btn pri grow" style="text-align:center;cursor:pointer">📷 Kunan ng litrato<input type="file" id="${inputId}Cam" accept="image/*" capture="environment" hidden></label><label class="btn grow" style="text-align:center;cursor:pointer">🖼 Pumili sa gallery<input type="file" id="${inputId}" accept="image/*" hidden></label></div></div><div id="${prevId}" style="grid-column:1/-1"></div>
   <div style="grid-column:1/-1"><button type="button" class="btn sm ghost" id="${inputId}Skip">Walang screenshot?</button>
     <div id="${inputId}SkipBox" style="display:none;margin-top:8px"><label class="f">Bakit walang screenshot?<input id="${inputId}Why" placeholder="hal. nakita ko na sa GCash app ko"></label>
     ${has('MANAGER', 'ACCOUNTANT') ? `<label class="item" style="grid-template-columns:auto 1fr;margin-top:6px;cursor:pointer"><input type="checkbox" id="${inputId}Conf"><span>✓ Na-confirm ko na sa GCash/bank ko na pumasok ang bayad (hindi na ito ilalagay sa “hindi pa na-verify”)</span></label>` : '<div class="small muted" style="margin-top:4px">Mananatili itong “hindi pa na-verify” hanggang matingnan ng manager.</div>'}</div></div>`;
@@ -826,10 +826,11 @@ function bindProof(inputId, prevId, holder) {
   let url = null;
   const show = () => { if (url) { URL.revokeObjectURL(url); url = null; } pv.innerHTML = holder.proofFile ? '' : '<div class="small muted">Wala pang screenshot.</div>';
     if (holder.proofFile) { url = URL.createObjectURL(holder.proofFile); pv.innerHTML = `<img src="${url}" alt="Screenshot ng bayad" style="max-width:100%;max-height:220px;border-radius:8px;border:1px solid var(--line)"><div class="small" style="color:var(--good)">✓ Handa na ang screenshot</div>`; } };
-  inp.onchange = e => { holder.proofFile = e.target.files[0] || null; holder.proofPath = null; if (holder.proofFile) { holder.noProof = false; sync(); } show(); };
+  const cam = $('#' + inputId + 'Cam');
+  inp.onchange = cam.onchange = e => { holder.proofFile = e.target.files[0] || null; holder.proofPath = null; if (holder.proofFile) { holder.noProof = false; sync(); } show(); };
   const sk = $('#' + inputId + 'Skip'), box = $('#' + inputId + 'SkipBox'), why = $('#' + inputId + 'Why'), conf = $('#' + inputId + 'Conf');
   const sync = () => { box.style.display = holder.noProof ? '' : 'none'; sk.textContent = holder.noProof ? '← Maglagay na lang ng screenshot' : 'Walang screenshot?'; why.value = holder.noWhy || ''; if (conf) conf.checked = !!holder.noConf; };
-  sk.onclick = () => { holder.noProof = !holder.noProof; if (holder.noProof) { holder.proofFile = null; holder.proofPath = null; inp.value = ''; show(); } sync(); };
+  sk.onclick = () => { holder.noProof = !holder.noProof; if (holder.noProof) { holder.proofFile = null; holder.proofPath = null; inp.value = ''; cam.value = ''; show(); } sync(); };
   why.oninput = () => holder.noWhy = why.value; if (conf) conf.onchange = () => holder.noConf = conf.checked;
   sync(); show();
 }
