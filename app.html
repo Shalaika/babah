@@ -151,7 +151,7 @@ details.more summary{cursor:pointer;font-weight:700;color:var(--muted);padding:6
 .tempty{text-align:center;padding:36px 16px;background:var(--surface);border:1.5px dashed var(--line);border-radius:18px;color:var(--muted);display:flex;flex-direction:column;gap:6px;align-items:center}
 .tempty svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.6}
 .tempty b{color:var(--ink);font-size:1.05rem}
-@media (min-width:701px){#view .tlist,#view .tstats,#view .tday,#view .tnet{max-width:720px}}
+@media (min-width:701px){#view .tlist,#view .tstats,#view .tday,#view .tnet,#view .txx{max-width:720px}}
 .xchip.on{background:var(--ink);color:#fff;border:1px solid var(--ink)}
 #rbox .chip{padding:6px 14px;min-height:36px;font-size:.88rem}#rbox input[type=date],#rbox #rq{min-height:40px;padding:6px 10px;font-size:.92rem}
 #rbox .rtable{font-size:.86rem}#rbox .rtable td,#rbox .rtable th{padding-left:8px;padding-right:8px}#rbox .rtable td{white-space:nowrap}
@@ -372,7 +372,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '104';
+const APP_VER = '105';
 (function () {
   const check = async () => {
     try {
@@ -673,8 +673,8 @@ async function vHome(v) {
     if (isToday && num(X.cust_overdue) > 0) alerts.push(`<a class="notice info" href="#customers" style="display:block;text-decoration:none;color:inherit"><b>👥 Dapat singilin:</b> ${pesoS(X.cust_overdue)} mula sa ${X.cust_overdue_n} customer na lampas na sa due →</a>`);
     const cards = [`<div class="stat"><div class="k">Tubo ${when}</div><div class="v num" style="color:${tubo < 0 ? 'var(--bad)' : 'var(--good)'}">${pn(tubo)}</div><div class="small muted">Benta ${pesoS(X.benta)} − puhunan ${pesoS(X.puhunan)} − gastos ${pesoS(X.gastos)}</div></div>`];
     if ((X.top || []).length) cards.push(`<div class="stat"><div class="k">🔥 Pinakamabenta ${when}</div>${X.top.map((t, i) => `<div style="margin-top:4px"><b>${i + 1}. ${esc(t.nm)}</b> <span class="muted">· ${t.q} pc</span></div>`).join('')}</div>`);
-    if ((X.methods || []).length) cards.push(`<div class="stat"><div class="k">Pera ayon sa paraan</div>${X.methods.map(m => `<div style="margin-top:4px"><b>${esc(m.method)}</b>: <span style="color:var(--good)">+${pesoS(m.in)}</span> <span style="color:var(--bad)">−${pesoS(m.out)}</span> = <b>${pn(num(m.in) - num(m.out))}</b></div>`).join('')}</div>`);
-    return alerts.map(x => `<div style="margin-bottom:8px">${x}</div>`).join('') + `<div class="grid" style="margin:8px 0 12px">${cards.join('')}</div>`; })();
+    if ((X.methods || []).length > 1) cards.push(`<div class="stat"><div class="k">Pera ayon sa paraan</div>${X.methods.map(m => `<div style="margin-top:4px"><b>${esc(m.method)}</b>: <span style="color:var(--good)">+${pesoS(m.in)}</span> <span style="color:var(--bad)">−${pesoS(m.out)}</span> = <b>${pn(num(m.in) - num(m.out))}</b></div>`).join('')}</div>`);
+    return `<div class="txx">${alerts.map(x => `<div style="margin-bottom:8px">${x}</div>`).join('')}<div class="grid" style="margin:8px 0 12px">${cards.join('')}</div></div>`; })();
   v.innerHTML = `${pending ? `<a class="notice info" href="#approvals" style="display:block;margin-bottom:8px;text-decoration:none;color:inherit"><b>${pending}</b> na hiling ang naghihintay ng approval →</a>` : ''}
   <div class="tday"><button id="tprev" aria-label="Nakaraang araw">‹</button>
     <label class="tdl"><span>${esc(dlabel)}</span><i>▾</i><input type="date" id="tdate" value="${st.date}" max="${manilaToday()}"></label>
