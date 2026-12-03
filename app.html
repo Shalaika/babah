@@ -372,7 +372,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '103';
+const APP_VER = '104';
 (function () {
   const check = async () => {
     try {
@@ -655,6 +655,7 @@ async function vHome(v) {
   let pending = 0;
   if (has('MANAGER')) { try { pending = (await rpc('api_approvals')).pending.length; } catch (e) {} }
   const rows = await rpc('api_transactions', {p_from:st.date, p_to:st.date});
+  let X = null; if (has('MANAGER','ACCOUNTANT')) { try { X = await rpc('api_home_extras', {p_date:st.date}); } catch (e) {} }
   const quick = [['sell','🛒 Benta'],['collect','💵 Singil'],['expenses','🧾 Gastos'],['suppliers','🚚 Loading'],['hiram','📦 Hiram']].filter(q => TABS.find(t => t.id === q[0] && t.ok()));
   const live = rows.filter(r => !r.voided), sum = k => live.filter(r => r.kind === k).reduce((a, r) => a + Number(r.amount || 0), 0);
   const labas = sum('GASTOS') + sum('BAYAD_SUPPLIER');
@@ -664,6 +665,16 @@ async function vHome(v) {
   const dlabel = (isToday ? 'Ngayon · ' : '') + (() => { const d = new Date(st.date + 'T00:00:00Z'); return ['January','February','March','April','May','June','July','August','September','October','November','December'][d.getUTCMonth()] + ' ' + d.getUTCDate() + ', ' + d.getUTCFullYear(); })();
   const TXI = {BENTA:'sell', SINGIL:'collect', LOADING:'suppliers', BAYAD_SUPPLIER:'expenses', GASTOS:'expenses', TANGKE:'hiram', STOCK:'stock'};
   const net = sum('SINGIL') - labas;
+  const xbox = (() => { if (!X) return '';
+    const pn = n => (n < 0 ? '−' : '') + pesoS(Math.abs(n)), when = isToday ? 'ngayon' : 'sa araw na ito';
+    const tubo = num(X.benta) - num(X.puhunan) - num(X.gastos), alerts = [];
+    if ((X.low || []).length) alerts.push(`<a class="notice warn" href="#stock" style="display:block;text-decoration:none;color:inherit"><b>⚠ Malapit nang maubos:</b> ${X.low.map(l => `${esc(l.nm)} (${l.st <= 0 ? 'ubos na' : l.st + ' na lang, ~' + l.days + ' araw'})`).join(' · ')} →</a>`);
+    if (isToday && (X.sup_due || []).length) alerts.push(`<a class="notice bad" href="#suppliers" style="display:block;text-decoration:none;color:inherit"><b>🚚 Dapat bayaran na sa supplier: ${pesoS(X.sup_due_total)}</b><br>${X.sup_due.map(d => `${esc(d.supplier_name)} ${esc(d.loading_ref)} · ${pesoS(d.amt)} · ${d.late > 0 ? 'lampas ' + d.late + ' araw' : 'due ngayon'}`).join('<br>')} →</a>`);
+    if (isToday && num(X.cust_overdue) > 0) alerts.push(`<a class="notice info" href="#customers" style="display:block;text-decoration:none;color:inherit"><b>👥 Dapat singilin:</b> ${pesoS(X.cust_overdue)} mula sa ${X.cust_overdue_n} customer na lampas na sa due →</a>`);
+    const cards = [`<div class="stat"><div class="k">Tubo ${when}</div><div class="v num" style="color:${tubo < 0 ? 'var(--bad)' : 'var(--good)'}">${pn(tubo)}</div><div class="small muted">Benta ${pesoS(X.benta)} − puhunan ${pesoS(X.puhunan)} − gastos ${pesoS(X.gastos)}</div></div>`];
+    if ((X.top || []).length) cards.push(`<div class="stat"><div class="k">🔥 Pinakamabenta ${when}</div>${X.top.map((t, i) => `<div style="margin-top:4px"><b>${i + 1}. ${esc(t.nm)}</b> <span class="muted">· ${t.q} pc</span></div>`).join('')}</div>`);
+    if ((X.methods || []).length) cards.push(`<div class="stat"><div class="k">Pera ayon sa paraan</div>${X.methods.map(m => `<div style="margin-top:4px"><b>${esc(m.method)}</b>: <span style="color:var(--good)">+${pesoS(m.in)}</span> <span style="color:var(--bad)">−${pesoS(m.out)}</span> = <b>${pn(num(m.in) - num(m.out))}</b></div>`).join('')}</div>`);
+    return alerts.map(x => `<div style="margin-bottom:8px">${x}</div>`).join('') + `<div class="grid" style="margin:8px 0 12px">${cards.join('')}</div>`; })();
   v.innerHTML = `${pending ? `<a class="notice info" href="#approvals" style="display:block;margin-bottom:8px;text-decoration:none;color:inherit"><b>${pending}</b> na hiling ang naghihintay ng approval →</a>` : ''}
   <div class="tday"><button id="tprev" aria-label="Nakaraang araw">‹</button>
     <label class="tdl"><span>${esc(dlabel)}</span><i>▾</i><input type="date" id="tdate" value="${st.date}" max="${manilaToday()}"></label>
@@ -674,6 +685,7 @@ async function vHome(v) {
     <div class="tst out"><small>Lumabas</small><b class="num">${pesoS(labas)}</b></div>
   </div>
   <div class="tnet"><span>Pera sa kamay ${isToday ? 'ngayon' : 'sa araw na ito'}</span><b class="num ${net < 0 ? 'neg' : ''}">${net < 0 ? '−' : ''}${pesoS(Math.abs(net))}</b></div>
+  ${xbox}
   <div class="chips tchips">${TX_FILTERS.map(f => { const n = rows.filter(r => f[0] === 'ALL' || r.kind === f[0] || (f[0] === 'SUPPLIER' && (r.kind === 'LOADING' || r.kind === 'BAYAD_SUPPLIER')) || (f[0] === 'TANGKE' && (r.kind === 'TANGKE' || r.kind === 'STOCK'))).length; return `<button class="chip ${st.f === f[0] ? 'on' : ''}" data-f="${f[0]}">${f[1]}${n ? ` <em>${n}</em>` : ''}</button>`; }).join('')}</div>
   <div class="tlist">${shown.length ? shown.map((r, i) => {
     const k = TX_KIND[r.kind] || ['•', r.kind, 'var(--muted)'], t = new Date(r.ts).toLocaleTimeString('en-PH', {hour:'numeric', minute:'2-digit', timeZone:'Asia/Manila'});
