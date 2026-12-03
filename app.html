@@ -175,10 +175,10 @@ details.more summary{cursor:pointer;font-weight:700;color:var(--muted);padding:6
 .rcard .h{display:flex;justify-content:space-between;gap:8px;font-weight:700}.rcard .g{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;margin-top:6px;font-size:.82rem}.rcard .g span{color:var(--muted)}.rcard .g b{display:block;color:var(--ink);font-weight:600;overflow-wrap:anywhere}
 .rtot{display:flex;justify-content:space-between;font-weight:800;padding:10px 12px;border-radius:12px;background:var(--ink);color:#fff;margin-top:8px}
 #docrep{position:fixed;inset:0;z-index:90;background:#e9edf2;overflow:auto;padding:12px}
-#docrep .dbar{position:sticky;top:0;display:flex;gap:8px;flex-wrap:wrap;margin:0 auto 12px;max-width:980px;z-index:2}
-#docrep .page{background:#fff;color:#111;max-width:980px;margin:0 auto;padding:28px 30px;border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.18);font-family:Georgia,'Times New Roman',serif}
+#docrep .dbar{position:sticky;top:0;display:flex;gap:8px;flex-wrap:wrap;margin:0 auto 12px;max-width:1280px;z-index:2}
+#docrep .page{background:#fff;color:#111;max-width:1280px;overflow-x:auto;margin:0 auto;padding:28px 30px;border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.18);font-family:Georgia,'Times New Roman',serif}
 #docrep h1{font-size:1.5rem;margin:0}#docrep .sub{color:#555;font-size:.9rem;margin:2px 0 14px}#docrep hr{border:0;border-top:2px solid #111;margin:10px 0 14px}
-#docrep table{border-collapse:collapse;width:100%;font-size:.8rem;font-family:Arial,Helvetica,sans-serif}#docrep th{background:#eef1f5;text-align:left;padding:6px 7px;border:1px solid #bbb}#docrep td{padding:5px 7px;border:1px solid #ccc;vertical-align:top}
+#docrep table{border-collapse:collapse;width:100%;font-size:.8rem;font-family:Arial,Helvetica,sans-serif}#docrep th{background:#eef1f5;text-align:left;padding:6px 7px;border:1px solid #bbb}#docrep td{padding:5px 7px;border:1px solid #ccc;vertical-align:top;white-space:nowrap}#docrep td.wrap{white-space:normal;min-width:180px}
 #docrep td.r,#docrep th.r{text-align:right}#docrep tfoot td{font-weight:700;background:#f6f7f9}#docrep .sum{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}#docrep .sum div{border:1px solid #bbb;padding:8px 12px;min-width:130px}#docrep .sum small{display:block;color:#555;font-family:Arial,sans-serif;font-size:.7rem;text-transform:uppercase}
 #docrep .sig{display:flex;gap:40px;margin-top:46px;font-family:Arial,sans-serif;font-size:.8rem}#docrep .sig div{flex:1;border-top:1px solid #111;padding-top:4px;text-align:center}
 @media print{body.printing #app,body.printing #toast,body.printing .modal-bg{display:none!important}body.printing{background:#fff}#docrep{position:static;background:#fff;padding:0;overflow:visible}#docrep .dbar{display:none}#docrep .page{box-shadow:none;max-width:none;padding:0}}
@@ -376,7 +376,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '118';
+const APP_VER = '119';
 (function () {
   const check = async () => {
     try {
@@ -1784,7 +1784,8 @@ const REPORTS = [['BENTA','🛒','Benta',true],['SINGIL','💵','Singil',true],[
 function openReportDoc(rk, st, cols, rows) {
   const VAL = {PAID:'Bayad na', PARTIALLY_PAID:'Kulang ang bayad', UNPAID:'Walang bayad', COUNTER:'Counter', ONLINE:'Online', DELIVERY:'Deliver', RECEIVED:'Natanggap na', PENDING:'Hindi pa dumarating', PARTIAL:'Bahagya', CANCELLED:'Kinansela',
     CASH:'Cash', GCASH:'GCash', MAYA:'Maya', BANK_TRANSFER:'Bank transfer', CHEQUE:'Tseke'};
-  const HEAD = {Items:'Mga item', Total:'Kabuuan', Discount:'Tawad', Branch:'Sangay', Customer:'Customer', Status:'Bayad', Stock:'Stock', Due:'Due', Paano:'Paano'};
+  const HEAD = {Items:'Mga item', Total:'Kabuuan', Discount:'Tawad', Branch:'Sangay', Customer:'Customer', Status:'Kalagayan', Stock:'Stock', Due:'Due', Paano:'Paano'};
+  const WRAP = {Detalye:1, Dahilan:1, Tala:1, Address:1};
   const hd = k => HEAD[k] || k;
   const LINES = {Items:1, 'Ipinambayad sa':1, 'Para sa loading':1, Resibo:1};
   const fv = (val, f) => val === null || val === undefined || val === '' ? '' : f === 'peso' ? peso(val) : (VAL[String(val)] || String(val));
@@ -1796,7 +1797,7 @@ function openReportDoc(rk, st, cols, rows) {
     <div class="sub" style="${word ? 'color:#555;margin:2px 0 8px' : ''}"><b>Ulat: ${esc(rk[2])}</b> · ${esc(period)}<br>Sangay: ${esc(S.me.branch_name || '')} · Inihanda ni ${esc(S.me.name)} noong ${esc(new Date().toLocaleString('fil-PH', {timeZone:'Asia/Manila', dateStyle:'long', timeStyle:'short'}))}</div><hr>
     <div class="sum" style="${word ? 'margin-bottom:10px' : ''}"><div style="${word ? 'border:1px solid #999;padding:6px 10px;display:inline-block;margin-right:8px' : ''}"><small>Bilang ng tala</small><b>${rows.length}</b></div>${cols.map((c, i) => sums[i] !== null ? `<div style="${word ? 'border:1px solid #999;padding:6px 10px;display:inline-block;margin-right:8px' : ''}"><small>${esc(hd(c[0]))}</small><b>${peso(sums[i])}</b></div>` : '').join('')}</div>
     <table border="1" cellspacing="0" cellpadding="4" style="border-collapse:collapse;width:100%;font-size:${word ? '9pt' : '.8rem'}"><thead><tr>${cols.map(c => `<th class="${c[1] === 'peso' || c[1] === 'int' ? 'r' : ''}" style="background:#eef1f5;text-align:${c[1] === 'peso' || c[1] === 'int' ? 'right' : 'left'}">${esc(hd(c[0]))}</th>`).join('')}</tr></thead>
-    <tbody>${rows.map(r => `<tr>${cols.map(c => `<td class="${c[1] === 'peso' || c[1] === 'int' ? 'r' : ''}" style="vertical-align:top;${c[1] === 'peso' || c[1] === 'int' ? 'text-align:right' : ''}">${cell(r[c[0]], c[1], c[0])}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length}">Walang tala.</td></tr>`}</tbody>
+    <tbody>${rows.map(r => `<tr>${cols.map(c => `<td class="${c[1] === 'peso' || c[1] === 'int' ? 'r' : ''}${WRAP[c[0]] ? ' wrap' : ''}" style="vertical-align:top;white-space:${WRAP[c[0]] ? 'normal' : 'nowrap'};${c[1] === 'peso' || c[1] === 'int' ? 'text-align:right' : ''}">${cell(r[c[0]], c[1], c[0])}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length}">Walang tala.</td></tr>`}</tbody>
     ${sums.some(x => x !== null) ? `<tfoot><tr>${cols.map((c, i) => `<td class="${sums[i] !== null ? 'r' : ''}" style="font-weight:bold;${sums[i] !== null ? 'text-align:right' : ''}">${i === 0 ? 'KABUUAN' : sums[i] !== null ? peso(sums[i]) : ''}</td>`).join('')}</tr></tfoot>` : ''}</table>
     <div class="sig"><div>Inihanda ni</div><div>Sinuri ni</div><div>Inaprubahan ni</div></div>`;
   const el = document.createElement('div'); el.id = 'docrep';
