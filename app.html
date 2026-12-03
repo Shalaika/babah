@@ -284,6 +284,8 @@ th{font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--mu
 td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 td.r,th.r{text-align:right}
 .scroll{overflow-x:auto}
+.cartgrid{display:grid;gap:8px;margin-top:6px}.cartgrid .item{margin-top:0!important;padding:8px 12px!important}.cartgrid .item .lt{color:var(--ink)}.cartgrid .xchip{padding:4px 10px;min-height:30px;font-size:.78rem}
+@media(min-width:900px){.cartgrid{grid-template-columns:1fr 1fr}}
 .item{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .item:last-child{border-bottom:0}
 .item .nm{font-weight:600}
@@ -383,7 +385,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '124';
+const APP_VER = '126';
 (function () {
   const check = async () => {
     try {
@@ -920,7 +922,7 @@ function renderLines() {
   const cartRow = p => {
     const q = s.items[p.id] || 0, edit = s.editPrice[p.id];
     return `<div class="item"><div><div class="nm">${esc(prodName(p))}</div>
-      <div class="pr small">${edit ? `<span class="muted">₱</span><input class="price num" data-price="${p.id}" inputmode="decimal" placeholder="Presyo" value="${esc(priceOf(p))}">` : `<span class="num">${peso(num(priceOf(p)))}</span> <button class="plink" data-a="editprice" data-p="${p.id}" aria-label="baguhin ang presyo">✎</button>`}</div></div>
+      <div class="pr small">${edit ? `<span class="muted">₱</span><input class="price num" data-price="${p.id}" inputmode="decimal" placeholder="Presyo" value="${esc(priceOf(p))}">` : `<span class="num">${peso(num(priceOf(p)))}</span> <button class="plink" data-a="editprice" data-p="${p.id}" aria-label="baguhin ang presyo">✎</button>`}${edit ? '' : ` <span class="muted">× ${q} =</span> <b class="num lt">${peso(q * num(priceOf(p)))}</b>`}</div></div>
       <div class="stepper"><button data-a="dec" data-p="${p.id}" aria-label="bawas">−</button><input class="qty num" data-qty="${p.id}" inputmode="numeric" value="${q}" aria-label="bilang"><button data-a="inc" data-p="${p.id}" aria-label="dagdag">+</button></div>
       <div class="xchips"><button class="xchip ${(s.swap[p.id] || 0) > 0 ? 'on' : ''}" data-a="swap" data-p="${p.id}">🔁 Palit-tangke ${(s.swap[p.id] || 0)}/${q}</button>${(s.lend[p.id] || 0) > 0 ? '' : `<button class="xchip" data-a="lend" data-p="${p.id}">📦 Hiram ang tangke</button>`}${(s.lend[p.id] || 0) > 0 ? `<div class="lendbox"><span class="lt">📦 Hiram</span><span class="lstep"><button data-a="lendm" data-p="${p.id}" aria-label="bawas hiram">−</button><b class="ln num">${s.lend[p.id]}</b><button data-a="lend" data-p="${p.id}" aria-label="dagdag hiram">+</button></span></div>` : ''}</div></div>`;
   };
@@ -937,7 +939,7 @@ function renderLines() {
     + `<div class="chips" style="margin-top:8px">${['ALL'].concat(brands).map(b => `<button class="chip ${s.brand === b ? 'on' : ''}" data-a="brand" data-v="${esc(b)}">${b === 'ALL' ? 'Lahat' : esc(b)}${b !== 'ALL' && picked(b) ? ' <span class="dot">' + picked(b) + '</span>' : ''}</button>`).join('')}</div>`
     + `<div class="ptiles">${shown.map(tile).join('') || '<div class="muted small" style="grid-column:1/-1;padding:8px 0">Walang nahanap. Subukan ang ibang salita o brand.</div>'}</div>`
     + (hiddenOos.length ? `<button class="btn sm ghost" data-a="oos" style="margin-top:8px">+ ${hiddenOos.length} na ubos na ang stock</button>` : (s.showOOS && !sq.length ? '<button class="btn sm ghost" data-a="oos" style="margin-top:8px">− Itago ang ubos na</button>' : ''))
-    + (cart.length ? `<div class="small muted" style="margin:12px 0 2px">🛒 Napili (${cart.length})</div>` + cart.map(cartRow).join('') : '');
+    + (cart.length ? `<div class="small muted" style="margin:12px 0 2px">🛒 Napili (${cart.length})</div>` + '<div class="cartgrid">' + cart.map(cartRow).join('') + '</div>' : '');
   const ch = box.querySelector('.chips'), on = ch && ch.querySelector('.chip.on'); if (on) ch.scrollLeft = on.offsetLeft - ch.clientWidth / 2 + on.clientWidth / 2;
 }
 function calcModal() {
