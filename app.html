@@ -376,7 +376,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '112';
+const APP_VER = '113';
 (function () {
   const check = async () => {
     try {
@@ -821,7 +821,7 @@ async function uploadProof(file) {
   if (error) throw new Error('Hindi na-upload ang screenshot: ' + error.message);
   return path;
 }
-const proofField = (inputId, prevId) => `<div class="f" style="grid-column:1/-1">Screenshot o litrato ng resibo ng bayad (kailangan)<div class="row" style="gap:8px;margin-top:4px"><label class="btn pri grow" style="text-align:center;cursor:pointer">📷 Kunan ng litrato<input type="file" id="${inputId}Cam" accept="image/*" capture="environment" hidden></label><label class="btn grow" style="text-align:center;cursor:pointer">🖼 Pumili sa gallery<input type="file" id="${inputId}" accept="image/*" hidden></label></div></div><div id="${prevId}" style="grid-column:1/-1"></div>
+const proofField = (inputId, prevId) => `<div class="f" style="grid-column:1/-1">Screenshot o litrato ng bayad (kailangan)<span class="small muted" style="font-weight:400">Puwede ang screenshot, papel na resibo, o cellphone ng customer na kita ang resibo.</span><div class="row" style="gap:8px;margin-top:4px"><label class="btn pri grow" style="text-align:center;cursor:pointer">📷 Kunan ng litrato<input type="file" id="${inputId}Cam" accept="image/*" capture="environment" hidden></label><label class="btn grow" style="text-align:center;cursor:pointer">🖼 Pumili sa gallery<input type="file" id="${inputId}" accept="image/*" hidden></label></div></div><div id="${prevId}" style="grid-column:1/-1"></div>
   <div style="grid-column:1/-1"><button type="button" class="btn sm ghost" id="${inputId}Skip">Walang screenshot?</button>
     <div id="${inputId}SkipBox" style="display:none;margin-top:8px"><label class="f">Bakit walang screenshot?<input id="${inputId}Why" placeholder="hal. nakita ko na sa GCash app ko"></label>
     ${has('MANAGER', 'ACCOUNTANT') ? `<label class="item" style="grid-template-columns:auto 1fr;margin-top:6px;cursor:pointer"><input type="checkbox" id="${inputId}Conf"><span>✓ Na-confirm ko na sa GCash/bank ko na pumasok ang bayad (hindi na ito ilalagay sa “hindi pa na-verify”)</span></label>` : '<div class="small muted" style="margin-top:4px">Mananatili itong “hindi pa na-verify” hanggang matingnan ng manager.</div>'}</div></div>`;
