@@ -385,7 +385,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '130';
+const APP_VER = '131';
 (function () {
   const check = async () => {
     try {
@@ -1713,6 +1713,11 @@ async function vDashboard(v) {
    <div class="stat"><div class="k">GCash / Maya</div><div class="v" style="${NEG(cp.wallet)}">${peso(cp.wallet)}</div></div>
    <div class="stat"><div class="k">Kabuuang pera</div><div class="v" style="${NEG(num(cp.cash) + num(cp.bank) + num(cp.wallet))}">${peso(num(cp.cash) + num(cp.bank) + num(cp.wallet))}</div></div>
    <div class="stat"><div class="k">Halaga ng stock</div><div class="v">${peso(stockVal)}</div></div></div>
+  ${(cp.held || []).length ? `<div class="sec"><h2>🧑‍🔧 Hawak ng staff (hindi pa nai-remit)</h2><span class="tag">cash na natanggap nila</span></div>
+  <div class="card scroll"><table><thead><tr><th>Staff</th><th class="r">Dapat i-remit</th><th></th></tr></thead><tbody>${cp.held.map(h => `<tr><td><b>${esc(h.name)}</b></td><td class="r num"><b>${peso(h.held)}</b></td><td class="r"><button class="btn sm pri" data-remit="${h.employee_id}" data-name="${esc(h.name)}" data-held="${h.held}">I-remit</button></td></tr>`).join('')}
+  <tr><td><b>Kabuuan</b></td><td class="r num"><b>${peso(cp.held.reduce((a, h) => a + num(h.held), 0))}</b></td><td></td></tr></tbody></table></div>
+  <p class="muted small" style="margin:4px 0 0">Kasama pa ito sa "Cash" sa taas, pero nasa kamay pa ng staff. Pindutin ang I-remit pagdating nila at ilagay ang inabot.</p>` : ''}
+  ${(cp.remits || []).length ? `<div class="sec"><h3 style="margin:0">Mga huling remit</h3></div><div class="card scroll"><table><thead><tr><th>Kailan</th><th>Staff</th><th class="r">Dapat</th><th class="r">Inabot</th><th class="r">Pagkakaiba</th><th>Tala</th></tr></thead><tbody>${cp.remits.map(x => `<tr><td>${esc(new Date(x.created_at).toLocaleString('fil-PH', {timeZone:'Asia/Manila', dateStyle:'medium', timeStyle:'short'}))}</td><td>${esc(x.name)}</td><td class="r num">${peso(x.settled_amount)}</td><td class="r num">${peso(x.handed_amount)}</td><td class="r num"><b style="color:${num(x.diff) === 0 ? 'var(--good)' : 'var(--bad)'}">${num(x.diff) === 0 ? '✓ tama' : (num(x.diff) > 0 ? 'sobra ' : 'kulang ') + peso(Math.abs(num(x.diff)))}</b></td><td>${esc(x.note || '')}</td></tr>`).join('')}</tbody></table></div>` : ''}
   ${num(cp.cash) < 0 ? '<div class="notice warn">Negatibo ang cash dahil may binayaran sa supplier na wala pang naitalang puhunan. Pindutin ang <b>Dagdag puhunan</b> kung galing sa bulsa mo ang pera.</div>' : ''}
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button class="btn sm pri" id="capIn">➕ Dagdag puhunan</button><button class="btn sm" id="capOut">➖ Kuha ng may-ari</button><button class="btn sm" id="cashCnt">🧾 Bilang ng pera</button></div>
   ${(cp.counts || []).length ? `<div class="card scroll"><table><thead><tr><th>Binilang</th><th>Nagbilang</th><th class="r">Dapat (cash)</th><th class="r">Binilang (cash)</th><th class="r">Pagkakaiba</th><th>Dahilan</th></tr></thead><tbody>${cp.counts.map(x => `<tr><td>${esc(new Date(x.counted_at).toLocaleString('fil-PH', {timeZone:'Asia/Manila', dateStyle:'medium', timeStyle:'short'}))}</td><td>${esc(x.by_name || '')}</td><td class="r num">${peso(x.expected_cash)}</td><td class="r num">${peso(x.counted_cash)}</td><td class="r num"><b style="color:${num(x.diff_cash) === 0 ? 'var(--good)' : 'var(--bad)'}">${num(x.diff_cash) === 0 ? '✓ tama' : (num(x.diff_cash) > 0 ? 'sobra ' : 'kulang ') + peso(Math.abs(num(x.diff_cash)))}</b></td><td>${esc(x.reason || '')}</td></tr>`).join('')}</tbody></table></div>` : ''}
@@ -1766,6 +1771,21 @@ async function vDashboard(v) {
       await rpc('api_capital_add', {p_kind:kind, p_amount:Number($('#cfa', m).value), p_method:$('#cfm', m).value, p_note:$('#cfn', m).value, p_date:$('#cfd', m).value, p_key:key});
       m.remove(); toast('Naitala na.'); vDashboard(v); }); };
   };
+  $$('[data-remit]', v).forEach(btn => btn.onclick = () => {
+    const id = Number(btn.dataset.remit), held = num(btn.dataset.held), nm = btn.dataset.name;
+    const m = modal(`<h3>I-remit ni ${esc(nm)}</h3><form id="rmf">
+      <div class="row between" style="margin:4px 0"><span class="muted">Dapat i-remit</span><b class="num">${peso(held)}</b></div>
+      <label class="f">Inabot na pera (₱)<input id="rma" type="number" min="0" step="0.01" inputmode="decimal" required></label>
+      <div id="rmd" class="notice" hidden style="margin-top:8px"></div>
+      <label class="f">Tala (optional)<input id="rmn" maxlength="200" placeholder="hal. kulang dahil sukli"></label>
+      <div style="display:flex;gap:8px;margin-top:10px"><button class="btn pri" type="submit">I-save</button><button class="btn" type="button" id="rmx">Kanselahin</button></div></form>`);
+    const key = uuid(); $('#rmx', m).onclick = () => m.remove();
+    $('#rma', m).oninput = () => { const x = $('#rma', m).value, d = $('#rmd', m); d.hidden = x === ''; const diff = Math.round((Number(x) - held) * 100) / 100;
+      d.className = 'notice ' + (diff === 0 ? 'good' : 'warn'); d.textContent = diff === 0 ? '✓ Tama' : (diff > 0 ? 'Sobra ' : 'Kulang ') + peso(Math.abs(diff)); };
+    $('#rmf', m).onsubmit = ev => { ev.preventDefault(); act($('button[type=submit]', m), async () => {
+      await rpc('api_remit_save', {p_employee:id, p_handed:Number($('#rma', m).value), p_note:$('#rmn', m).value, p_key:key});
+      m.remove(); toast('Naitala na ang remit.'); vDashboard(v); }); };
+  });
   const cc = $('#cashCnt'); if (cc && cp) cc.onclick = () => {
     const m = modal(`<h3>🧾 Bilang ng pera</h3><p class="muted small" style="margin:0 0 8px">Bilangin ang totoong pera at ilagay dito. Ikukumpara ito sa dapat nasa kamay ayon sa libro.</p><form id="ccf">
       <div class="row between" style="margin:4px 0"><span class="muted">Dapat na cash</span><b class="num">${peso(cp.cash)}</b></div>
