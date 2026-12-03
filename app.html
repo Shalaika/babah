@@ -372,7 +372,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '109';
+const APP_VER = '110';
 (function () {
   const check = async () => {
     try {
@@ -817,14 +817,28 @@ async function uploadProof(file) {
   if (error) throw new Error('Hindi na-upload ang screenshot: ' + error.message);
   return path;
 }
-const proofField = (inputId, prevId) => `<label class="f" style="grid-column:1/-1">📷 Screenshot ng bayad (kailangan)<input type="file" id="${inputId}" accept="image/*"></label><div id="${prevId}" style="grid-column:1/-1"></div>`;
+const proofField = (inputId, prevId) => `<label class="f" style="grid-column:1/-1">📷 Screenshot ng bayad (kailangan)<input type="file" id="${inputId}" accept="image/*"></label><div id="${prevId}" style="grid-column:1/-1"></div>
+  <div style="grid-column:1/-1"><button type="button" class="btn sm ghost" id="${inputId}Skip">Walang screenshot?</button>
+    <div id="${inputId}SkipBox" style="display:none;margin-top:8px"><label class="f">Bakit walang screenshot?<input id="${inputId}Why" placeholder="hal. nakita ko na sa GCash app ko"></label>
+    ${has('MANAGER', 'ACCOUNTANT') ? `<label class="item" style="grid-template-columns:auto 1fr;margin-top:6px;cursor:pointer"><input type="checkbox" id="${inputId}Conf"><span>✓ Na-confirm ko na sa GCash/bank ko na pumasok ang bayad (hindi na ito ilalagay sa “hindi pa na-verify”)</span></label>` : '<div class="small muted" style="margin-top:4px">Mananatili itong “hindi pa na-verify” hanggang matingnan ng manager.</div>'}</div></div>`;
 function bindProof(inputId, prevId, holder) {
   const inp = $('#' + inputId), pv = $('#' + prevId); if (!inp || !pv) return;
   let url = null;
   const show = () => { if (url) { URL.revokeObjectURL(url); url = null; } pv.innerHTML = holder.proofFile ? '' : '<div class="small muted">Wala pang screenshot.</div>';
     if (holder.proofFile) { url = URL.createObjectURL(holder.proofFile); pv.innerHTML = `<img src="${url}" alt="Screenshot ng bayad" style="max-width:100%;max-height:220px;border-radius:8px;border:1px solid var(--line)"><div class="small" style="color:var(--good)">✓ Handa na ang screenshot</div>`; } };
-  inp.onchange = e => { holder.proofFile = e.target.files[0] || null; holder.proofPath = null; show(); };
-  show();
+  inp.onchange = e => { holder.proofFile = e.target.files[0] || null; holder.proofPath = null; if (holder.proofFile) { holder.noProof = false; sync(); } show(); };
+  const sk = $('#' + inputId + 'Skip'), box = $('#' + inputId + 'SkipBox'), why = $('#' + inputId + 'Why'), conf = $('#' + inputId + 'Conf');
+  const sync = () => { box.style.display = holder.noProof ? '' : 'none'; sk.textContent = holder.noProof ? '← Maglagay na lang ng screenshot' : 'Walang screenshot?'; why.value = holder.noWhy || ''; if (conf) conf.checked = !!holder.noConf; };
+  sk.onclick = () => { holder.noProof = !holder.noProof; if (holder.noProof) { holder.proofFile = null; holder.proofPath = null; inp.value = ''; show(); } sync(); };
+  why.oninput = () => holder.noWhy = why.value; if (conf) conf.onchange = () => holder.noConf = conf.checked;
+  sync(); show();
+}
+const proofOk = h => !!h.proofFile || (!!h.noProof && String(h.noWhy || '').trim().length >= 3);
+async function afterPay(h, key, id, proofPath) {
+  try {
+    if (proofPath) await rpc('api_attach_payment_proof', {p_path:proofPath, [key]:id});
+    else if (h.noProof) await rpc('api_waive_payment_proof', {p_reason:h.noWhy, p_confirmed:!!h.noConf, [key]:id});
+  } catch (e) { toast('Naisave ang bayad pero hindi nakabit ang screenshot/dahilan: ' + e.message, true); }
 }
 async function proofUrl(path) {
   const {data, error} = await sb.storage.from('payment-proofs').createSignedUrl(path, 300);
@@ -837,7 +851,7 @@ function verifyModal(done) {
     m.querySelector('.modal').innerHTML = `<h3>💳 Bayad na hindi pa na-verify</h3>
       <div class="notice info">Buksan ang GCash/Maya/bank app mo. Tingnan kung <b>nandoon ang parehong halaga at reference no.</b>, saka pindutin ang “✓ Nakita ko”. Kung wala, huwag i-verify: i-reverse ang bayad sa Transaksyon.</div>
       ${r.rows.length ? r.rows.map(x => `<div class="card" data-pid="${x.payment_id}"><div class="row between"><div><b>${esc(x.customer)}</b><div class="small muted">${esc(x.method)} · Ref ${esc(x.reference_no || '—')}<br>${new Date(x.collected_at).toLocaleString('en-PH', {timeZone:'Asia/Manila', month:'short', day:'numeric', hour:'numeric', minute:'2-digit'})} · tinanggap ni ${esc(x.received_by_name || '—')}</div></div><b class="num" style="font-size:1.1rem">${peso(x.amount)}</b></div>
-        <div class="vimg" style="margin-top:8px">${x.file_path ? `<button class="btn sm ghost" data-view="${esc(x.file_path)}">📷 Tingnan ang screenshot</button>` : '<span class="pill bad">Walang screenshot</span>'}</div>
+        <div class="vimg" style="margin-top:8px">${x.file_path ? `<button class="btn sm ghost" data-view="${esc(x.file_path)}">📷 Tingnan ang screenshot</button>` : `<span class="pill bad">Walang screenshot</span>${x.no_proof_reason ? ` <span class="small">Dahilan: <b>${esc(x.no_proof_reason)}</b></span>` : ''}`}</div>
         <div class="row" style="margin-top:8px"><button class="btn sm pri" data-ok="${x.payment_id}">✓ Nakita ko sa GCash/bank</button></div></div>`).join('') : '<div class="card empty">Wala nang kailangang i-verify. 🎉</div>'}
       <div class="row" style="margin-top:8px"><button class="btn ghost grow" id="vclose">Isara</button></div>`;
     $('#vclose', m).onclick = () => { m.remove(); if (done) done(); };
@@ -1049,17 +1063,17 @@ async function submitSale(confirmed) {
   if (t.disc > 0 && !s.reason) throw new Error('Pumili ng dahilan ng tawad (Suki, Maramihan, Promo o Iba pa).');
   if (t.balance > 0 && (s.mode === 'walkin' || !s.customer)) throw new Error('Credit needs a registered customer.');
   if (t.paid > 0 && s.method !== 'CASH' && !s.ref.trim()) throw new Error('Enter the payment reference number.');
-  if (t.paid > 0 && s.method !== 'CASH' && !s.proofFile) throw new Error('Ilagay ang screenshot ng GCash/Maya/bank na bayad.');
+  if (t.paid > 0 && s.method !== 'CASH' && !proofOk(s)) throw new Error(s.noProof ? 'Isulat kung bakit walang screenshot.' : 'Ilagay ang screenshot ng GCash/Maya/bank na bayad, o pindutin ang “Walang screenshot?”.');
   const cid = s.mode === 'walkin' ? S.setup.cash_customer_id : s.customer.customer_id;
   const needsApproval = t.balance > 0 && s.check && s.check.requires_approval;
   clampXtra(s);
   const xl = k => Object.entries(s[k]).filter(([id, n]) => n > 0 && (s.items[id] || 0) > 0).map(([id, n]) => ({product_id:+id, qty:n}));
   if (xl('lend').length && (s.mode === 'walkin' || !s.customer)) throw new Error('Ang hiram ay para lang sa customer na may account.');
   if (!confirmed && (t.balance > 0 || xl('lend').length || xl('swap').length)) return confirmSaleModal(t, items, cid);
-  let proofPath = null; if (t.paid > 0 && s.method !== 'CASH') proofPath = s.proofPath || (s.proofPath = await uploadProof(s.proofFile));
+  let proofPath = null; if (t.paid > 0 && s.method !== 'CASH' && s.proofFile) proofPath = s.proofPath || (s.proofPath = await uploadProof(s.proofFile));
   const r = await rpc('api_create_sale', {p_customer:cid, p_branch:s.branch, p_channel:s.channel, p_items:items, p_discount:t.disc, p_initial:t.paid,
     p_method:s.method, p_reference:s.ref.trim() || null, p_client_request_id:s.reqId, p_approval:needsApproval ? s.approvalId : null, p_swaps:xl('swap'), p_lends:xl('lend'), p_discount_reason:t.disc > 0 ? s.reason : null});
-  if (proofPath) { try { await rpc('api_attach_payment_proof', {p_path:proofPath, p_invoice_id:r.invoice_id}); } catch (e) { toast('Naisave ang benta pero hindi nakabit ang screenshot: ' + e.message, true); } }
+  if (t.paid > 0 && s.method !== 'CASH') await afterPay(s, 'p_invoice_id', r.invoice_id, proofPath);
   bumpFav(items);
   if (s.orderId) { try { await rpc('api_online_order_done', {p_id:s.orderId, p_invoice:r.invoice_id || null}); S.onlineNew = Math.max(0, (S.onlineNew || 1) - 1); } catch (e) {} }
   const tendN = num(s.tend);
@@ -1165,12 +1179,12 @@ async function vCollect(v) {
     const {out, excess} = alloc(); const amt = c.amount === null ? sumChecked() : num(c.amount);
     if (amt <= 0) throw new Error('Enter the amount received.');
     if (c.method !== 'CASH' && !c.ref.trim()) throw new Error('Enter the payment reference number.');
-    if (c.method !== 'CASH' && !c.proofFile) throw new Error('Ilagay ang screenshot ng GCash/Maya/bank na bayad.');
+    if (c.method !== 'CASH' && !proofOk(c)) throw new Error(c.noProof ? 'Isulat kung bakit walang screenshot.' : 'Ilagay ang screenshot ng GCash/Maya/bank na bayad, o pindutin ang “Walang screenshot?”.');
     if (excess > 0 && !c.advance) throw new Error('The amount is more than the invoices. Tick “Keep as customer advance” or lower the amount.');
-    let proofPath = null; if (c.method !== 'CASH') proofPath = c.proofPath || (c.proofPath = await uploadProof(c.proofFile));
+    let proofPath = null; if (c.method !== 'CASH' && c.proofFile) proofPath = c.proofPath || (c.proofPath = await uploadProof(c.proofFile));
     const r = await rpc('api_collect', {p_customer:d.customer.id, p_branch:S.me.branch_id, p_method:c.method, p_amount:amt, p_reference:c.ref.trim() || null,
       p_allocations:out.map(o => ({invoice_id:o.invoice_id, amount:o.amount})), p_key:c.key, p_authorize_advance:excess > 0});
-    if (proofPath) { try { await rpc('api_attach_payment_proof', {p_path:proofPath, p_payment_id:r.payment_id}); } catch (e) { toast('Naisave ang bayad pero hindi nakabit ang screenshot: ' + e.message, true); } }
+    if (c.method !== 'CASH') await afterPay(c, 'p_payment_id', r.payment_id, proofPath);
     c.done = {...r, customer:d.customer.full_name, method:c.method, out, excess}; renderCollectDone($('#view'));
   });
 }
