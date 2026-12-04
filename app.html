@@ -397,7 +397,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '142';
+const APP_VER = '143';
 (function () {
   const check = async () => {
     try {
@@ -757,7 +757,7 @@ async function vHome(v) {
 /* ---------- SELL ---------- */
 function newSell() {
   return {mode:'reg', customer:null, items:{}, prices:{}, discount:'', paid:null, method:'CASH', ref:'', branch:S.me.branch_id,
-          channel:'COUNTER', tend:'', final:'', reason:'', editPrice:{}, swap:{}, lend:{}, tank:'swap', approvalId:null, approvalState:null, check:null, reqId:uuid(), done:null, results:[], q:'', showReg:false};
+          channel:'COUNTER', tend:'', final:'', reason:'', editPrice:{}, swap:{}, swapAs:{}, lend:{}, tank:'swap', approvalId:null, approvalState:null, check:null, reqId:uuid(), done:null, results:[], q:'', showReg:false};
 }
 function sellProfit() {
   const s = S.sell; let cost = 0, missing = false;
@@ -909,6 +909,7 @@ function renderCustBox() {
       <div class="small ${c.overdue_receivable > 0 ? '' : 'muted'}">${c.receivable > 0 ? 'Owes ' + peso(c.receivable) : 'No balance'}${c.overdue_receivable > 0 ? ' · <b style="color:var(--bad)">overdue ' + peso(c.overdue_receivable) + '</b>' : ''}</div></button>`).join('')}</div>`}`;
   const cq = $('#cq'); if (cq) cq.oninput = debounce(async () => { S.sell.q = cq.value; S.sell.results = await rpc('api_search_customers', {p_q:cq.value}).catch(() => []); renderCustBox(); const n = $('#cq'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 300);
 }
+const swapTarget = (s, id) => (s.swapAs && s.swapAs[id]) || +id;
 function clampXtra(s) { for (const id in s.swap) s.swap[id] = Math.max(0, Math.min(s.swap[id] || 0, (s.items[id] || 0) - (s.lend[id] || 0))); }
 function favIds() { try { const f = JSON.parse(localStorage.getItem('babah_fav') || '{}'); return Object.entries(f).sort((x, y) => y[1] - x[1]).slice(0, 6).map(x => +x[0]).filter(id => S.setup.products.some(p => p.id === id)); } catch (e) { return []; } }
 function bumpFav(items) { try { const f = JSON.parse(localStorage.getItem('babah_fav') || '{}'); items.forEach(i => f[i.product_id] = (f[i.product_id] || 0) + i.qty); localStorage.setItem('babah_fav', JSON.stringify(f)); } catch (e) {} }
@@ -950,7 +951,7 @@ function renderLines() {
   const hiddenOos = (!sq.length && !s.showOOS) ? shown.filter(p => !inStock(p)) : [];
   if (!sq.length && !s.showOOS) shown = shown.filter(inStock);
   const cart = prods.filter(p => (s.items[p.id] || 0) > 0);
-  const cartHtml = (cart.length ? `<div class="small muted" style="margin:0 0 2px">🛒 Napili (${cart.length})</div>` + '<div class="cartgrid">' + cart.map(cartRow).join('') + '</div>' + (cart.some(p => p.kind === 'LPG_REFILL') ? (() => { const rq = cart.filter(p => p.kind === 'LPG_REFILL').reduce((a, p) => a + (s.items[p.id] || 0), 0), ln = s.tank === 'lend'; return `<div class="tankbar"><div style="font-weight:800;font-size:.95rem;margin:0 0 4px">Nagbigay ba ng walang laman na tangke ang customer?</div><div class="row" style="gap:8px"><button class="tbtn ${!ln ? 'on' : ''}" data-a="tank" data-v="swap">✅ May ibinigay na empty<small>palit-tangke</small></button><button class="tbtn ${ln ? 'on lend' : ''}" data-a="tank" data-v="lend">📦 Walang ibinigay<small>utang na tangke</small></button></div><div style="margin-top:4px;font-size:.85rem;font-weight:700;color:${ln ? '#9a4b00' : 'var(--good,#15803d)'}">${ln ? '⚠ Dadalhin ng customer ang ' + rq + ' tangke nang walang kapalit. Uutang siya — ibabalik niya mamaya.' : '✔ Tatanggapin mo ang ' + rq + ' walang laman na tangke.'}</div></div>`; })() : '') : '');
+  const cartHtml = (cart.length ? `<div class="small muted" style="margin:0 0 2px">🛒 Napili (${cart.length})</div>` + '<div class="cartgrid">' + cart.map(cartRow).join('') + '</div>' + (cart.some(p => p.kind === 'LPG_REFILL') ? (() => { const rq = cart.filter(p => p.kind === 'LPG_REFILL').reduce((a, p) => a + (s.items[p.id] || 0), 0), ln = s.tank === 'lend'; return `<div class="tankbar"><div style="font-weight:800;font-size:.95rem;margin:0 0 4px">Nagbigay ba ng walang laman na tangke ang customer?</div><div class="row" style="gap:8px"><button class="tbtn ${!ln ? 'on' : ''}" data-a="tank" data-v="swap">✅ May ibinigay na empty<small>palit-tangke</small></button><button class="tbtn ${ln ? 'on lend' : ''}" data-a="tank" data-v="lend">📦 Walang ibinigay<small>utang na tangke</small></button></div>${ln ? '' : cart.filter(p => p.kind === 'LPG_REFILL').map(p => `<label class="row" style="gap:6px;margin-top:6px;align-items:center"><span class="small muted" style="white-space:nowrap">Brand ng empty${cart.filter(x => x.kind === 'LPG_REFILL').length > 1 ? ' (' + esc(prodName(p)) + ')' : ''}:</span><select class="grow" data-swapas="${p.id}">${S.setup.products.filter(x => x.kind === 'LPG_REFILL').map(x => `<option value="${x.id}" ${swapTarget(s, p.id) === x.id ? 'selected' : ''}>${esc(prodName(x))}</option>`).join('')}</select></label>`).join('')}<div style="margin-top:4px;font-size:.85rem;font-weight:700;color:${ln ? '#9a4b00' : 'var(--good,#15803d)'}">${ln ? '⚠ Dadalhin ng customer ang ' + rq + ' tangke nang walang kapalit. Uutang siya — ibabalik niya mamaya.' : '✔ Tatanggapin mo ang ' + rq + ' walang laman na tangke.'}</div></div>`; })() : '') : '');
   box.innerHTML = (cartHtml ? cartHtml + '<div style="height:14px;border-bottom:1px solid var(--line,#e5e7eb);margin-bottom:12px"></div>' : '') + (showFavs ? `<div class="small muted" style="margin:0 0 4px">⭐ Madalas bilhin</div><div class="ptiles">${favs.map(tile).join('')}</div>` : '')
     + `<div class="chips" style="margin-top:8px">${['ALL'].concat(brands).map(b => `<button class="chip ${s.brand === b ? 'on' : ''}" data-a="brand" data-v="${esc(b)}">${b === 'ALL' ? 'Lahat' : esc(b)}${b !== 'ALL' && picked(b) ? ' <span class="dot">' + picked(b) + '</span>' : ''}</button>`).join('')}</div>`
     + `<div class="ptiles">${shown.map(tile).join('') || '<div class="muted small" style="grid-column:1/-1;padding:8px 0">Walang nahanap. Subukan ang ibang salita o brand.</div>'}</div>`
@@ -1070,6 +1071,7 @@ function bindSell(v) {
   v.onfocusin = e => { if (e.target.dataset && (e.target.dataset.qty || e.target.dataset.price)) e.target.select(); };
   v.onchange = e => {
     const s = S.sell, t = e.target;
+    if (t.dataset && t.dataset.swapas) { s.swapAs[t.dataset.swapas] = +t.value; return; }
     if (t.id === 'method') { s.method = t.value; toggleRef(); renderSukli(); }
     else if (t.id === 'branch') { s.branch = +t.value; renderLines(); }
     else if (t.id === 'channel') s.channel = t.value;
@@ -1090,7 +1092,7 @@ function confirmSaleModal(t, items, cid) {
   const m = modal(`<h3>Tama ba ang benta?</h3><p class="muted small" style="margin-top:2px">Hindi na ito mababago pagkatapos i-save.</p>
     <div class="card flat"><div><b>${esc(who)}</b></div>
     ${items.map(i => `<div class="total"><span>${i.qty} × ${esc(prodName(S.setup.products.find(p => p.id === i.product_id)))}</span><span class="num">${peso(i.qty * i.unit_price)}</span></div>`).join('')}
-    ${Object.entries(s.swap).filter(([, n]) => n > 0).map(([id, n]) => `<div class="total small"><span>🔁 Palit-tangke: ${n} × ${esc(prodName(S.setup.products.find(p => p.id === +id)))}</span><span></span></div>`).join('')}
+    ${Object.entries(s.swap).filter(([, n]) => n > 0).map(([id, n]) => `<div class="total small"><span>🔁 Palit-tangke: ${n} × empty na ${esc(prodName(S.setup.products.find(p => p.id === swapTarget(s, id))))}</span><span></span></div>`).join('')}
     ${Object.entries(s.lend).filter(([id, n]) => n > 0 && (s.items[id] || 0) > 0).map(([id, n]) => `<div class="total small"><span>📦 Hiram: ${n} × ${esc(prodName(S.setup.products.find(p => p.id === +id)))}</span><span></span></div>`).join('')}
     ${t.disc > 0 ? `<div class="total"><span>Discount</span><span class="num">− ${peso(t.disc)}</span></div>` : ''}
     <div class="total big"><span>Total</span><span class="num">${peso(t.total)}</span></div>
@@ -1116,7 +1118,7 @@ async function submitSale(confirmed) {
   const cid = s.mode === 'walkin' ? S.setup.cash_customer_id : s.customer.customer_id;
   const needsApproval = t.balance > 0 && s.check && s.check.requires_approval;
   clampXtra(s);
-  const xl = k => Object.entries(s[k]).filter(([id, n]) => n > 0 && (s.items[id] || 0) > 0).map(([id, n]) => ({product_id:+id, qty:n}));
+  const xl = k => { const agg = {}; Object.entries(s[k]).filter(([id, n]) => n > 0 && (s.items[id] || 0) > 0).forEach(([id, n]) => { const pid = k === 'swap' ? swapTarget(s, id) : +id; agg[pid] = (agg[pid] || 0) + n; }); return Object.entries(agg).map(([pid, n]) => ({product_id:+pid, qty:n})); };
   if (xl('lend').length && (s.mode === 'walkin' || !s.customer)) throw new Error('Ang hiram ay para lang sa customer na may account.');
   if (!confirmed && (t.balance > 0 || xl('lend').length || xl('swap').length)) return confirmSaleModal(t, items, cid);
   let proofPath = null; if (t.paid > 0 && s.method !== 'CASH' && s.proofFile) proofPath = s.proofPath || (s.proofPath = await uploadProof(s.proofFile));
