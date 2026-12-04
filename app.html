@@ -188,7 +188,7 @@ details.more summary{cursor:pointer;font-weight:700;color:var(--muted);padding:6
 .chip em{font-style:normal;font-size:.72rem;opacity:.65;margin-left:2px}.chip.on em{opacity:.85}
 .txi{border-radius:12px;height:38px;display:grid;place-items:center;width:38px;font-size:1.15rem}
 .tbs{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0}.tb{font-style:normal;font-size:.68rem;font-weight:700;padding:1px 8px;border-radius:99px;background:var(--surface2);color:var(--muted)}
-.tb.warn{background:var(--warn-bg);color:var(--warn)}.tb.bad{background:var(--bad-bg);color:var(--bad)}.tb.info{background:var(--ap-bg);color:var(--ap)}
+.tb.good{background:var(--good-bg);color:var(--good)}.tb.warn{background:var(--warn-bg);color:var(--warn)}.tb.bad{background:var(--bad-bg);color:var(--bad)}.tb.info{background:var(--ap-bg);color:var(--ap)}
 @media (min-width:701px){.thv{font-size:2.4rem}.thero{max-width:560px}}
 .txq{display:flex;gap:5px;margin-top:8px}.txq::-webkit-scrollbar{display:none}
 .modal a.btn{display:inline-flex;align-items:center;padding:10px 14px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--ink);min-height:44px;font-weight:600}
@@ -397,7 +397,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '145';
+const APP_VER = '146';
 (function () {
   const check = async () => {
     try {
@@ -665,7 +665,10 @@ const TX_KIND = {BENTA:['🛒','Benta','var(--good)'], SINGIL:['💵','Singil','
 const txBadges = r => {
   const n = String(r.note || ''), b = [];
   if (r.kind === 'BENTA') {
-    if (/CREDIT/.test(n)) b.push('<i class="tb warn">Utang</i>');
+    if (r.due != null) { const due = Number(r.due), paid = Number(r.paid || 0);
+      if (due > 0.004) { b.push('<i class="tb warn" style="font-size:.8rem">⏳ Sisingilin pa ' + pesoS(due) + '</i>'); if (paid > 0) b.push('<i class="tb good" style="font-size:.8rem">✅ Bayad na ' + pesoS(paid) + '</i>'); }
+      else b.push('<i class="tb good" style="font-size:.8rem">✅ Bayad na</i>'); }
+    else if (/CREDIT/.test(n)) b.push('<i class="tb warn">Utang</i>');
     if (/DELIVERY/.test(n)) b.push('<i class="tb info">Deliver</i>');
     const m = n.match(/tawad ₱([\d.]+)/); if (m) b.push('<i class="tb bad">🏷️ Tawad ₱' + m[1] + '</i>');
   } else if (r.kind === 'SINGIL' && /GCASH|BANK|CARD/i.test(String(r.detail || ''))) b.push('<i class="tb info">' + esc(String(r.detail).split(' ')[0]) + '</i>');
@@ -690,6 +693,7 @@ async function vHome(v) {
   const dlabel = (isToday ? 'Ngayon · ' : '') + (() => { const d = new Date(st.date + 'T00:00:00Z'); return ['January','February','March','April','May','June','July','August','September','October','November','December'][d.getUTCMonth()] + ' ' + d.getUTCDate() + ', ' + d.getUTCFullYear(); })();
   const TXI = {BENTA:'sell', SINGIL:'collect', LOADING:'suppliers', BAYAD_SUPPLIER:'expenses', GASTOS:'expenses', TANGKE:'hiram', STOCK:'stock'};
   const net = sum('SINGIL') - labas;
+  const bentaDue = live.filter(r => r.kind === 'BENTA').reduce((a, r) => a + Number(r.due || 0), 0), bentaPaid = live.filter(r => r.kind === 'BENTA').reduce((a, r) => a + Number(r.paid || 0), 0);
   const xbox = (() => { if (!X) return '';
     const pn = n => (n < 0 ? '−' : '') + pesoS(Math.abs(n)), when = isToday ? 'ngayon' : 'sa araw na ito';
     const tubo = num(X.benta) - num(X.puhunan) - num(X.gastos), alerts = [];
@@ -710,6 +714,7 @@ async function vHome(v) {
     <div class="tst"><small>Natanggap</small><b class="num">${pesoS(sum('SINGIL'))}</b></div>
     <div class="tst out"><small>Lumabas</small><b class="num">${pesoS(labas)}</b></div>
   </div>
+  <div class="tpay" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px"><div style="background:var(--good-bg);color:var(--good);border-radius:12px;padding:8px 12px"><small style="font-weight:700">✅ Bayad na (sa benta)</small><div class="num" style="font-size:1.2rem;font-weight:800">${pesoS(bentaPaid)}</div></div><div style="background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:8px 12px"><small style="font-weight:700">⏳ Sisingilin pa</small><div class="num" style="font-size:1.2rem;font-weight:800">${pesoS(bentaDue)}</div></div></div>
   <div class="tnet"><span>Pera sa kamay ${isToday ? 'ngayon' : 'sa araw na ito'}</span><b class="num ${net < 0 ? 'neg' : ''}">${net < 0 ? '−' : ''}${pesoS(Math.abs(net))}</b></div>
   ${xbox}
   <div class="chips tchips">${TX_FILTERS.map(f => { const n = rows.filter(r => f[0] === 'ALL' || r.kind === f[0] || (f[0] === 'SUPPLIER' && (r.kind === 'LOADING' || r.kind === 'BAYAD_SUPPLIER')) || (f[0] === 'TANGKE' && (r.kind === 'TANGKE' || r.kind === 'STOCK'))).length; return `<button class="chip ${st.f === f[0] ? 'on' : ''}" data-f="${f[0]}">${f[1]}${n ? ` <em>${n}</em>` : ''}</button>`; }).join('')}</div>
