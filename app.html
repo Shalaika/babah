@@ -397,7 +397,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '143';
+const APP_VER = '144';
 (function () {
   const check = async () => {
     try {
@@ -1010,11 +1010,12 @@ function renderCredit() {
   if (c.blocked) body = '<div class="notice bad"><b>Credit is blocked for this customer.</b> Collect the full amount, or ask the owner to change their credit settings.</div>';
   else if (c.requires_approval) {
     const st = s.approvalState;
-    if (!s.approvalId) body = `<div class="notice warn"><b>Needs ${c.required_role === 'OWNER' ? 'owner' : 'manager'} approval.</b> <button class="btn sm" data-a="askapproval">Ask for approval</button></div>`;
-    else if (st === 'APPROVED') body = '<div class="notice good"><b>Approved.</b> You can record the sale.</div>';
-    else if (st === 'REJECTED') body = '<div class="notice bad"><b>Rejected.</b> Collect payment or change the amount. <button class="btn sm ghost" data-a="resetapproval">OK</button></div>';
-    else body = '<div class="notice info">Waiting for approval… <button class="btn sm ghost" data-a="checkapproval">Check now</button></div>';
-  }
+    if (!s.approvalId) { body = `<div class="notice warn"><b>Kailangan ng approval ng ${c.required_role === 'OWNER' ? 'owner' : 'manager'}.</b> <button class="btn sm" data-a="askapproval">Humingi ng approval</button></div>`; findApproved(); }
+    else if (st === 'APPROVED') body = '<div class="notice good" style="font-size:1.05rem"><b>✅ Na-approve na!</b> Puwede na i-save ang benta.</div>';
+    else if (st === 'REJECTED') body = '<div class="notice bad"><b>Hindi inaprubahan.</b> Kunin ang bayad o baguhin ang halaga. <button class="btn sm ghost" data-a="resetapproval">OK</button></div>';
+    else body = '<div class="notice info">⏳ Naghihintay ng approval… kusa itong magre-refresh. <button class="btn sm ghost" data-a="checkapproval">I-check ngayon</button></div>';
+    if (s.approvalId && st !== 'APPROVED' && st !== 'REJECTED') startApPoll(); else stopApPoll();
+  } else stopApPoll();
   box.innerHTML = `<div class="card flat"><div class="row" style="gap:6px"><b>Credit check</b> ${chips || '<span class="pill good">No warnings</span>'}</div>
     <div class="small muted" style="margin-top:4px">Currently owes ${peso(c.outstanding)} → would owe ${peso(c.projected)}</div>${body}</div>`;
 }
@@ -1080,12 +1081,24 @@ function bindSell(v) {
   $('#submitSale').onclick = ev => act(ev.target, () => submitSale(false));
 }
 function vSellHead() {}
-async function checkApproval() {
+let apTimer = null;
+function stopApPoll() { if (apTimer) { clearInterval(apTimer); apTimer = null; } }
+function startApPoll() { if (apTimer) return; apTimer = setInterval(() => { if (!S.sell || !S.sell.approvalId || !$('#creditBox')) return stopApPoll(); checkApproval(true).catch(() => {}); }, 8000); }
+let apLook = '';
+async function findApproved() {
+  const s = S.sell; if (!s || !s.customer) return; const t = sellTotals(); const key = s.customer.customer_id + '|' + t.balance; if (apLook === key) return; apLook = key;
+  try { const r = await rpc('api_approvals'); const m = (r.mine || []).find(x => x.customer_id === s.customer.customer_id && x.status === 'APPROVED' && !x.consumed_at && new Date(x.expires_at) > new Date() && Number(x.requested_amount) >= t.balance);
+    if (m && S.sell === s && !s.approvalId) { s.approvalId = m.id; s.approvalState = 'APPROVED'; renderCredit(); toast('✅ May approval na para dito.'); } } catch (e) {}
+}
+async function checkApproval(quiet) {
   const s = S.sell; if (!s.approvalId) return;
   const r = await rpc('api_approvals'); const m = (r.mine || []).find(x => x.id === s.approvalId);
-  if (!m) return toast('Approval not found.', true);
+  if (!m) return quiet === true ? null : toast('Hindi makita ang approval.', true);
+  const prev = s.approvalState;
   s.approvalState = m.status; if (m.status === 'APPROVED' && m.consumed_at) { s.approvalState = 'PENDING'; s.approvalId = null; }
-  renderCredit(); toast(m.status === 'PENDING' ? 'Still waiting for approval.' : 'Approval: ' + m.status.toLowerCase());
+  renderCredit();
+  if (quiet === true) { if (m.status !== 'PENDING' && prev !== m.status) { toast(m.status === 'APPROVED' ? '✅ Na-approve na! I-save na ang benta.' : 'Hindi inaprubahan ang hiling.', m.status !== 'APPROVED'); try { navigator.vibrate && navigator.vibrate(200); } catch (e) {} } return; }
+  toast(m.status === 'PENDING' ? 'Naghihintay pa ng approval.' : m.status === 'APPROVED' ? '✅ Na-approve na!' : 'Hindi inaprubahan.');
 }
 function confirmSaleModal(t, items, cid) {
   const s = S.sell, who = s.mode === 'walkin' ? 'Walk-in (cash)' : s.customer.full_name;
