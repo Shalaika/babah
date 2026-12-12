@@ -65,7 +65,7 @@ main{padding-block:16px 60px}
 .mtile b{font-size:1.02rem;font-weight:800;line-height:1.2}.mtile span{display:none;font-size:.82rem;opacity:.9;line-height:1.3}
 .mtile .badge{position:absolute;top:8px;right:8px;background:#fff;color:#d92d20;border-radius:99px;min-width:26px;height:26px;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:.85rem;padding:0 7px}
 .mtile:active{transform:scale(.97)}
-.c-sell{--tc:#d92d20}.c-collect{--tc:#111827}.c-expenses{--tc:#9f1d14}.c-customers{--tc:#334155}.c-suppliers,.c-stock{--tc:#1f2937}.c-hiram{--tc:#d92d20}.c-approvals{--tc:#b42318}.c-orders{--tc:#d92d20}.c-dashboard,.c-records{--tc:#475569}.c-setup{--tc:#64748b}
+.c-sell{--tc:#d92d20}.c-collect{--tc:#111827}.c-expenses{--tc:#9f1d14}.c-customers{--tc:#334155}.c-suppliers,.c-stock{--tc:#1f2937}.c-hiram{--tc:#d92d20}.c-approvals{--tc:#b42318}.c-orders{--tc:#d92d20}.c-dashboard,.c-records{--tc:#475569}.c-setup{--tc:#64748b}.c-today,.c-leads{--tc:#d92d20}.c-inbox{--tc:#b42318}.c-sales{--tc:#475569}
 @media (min-width:701px){.mtiles{grid-template-columns:repeat(4,1fr);gap:14px}.mtile{min-height:130px;padding:18px}.mtile span{display:block}}
 .tiles{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));margin-top:14px}
 .tile{display:flex;flex-direction:column;gap:6px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;text-decoration:none;color:var(--ink);position:relative;min-height:120px}
@@ -389,6 +389,8 @@ td.r,th.r{text-align:right}
 .modal label.f{display:flex;flex-direction:column;gap:4px;font-size:.78rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
 .modal label.f input,.modal label.f select{text-transform:none;letter-spacing:0;font-weight:500;font-size:1rem;color:var(--ink);min-height:46px}
 .btn.saved,.btn.saved:hover{background:#1f9d55!important;color:#fff!important;border-color:#1f9d55!important}
+/* CRM */
+.kan{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px;scroll-snap-type:x mandatory}.kcol{flex:0 0 min(78vw,250px);background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:8px;scroll-snap-align:start}.kh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.kcard{display:block;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px;margin-bottom:6px;cursor:pointer;color:var(--ink)}.kcard:hover{border-color:var(--accent)}
 </style>
 </head>
 <body>
@@ -397,7 +399,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '146';
+const APP_VER = '147';
 (function () {
   const check = async () => {
     try {
@@ -490,6 +492,10 @@ const ICON = {
   orders:'<path d="M6 16V11a6 6 0 1112 0v5l1.5 2h-15z"/><path d="M10 21h4"/>',
   approvals:'<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>',
   dashboard:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  today:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V5a2 2 0 012-2h9"/>',
+  leads:'<path d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/>',
+  inbox:'<path d="M21 12a8 8 0 01-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1121 12z"/>',
+  sales:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
   setup:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>'
 };
 const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
@@ -500,6 +506,9 @@ const TABS = [
   ['sell','Benta','Bagong Benta','Mag-benta ng LPG, cash o utang',() => has('CASHIER','MANAGER','ENCODER','STAFF')],
   ['collect','Singil','Tumanggap ng Bayad','Bayad ng customer sa utang nila',() => has('CASHIER','MANAGER','ACCOUNTANT','STAFF')],
   ['orders','Online','Online Order','Order ng customer mula sa link (view at order)',() => has('CASHIER','MANAGER','ENCODER','STAFF')],
+  ['today','Ngayon','Ngayong Araw (benta)','Hot lead, follow-up at paalala sa refill ngayon',() => has('CASHIER','MANAGER','ENCODER','STAFF')],
+  ['leads','Leads','Leads at Pipeline','Bagong customer, quotation, follow-up, refill, referral',() => has('CASHIER','MANAGER','ENCODER','STAFF')],
+  ['inbox','Inbox','Inbox (Messenger)','Sagutin ang message ng customer, may AI draft',() => has('CASHIER','MANAGER','ENCODER','STAFF')],
   ['customers','Customer','Mga Customer','Hanapin o magdagdag ng customer',() => has('CASHIER','MANAGER','ENCODER','ACCOUNTANT','STAFF')],
   ['suppliers','Supplier','Supplier at Stock','Pag-load ng LPG, tanggap ng stock, bayad sa supplier',() => has('MANAGER','LOADER','ENCODER','ACCOUNTANT','STAFF')],
   ['stock','Stock','Bilang ng Stock','Bilangin ang puno at walang laman, itama ang kulang o sobra',() => has('MANAGER','LOADER','ENCODER','STAFF')],
@@ -507,6 +516,7 @@ const TABS = [
   ['expenses','Gastos','Gastos at Kabuuan ng Araw','Itala ang gastos, tingnan ang kabuuan ng araw',() => has('CASHIER','MANAGER','ENCODER','STAFF','ACCOUNTANT')],
   ['approvals','Approval','Mga Approval','Hiling na kailangan ng pahintulot',() => has('CASHIER','MANAGER','ENCODER','STAFF')],
   ['dashboard','Ulat','Dashboard (Ulat)','Utang, bayad, kita at stock',() => has('MANAGER','ACCOUNTANT')],
+  ['sales','Benta Ulat','Benta Ulat (sales at ads)','Lead, conversion, ads, approval, AI at script',() => has()],
   ['records','Talaan','Talaan (lahat ng detalye)','Lahat ng tala na parang Excel, may search at download',() => has('MANAGER','ACCOUNTANT')],
   ['setup','Setup','Setup','Branch, empleyado, produkto, presyo, backup',() => has()]
 ].map(t => ({id:t[0], label:t[1], title:t[2], hint:t[3], ok:t[4]}));
@@ -585,7 +595,7 @@ function route() {
   $('#tabs').innerHTML = navTabs.map(t => `<a href="#${t.id}" class="${(t.more ? t.on : t.id === id) ? 'on' : ''}">${t.more ? '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>' : svg(t.id)}<span>${t.label}</span></a>`).join('');
   window.scrollTo(0, 0);
   const v = $('#view'); v.innerHTML = '<div class="loading">Loading…</div>';
-  const fn = {orders:vOrders, home:vHome, dashboard:vDashboard, sell:vSell, collect:vCollect, customers:vCustomers, suppliers:vSuppliers, stock:vStock, hiram:vHiram, expenses:vExpenses, approvals:vApprovals, records:vRecords, setup:vSetup, menu:vMenu}[id];
+  const fn = {orders:vOrders, home:vHome, dashboard:vDashboard, sell:vSell, collect:vCollect, customers:vCustomers, suppliers:vSuppliers, stock:vStock, hiram:vHiram, expenses:vExpenses, approvals:vApprovals, today:vToday, leads:vLeads, inbox:vInbox, sales:vSales, records:vRecords, setup:vSetup, menu:vMenu}[id];
   freshBase(8000).then(() => fn(v)).catch(e => { v.innerHTML = `<div class="notice bad">${esc(e.message)}</div>`; });
 }
 async function refreshBase() { S.setup = await rpc('api_setup_data'); S.stock = await rpc('api_stock'); S.baseAt = Date.now(); }
@@ -1745,6 +1755,388 @@ async function vApprovals(v) {
     const ok = e.target.closest('[data-ok]'), no = e.target.closest('[data-no]'), b = ok || no; if (!b) return;
     await act(b, async () => { const dr = await rpc('api_decide_approval', {p_id:+(ok ? ok.dataset.ok : no.dataset.no), p_approve:!!ok, p_notes:null}); toast(!ok ? 'Hindi inaprubahan.' : dr && dr.invoice_no ? '✅ Na-approve at naipasok na: ' + dr.invoice_no : dr && dr.error ? 'Na-approve pero hindi na-save ang benta: ' + dr.error : 'Na-approve.', !!(dr && dr.error)); vApprovals($('#view')); });
   };
+}
+
+
+/* ---------- CRM / BENTA SYSTEM ---------- */
+const STAGES = [['NEW','Bago'],['CONTACTED','Nakausap'],['QUALIFIED','Kwalipikado'],['QUOTED','May quotation'],['NEGOTIATION','Usapang presyo'],['FOLLOW_UP','Follow-up'],['CONFIRMED','Kumpirmadong order'],['DELIVERED','Naideliver'],['REPEAT','Suki na'],['LOST','Hindi natuloy'],['UNQUALIFIED','Hindi pasok'],['INACTIVE','Hindi na aktibo'],['DO_NOT_CONTACT','Huwag nang kontakin']];
+const OPEN_STAGES = ['NEW','CONTACTED','QUALIFIED','QUOTED','NEGOTIATION','FOLLOW_UP','CONFIRMED'];
+const SOURCES = [['MESSENGER_GC','Messenger GC'],['MESSENGER','Messenger'],['FB_AD','FB ad'],['FB_ORGANIC','FB post'],['ORDER_PAGE','Order link'],['CALL','Tawag'],['WALK_IN','Walk-in'],['REFERRAL','Referral'],['PROSPECTING','Pinuntahan (prospect)'],['OTHER','Iba pa']];
+const LOST_R = [['PRICE','Presyo'],['HAS_SUPPLIER','May supplier na'],['NO_STOCK','Walang stock'],['OUTSIDE_AREA','Labas sa area'],['NO_REPLY','Hindi sumasagot'],['JUST_ASKING','Nagtanong lang'],['OTHER','Iba pa']];
+const FU_KIND = [['CALLBACK','Tawagan ulit'],['PRICE_NO_ORDER','Nagtanong ng presyo'],['QUOTE_PENDING','Hinihintay ang sagot sa quotation'],['FUTURE_DATE','Bibili sa ibang araw'],['REORDER','Paalala sa refill'],['WINBACK','Ibalik ang customer'],['OTHER','Iba pa']];
+const ACT_KIND = [['CALL','Tawag'],['MESSENGER','Messenger'],['SMS','Text'],['VISIT','Bisita'],['NOTE','Tala']];
+const TEMPS = [['HOT','Mainit'],['WARM','Katamtaman'],['COLD','Malamig']];
+const Q_ST = {DRAFT:['Draft','mute'],WAITING_APPROVAL:['Hinihintay ang approval','warn'],SENT:['Naipadala','ap'],ACCEPTED:['Tinanggap','good'],REJECTED:['Hindi tinanggap','bad'],EXPIRED:['Expired','mute']};
+const LBL = (list, v) => (list.find(x => x[0] === v) || [null, v || '—'])[1];
+const tempPill = t => `<span class="pill ${t === 'HOT' ? 'bad' : t === 'WARM' ? 'warn' : 'mute'}">${esc(LBL(TEMPS, t))}</span>`;
+const stagePill = s => `<span class="pill ${['CONFIRMED','DELIVERED','REPEAT'].includes(s) ? 'good' : ['LOST','UNQUALIFIED','DO_NOT_CONTACT','INACTIVE'].includes(s) ? 'mute' : 'ap'}">${esc(LBL(STAGES, s))}</span>`;
+const telBtn = p => p ? `<a class="btn sm" href="tel:${esc(String(p).replace(/[^0-9+]/g, ''))}">📞 ${esc(p)}</a>` : '';
+const dtm = t => t ? new Date(t).toLocaleString('en-PH', {timeZone:'Asia/Manila', month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}) : '—';
+const addDays = n => { const d = new Date(manilaToday() + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const atNine = d => d ? d + 'T09:00:00+08:00' : null;
+const leadName = l => l.business_name ? `${l.business_name} <span class="muted small">(${esc(l.name)})</span>` : esc(l.name);
+const copyText = async t => { try { await navigator.clipboard.writeText(t); toast('Nakopya na. I-paste sa Messenger.'); } catch (e) { modal(`<h3>Kopyahin</h3><textarea style="width:100%;min-height:160px">${esc(t)}</textarea>`); } };
+async function fnCall(name, body) {
+  const {data, error} = await sb.functions.invoke(name, {body});
+  if (error) { let m = error.message; try { const j = await error.context.json(); m = j.error || m; } catch (e) {} throw new Error(clean(m)); }
+  if (data && data.error) throw new Error(clean(data.error));
+  return data;
+}
+function closeM(el) { const m = el.closest('.modal-bg'); if (m) m.remove(); }
+function prodOpts(sel) {
+  return (S.setup.products || []).filter(p => p.is_active !== false && (p.kind === 'LPG_REFILL' || p.kind === 'CYLINDER_OUTRIGHT'))
+    .map(p => `<option value="${p.id}"${p.id === sel ? ' selected' : ''}>${esc(prodName(p))}${p.default_price ? ' · ' + pesoS(p.default_price) : ''}</option>`).join('');
+}
+
+/* ----- NGAYONG ARAW ----- */
+async function vToday(v) {
+  const d = await rpc('api_crm_daily');
+  const fu = await rpc('api_crm_followups', {p_scope:'TODAY'});
+  v.innerHTML = `<div id="crmw"><div class="row between"><h2>Ngayong araw</h2><button class="btn sm pri" id="nl">+ Bagong lead</button></div>
+  <p class="muted small" style="margin:4px 0 8px">Unahin ang nasa taas. Pindutin ang pangalan para makita ang detalye.</p>
+  <div class="grid">
+    <a class="stat" href="#orders" style="text-decoration:none;color:inherit"><div class="k">Bagong online order</div><div class="v">${d.new_orders}</div></a>
+    <div class="stat ${d.followups_overdue ? 'ar' : ''}"><div class="k">Follow-up ngayon</div><div class="v">${d.followups_due}</div>${d.followups_overdue ? `<div class="small" style="color:var(--bad);font-weight:700">${d.followups_overdue} lampas na</div>` : ''}</div>
+    <div class="stat"><div class="k">Paalala sa refill</div><div class="v">${d.reorders_due}</div></div>
+    <div class="stat"><div class="k">Mainit na lead</div><div class="v">${d.hot.length}</div></div>
+    ${d.is_owner ? `<a class="stat" href="#sales" style="text-decoration:none;color:inherit" id="goRev"><div class="k">Hinihintay ang approval mo</div><div class="v" style="color:${d.reviews_pending ? 'var(--bad)' : 'inherit'}">${d.reviews_pending}</div></a>` : ''}
+  </div>
+  <div class="sec"><h2>Follow-up at paalala ngayon</h2><span class="tag">kasama ang lampas na</span></div>
+  ${fu.length ? fu.map(f => fuCard(f)).join('') : '<div class="card empty">Walang follow-up ngayon. 👍</div>'}
+  <div class="sec"><h2>🔥 Mainit na lead</h2><span class="tag">pinakamataas ang tsansa</span></div>
+  ${d.hot.length ? d.hot.map(l => `<button class="list-btn" data-lead="${l.id}"><div class="row between"><b>${leadName(l)}</b>${stagePill(l.stage)}</div><div class="small muted">${esc(l.phone || 'walang number')} · score ${l.score}${l.expected_value ? ' · ' + pesoS(l.expected_value) : ''}</div></button>`).join('') : '<div class="card empty">Walang mainit na lead ngayon.</div>'}
+  ${d.quotes_waiting_reply.length ? `<div class="sec"><h2>Quotation na wala pang sagot</h2><span class="tag">lampas 1 araw</span></div>${d.quotes_waiting_reply.map(q => `<button class="list-btn" data-lead="${q.lead_id}"><div class="row between"><b>${esc(q.who)}</b><span class="num">${pesoS(q.total)}</span></div><div class="small muted">${esc(q.quote_no)} · naipadala ${dtm(q.created_at)}</div></button>`).join('')}` : ''}
+  ${d.stale.length ? `<div class="sec"><h2>Matagal nang hindi nakakausap</h2><span class="tag">3 araw o higit</span></div>${d.stale.map(l => `<button class="list-btn" data-lead="${l.id}"><div class="row between"><b>${leadName(l)}</b>${stagePill(l.stage)}</div><div class="small muted">Huling usap ${dtm(l.last_touch)}</div></button>`).join('')}` : ''}
+  ${d.loyalty_ready.length ? `<div class="sec"><h2>🎁 Puwede nang bigyan ng reward</h2><span class="tag">loyalty</span></div>${d.loyalty_ready.map(c => `<div class="card row between"><span><b>${esc(c.full_name)}</b><br><span class="small muted">${c.available} order na naipon</span></span><button class="btn sm pri" data-redeem="${c.customer_id}">Ibinigay na</button></div>`).join('')}` : ''}
+  ${d.referrals_to_reward ? `<div class="notice info">May ${d.referrals_to_reward} referral na puwede nang bigyan ng reward. <a href="#leads" id="goRef">Tingnan</a></div>` : ''}</div>`;
+  const w = $('#crmw');
+  $('#nl').onclick = () => leadModal(null, r => openLead(r.id));
+  const gr = $('#goRev'); if (gr) gr.onclick = () => { S.sales = {tab:'rev'}; };
+  const gf = $('#goRef'); if (gf) gf.onclick = () => { S.lead = {tab:'ref'}; };
+  bindFu(w, () => vToday($('#view')));
+  w.addEventListener('click', e => {
+    const l = e.target.closest('[data-lead]'); if (l && !e.target.closest('a,[data-fdone]')) return openLead(+l.dataset.lead);
+    const r = e.target.closest('[data-redeem]'); if (r) act(r, async () => { await rpc('api_crm_loyalty_redeem', {p_customer:+r.dataset.redeem, p_note:null}); toast('Naitala ang reward.'); vToday($('#view')); });
+  });
+}
+function fuCard(f) {
+  return `<div class="card"><div class="row between"><div><b>${esc(f.who || '—')}</b> ${f.overdue ? '<span class="pill bad">lampas na</span>' : ''}
+    <div class="small muted">${esc(LBL(FU_KIND, f.kind))} · ${dtm(f.due_at)}</div>${f.note ? `<div class="small">${esc(f.note)}</div>` : ''}</div></div>
+    <div class="row" style="margin-top:8px">${telBtn(f.phone)}${f.lead_id ? `<button class="btn sm ghost" data-lead="${f.lead_id}">Buksan</button>` : ''}<button class="btn sm pri" data-fdone='${esc(JSON.stringify({id:f.id, who:f.who, kind:f.kind}))}'>Tapos na</button></div></div>`;
+}
+function bindFu(v, after) {
+  v.addEventListener('click', e => {
+    const b = e.target.closest('[data-fdone]'); if (!b) return;
+    const f = JSON.parse(b.dataset.fdone);
+    const m = modal(`<h3>Follow-up: ${esc(f.who || '')}</h3><p class="small muted">${esc(LBL(FU_KIND, f.kind))}</p>
+      <label class="f">Ano ang nangyari?<input id="fo" placeholder="hal. Oorder bukas / hindi sumagot / ayaw na"></label>
+      <div class="row" style="margin:10px 0 4px"><span class="small muted">Follow-up ulit?</span></div>
+      <div class="chips" id="fn">${[['','Hindi na'],[addDays(1),'Bukas'],[addDays(3),'3 araw'],[addDays(7),'1 linggo']].map((x, i) => `<button class="chip ${i === 0 ? 'on' : ''}" data-d="${x[0]}">${x[1]}</button>`).join('')}</div>
+      <div class="row" style="margin-top:10px"><button class="btn pri grow" id="fok">I-save</button><button class="btn ghost" id="fsk">Laktawan</button></div>`);
+    let nd = '';
+    $('#fn', m).onclick = e2 => { const c = e2.target.closest('[data-d]'); if (!c) return; nd = c.dataset.d; $$('#fn .chip', m).forEach(x => x.classList.toggle('on', x === c)); };
+    const save = st => ev => act(ev.target, async () => { await rpc('api_crm_followup_done', {p_id:f.id, p_status:st, p_outcome:$('#fo', m).value, p_next:atNine(nd)}); m.remove(); toast('Naitala.'); after(); });
+    $('#fok', m).onclick = save('DONE'); $('#fsk', m).onclick = save('SKIPPED');
+  });
+}
+function openLead(id) { S.lead = Object.assign(S.lead || {tab:'pipe'}, {id}); if (location.hash !== '#leads') location.hash = '#leads'; else vLeads($('#view')); }
+
+/* ----- LEADS ----- */
+async function vLeads(v) {
+  const st = S.lead = S.lead || {tab:'pipe', q:'', stage:'OPEN', fscope:'TODAY'};
+  if (st.id) return leadDetail(v, st.id);
+  const tabs = [['pipe','Pipeline'],['list','Listahan'],['fu','Follow-up'],['refill','Refill'],['ref','Referral'],['kb','Script']];
+  v.innerHTML = `<div class="row between"><h2>Leads at benta</h2><button class="btn sm pri" id="nl">+ Bagong lead</button></div>
+  <div class="chips" id="ltabs" style="margin-top:8px">${tabs.map(t => `<button class="chip ${st.tab === t[0] ? 'on' : ''}" data-t="${t[0]}">${t[1]}</button>`).join('')}</div><div id="lbody"><div class="loading">Loading…</div></div>`;
+  $('#nl').onclick = () => leadModal(null, r => openLead(r.id));
+  $('#ltabs').onclick = e => { const c = e.target.closest('[data-t]'); if (c) { st.tab = c.dataset.t; vLeads($('#view')); } };
+  const b = $('#lbody');
+  b.onclick = e => { const l = e.target.closest('[data-lead]'); if (l && !e.target.closest('a,[data-fdone],[data-give]')) openLead(+l.dataset.lead); };
+  if (st.tab === 'pipe') {
+    const p = await rpc('api_crm_pipeline');
+    const closed = p.closed_this_month || {};
+    b.innerHTML = `<div class="kan">${OPEN_STAGES.map(s => { const cards = (p.open || {})[s] || []; return `<div class="kcol"><div class="kh"><b>${esc(LBL(STAGES, s))}</b><span class="pill mute">${cards.length}</span></div>
+      ${cards.map(c => `<button class="kcard" data-lead="${c.id}"><b>${c.business_name ? esc(c.business_name) : esc(c.name)}</b>${c.demo ? ' <span class="pill warn">demo</span>' : ''}<div class="small muted">${tempPill(c.temp)} ${c.type === 'COMMERCIAL' ? '🏪' : '🏠'}${c.expected_value ? ' · ' + pesoS(c.expected_value) : ''}</div>${c.next ? `<div class="small muted">Follow-up ${dtm(c.next)}</div>` : ''}</button>`).join('') || '<div class="small muted" style="padding:8px">Wala</div>'}</div>`; }).join('')}</div>
+      <p class="small muted">I-swipe pakaliwa para makita ang ibang hanay. Ngayong buwan: ${['DELIVERED','REPEAT','LOST','UNQUALIFIED','DO_NOT_CONTACT'].filter(s => closed[s]).map(s => esc(LBL(STAGES, s)) + ' ' + closed[s]).join(' · ') || 'wala pang naisara'}.</p>`;
+  } else if (st.tab === 'list') {
+    b.innerHTML = `<div class="card"><div class="row"><input id="lq" placeholder="Hanapin: pangalan o number" value="${esc(st.q)}" style="flex:1"><select id="ls" style="width:auto">${opts([['OPEN','Bukas pa'],['ALL','Lahat']].concat(STAGES), st.stage)}</select></div><div id="ll" style="margin-top:10px"></div></div>`;
+    const load = async () => { const r = await rpc('api_crm_leads', {p_stage:st.stage, p_q:st.q}); $('#ll').innerHTML = r.length ? r.map(l => `<button class="list-btn" data-lead="${l.id}"><div class="row between"><b>${leadName(l)}</b>${stagePill(l.stage)}</div><div class="small muted">${tempPill(l.temp)} ${esc(LBL(SOURCES, l.source))} · ${esc(l.phone || 'walang number')}${l.next_followup ? ' · follow-up ' + dtm(l.next_followup) : ''}${l.is_demo ? ' · demo' : ''}</div></button>`).join('') : '<div class="empty">Walang lead.</div>'; };
+    $('#lq').oninput = debounce(e => { st.q = e.target.value; load(); }, 300);
+    $('#ls').onchange = e => { st.stage = e.target.value; load(); };
+    await load();
+  } else if (st.tab === 'fu') {
+    const r = await rpc('api_crm_followups', {p_scope:st.fscope});
+    b.innerHTML = `<div class="chips" id="fs">${[['TODAY','Ngayon at lampas'],['UPCOMING','Susunod na 7 araw'],['DONE','Natapos (7 araw)']].map(x => `<button class="chip sm ${st.fscope === x[0] ? 'on' : ''}" data-s="${x[0]}">${x[1]}</button>`).join('')}</div>
+      ${r.length ? r.map(f => st.fscope === 'DONE' ? `<div class="card"><b>${esc(f.who || '—')}</b> <span class="pill ${f.outcome === 'ORDERED' ? 'good' : 'mute'}">${f.outcome === 'ORDERED' ? 'Nag-order ✓' : esc(f.status === 'SKIPPED' ? 'Nilaktawan' : 'Tapos')}</span><div class="small muted">${esc(LBL(FU_KIND, f.kind))} · ${dtm(f.done_at)}${f.outcome && f.outcome !== 'ORDERED' ? ' · ' + esc(f.outcome) : ''}</div></div>` : fuCard(f)).join('') : '<div class="card empty">Wala.</div>'}`;
+    $('#fs').onclick = e => { const c = e.target.closest('[data-s]'); if (c) { st.fscope = c.dataset.s; vLeads($('#view')); } };
+    bindFu(b, () => vLeads($('#view')));
+  } else if (st.tab === 'refill') {
+    const r = await rpc('api_crm_reorder_list');
+    b.innerHTML = `<p class="small muted">Batay sa totoong benta: kung gaano kadalas bumili ang bawat customer. Ang may tatak na <b>estimate</b> ay wala pang 2 benta kaya hula pa lang. Kusang lalabas sa Follow-up kapag malapit na.</p>
+      ${r.length ? r.map(c => `<div class="card"><div class="row between"><div><b>${esc(c.full_name)}</b> ${c.days_left < 0 ? `<span class="pill bad">${-c.days_left} araw lampas</span>` : c.days_left === 0 ? '<span class="pill warn">ngayon</span>' : `<span class="pill ap">${c.days_left} araw pa</span>`}
+        <div class="small muted">Huling bili ${fdate(c.last_date)} · kada ${c.interval_days} araw${c.is_estimate ? ' (estimate)' : ''} · ${c.order_days} order</div></div></div><div class="row" style="margin-top:8px">${telBtn(c.contact_no)}<button class="btn sm ghost" data-remind="${esc(c.full_name)}">Kopyahin ang paalala</button></div></div>`).join('') : '<div class="card empty">Wala pang customer na malapit nang mag-refill. Lalabas dito kapag may benta na sa system.</div>'}`;
+    b.addEventListener('click', e => { const x = e.target.closest('[data-remind]'); if (x) copyText(`Hi po ${x.dataset.remind}! Malapit na po siguro maubos ang gas ninyo. Gusto po ba ninyong magpa-deliver na? Mag-reply lang po o tumawag sa amin. - BABAH LPG Trading`); });
+  } else if (st.tab === 'ref') {
+    const r = await rpc('api_crm_referrals');
+    b.innerHTML = `<p class="small muted">Kapag may nag-refer ng bagong customer at naideliver na ang unang order, lalabas dito para bigyan ng reward.</p>
+      ${r.length ? r.map(x => `<div class="card"><div class="row between"><div><b>${esc(x.referrer)}</b> → ${esc(x.referred)}<div class="small muted">${esc(LBL(STAGES, x.stage))}${x.status === 'GIVEN' ? ' · binigay: ' + esc(x.reward || '') + ' (' + fdate(x.given_at) + ')' : ''}</div></div>
+        ${x.status === 'EARNED' ? `<button class="btn sm pri" data-give="${x.lead_id}">Ibigay ang reward</button>` : x.status === 'GIVEN' ? '<span class="pill good">Naibigay</span>' : '<span class="pill mute">Hinihintay ang order</span>'}</div></div>`).join('') : '<div class="card empty">Wala pang referral. Sa paggawa ng lead, piliin kung sinong customer ang nag-refer.</div>'}`;
+    b.addEventListener('click', e => { const g = e.target.closest('[data-give]'); if (!g) return;
+      const m = modal(`<h3>Reward sa referral</h3><label class="f">Ano ang ibinigay?<input id="rw" placeholder="hal. ₱50 discount sa susunod na refill"></label><div class="row" style="margin-top:10px"><button class="btn pri grow" id="rok">I-save</button></div>`);
+      $('#rok', m).onclick = ev => act(ev.target, async () => { await rpc('api_crm_referral_give', {p_lead:+g.dataset.give, p_reward:$('#rw', m).value}); m.remove(); toast('Naitala.'); vLeads($('#view')); }); });
+  } else if (st.tab === 'kb') {
+    await kbList(b, false);
+  }
+}
+async function kbList(b, owner) {
+  const r = await rpc('api_crm_kb_list', {p_kind:null});
+  const K = {OBJECTION:'Sagot sa pagtanggi', SCRIPT:'Script', FAQ:'Tanong', SAFETY:'Safety', POLICY:'Patakaran'};
+  b.innerHTML = `${owner ? '<div class="row" style="margin-bottom:8px"><button class="btn sm pri" id="kbn">+ Bagong script</button></div>' : '<p class="small muted">Pindutin ang Kopyahin para i-paste sa Messenger. Palitan ang nasa [ ] ng totoong detalye; ang presyo ay kunin sa Benta.</p>'}
+  ${r.length ? r.map(k => `<div class="card"><div class="row between"><b>${esc(k.title)}</b><span class="row" style="gap:4px"><span class="pill mute">${esc(K[k.kind] || k.kind)}</span>${k.approved ? '' : '<span class="pill warn">hindi pa aprubado</span>'}${k.is_active ? '' : '<span class="pill bad">naka-off</span>'}</span></div>
+    <div class="small" style="margin:6px 0;white-space:pre-wrap">${esc(k.body_tl)}</div><div class="row">${k.kind !== 'SAFETY' ? `<button class="btn sm" data-copy="${k.id}">Kopyahin</button>` : ''}${owner ? `<button class="btn sm ghost" data-kedit="${k.id}">${k.approved ? 'I-edit' : 'Suriin at aprubahan'}</button>` : ''}</div></div>`).join('') : '<div class="card empty">Wala pang script.</div>'}`;
+  b.onclick = e => {
+    const c = e.target.closest('[data-copy]'); if (c) return copyText(r.find(k => k.id === +c.dataset.copy).body_tl);
+    const ed = e.target.closest('[data-kedit]'); if (ed || e.target.closest('#kbn')) kbModal(ed ? r.find(k => k.id === +ed.dataset.kedit) : null, () => kbList(b, owner));
+  };
+}
+function kbModal(k, done) {
+  k = k || {kind:'SCRIPT', title:'', body_tl:'', is_active:true};
+  const m = modal(`<h3>${k.id ? 'I-edit at aprubahan' : 'Bagong script'}</h3>
+    <label class="f">Uri<select id="kk">${opts([['OBJECTION','Sagot sa pagtanggi'],['SCRIPT','Script'],['FAQ','Tanong'],['SAFETY','Safety (aprubadong tagubilin lang)'],['POLICY','Patakaran']], k.kind)}</select></label>
+    <label class="f" style="margin-top:8px">Pamagat<input id="kt" value="${esc(k.title)}"></label>
+    <label class="f" style="margin-top:8px">Laman (Tagalog)<textarea id="kb" style="min-height:140px">${esc(k.body_tl)}</textarea></label>
+    <label class="row small" style="margin-top:8px"><input type="checkbox" id="ka" ${k.is_active ? 'checked' : ''} style="width:auto"> Gamitin (makikita ng staff at ng AI)</label>
+    <p class="small muted">Sa pag-save, ikaw ang nag-aapruba nito. Ang AI ay gumagamit lang ng aprubadong script.</p>
+    <div class="row"><button class="btn pri grow" id="kok">I-save at aprubahan</button></div>`);
+  $('#kok', m).onclick = ev => act(ev.target, async () => { await rpc('api_crm_kb_save', {p:{id:k.id || null, kind:$('#kk', m).value, title:$('#kt', m).value, body_tl:$('#kb', m).value, is_active:$('#ka', m).checked}}); m.remove(); toast('Na-save.'); done(); });
+}
+
+function leadModal(l, done) {
+  l = l || {customer_type:'RESIDENTIAL', source:'MESSENGER_GC', temp:'WARM', items:[]};
+  const items = (l.items && l.items.length) ? l.items.map(i => ({product_id:i.product_id, qty:i.qty, est:i.est_tanks_per_week})) : [{product_id:null, qty:1, est:null}];
+  const m = modal(`<h3>${l.id ? 'I-edit ang lead' : 'Bagong lead'}</h3>
+    <div class="grid" style="grid-template-columns:1fr 1fr">
+      <label class="f">Pangalan *<input id="ln" value="${esc(l.name || '')}" placeholder="Pangalan ng tao"></label>
+      <label class="f">Cellphone<input id="lp" value="${esc(l.phone || '')}" inputmode="tel" placeholder="09xx"></label>
+    </div>
+    <div class="chips" id="lty" style="margin-top:8px">${[['RESIDENTIAL','🏠 Bahay'],['COMMERCIAL','🏪 Negosyo']].map(x => `<button class="chip ${l.customer_type === x[0] ? 'on' : ''}" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>
+    <div id="lbiz" style="${l.customer_type === 'COMMERCIAL' ? '' : 'display:none'}"><div class="grid" style="grid-template-columns:1fr 1fr">
+      <label class="f">Pangalan ng negosyo<input id="lb" value="${esc(l.business_name || '')}"></label>
+      <label class="f">Uri ng negosyo<select id="lk">${opts([['','—'],['KARINDERYA','Karinderya'],['RESTAURANT','Restaurant'],['FOOD_STALL','Food stall'],['CATERING','Catering'],['BAKERY','Bakery'],['CANTEEN','Canteen'],['OTHER','Iba pa']], l.business_kind || '')}</select></label></div></div>
+    <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:8px">
+      <label class="f">Barangay<input id="lbr" value="${esc(l.barangay || '')}"></label>
+      <label class="f">Saan galing<select id="ls">${opts(SOURCES, l.source)}</select></label></div>
+    <label class="f" style="margin-top:8px">Address<input id="la" value="${esc(l.address || '')}"></label>
+    <label class="f" id="lcw" style="margin-top:8px;${l.source === 'FB_AD' ? '' : 'display:none'}">Aling ad / campaign<input id="lc" value="${esc(l.campaign_ref || '')}" list="clist" placeholder="hal. Dec Refill Promo"><datalist id="clist"></datalist></label>
+    <label class="f" id="lrw" style="margin-top:8px;${l.source === 'REFERRAL' ? '' : 'display:none'}">Sinong customer ang nag-refer<input id="lrq" placeholder="Hanapin ang customer" value="${esc(l.referrer_name || '')}"><div id="lrr"></div></label>
+    <div class="row" style="margin:10px 0 4px"><span class="small muted">Gaano kainit?</span></div>
+    <div class="chips" id="lt">${TEMPS.map(x => `<button class="chip ${l.temp === x[0] ? 'on' : ''}" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>
+    <div class="row" style="margin:10px 0 4px"><span class="small muted">Ano ang kailangan?</span></div><div id="litems"></div><button class="btn sm ghost" id="lia">+ Dagdag produkto</button>
+    <label class="f" style="margin-top:8px">Tala<input id="lno" value="${esc(l.notes || '')}"></label>
+    <div class="row" style="margin-top:12px"><button class="btn pri grow" id="lok">I-save</button></div>`);
+  let type = l.customer_type, temp = l.temp, refId = l.referred_by_customer || null;
+  const renderItems = () => { $('#litems', m).innerHTML = items.map((it, i) => `<div class="row" style="margin-bottom:6px;flex-wrap:nowrap"><select data-ip="${i}" style="flex:1">${'<option value="">— pumili —</option>' + prodOpts(it.product_id)}</select><input data-iq="${i}" type="number" min="1" value="${it.qty || 1}" style="width:64px" title="Dami">${type === 'COMMERCIAL' ? `<input data-ie="${i}" type="number" min="0" step="0.5" value="${it.est ?? ''}" placeholder="/linggo" style="width:80px" title="Tantiyang tangke kada linggo">` : ''}</div>`).join(''); };
+  renderItems();
+  $('#litems', m).oninput = e => { const t = e.target; if (t.dataset.ip) items[+t.dataset.ip].product_id = +t.value || null; if (t.dataset.iq) items[+t.dataset.iq].qty = +t.value || 1; if (t.dataset.ie) items[+t.dataset.ie].est = t.value === '' ? null : +t.value; };
+  $('#litems', m).onchange = $('#litems', m).oninput;
+  $('#lia', m).onclick = () => { items.push({product_id:null, qty:1, est:null}); renderItems(); };
+  $('#lty', m).onclick = e => { const c = e.target.closest('[data-v]'); if (!c) return; type = c.dataset.v; $$('#lty .chip', m).forEach(x => x.classList.toggle('on', x === c)); $('#lbiz', m).style.display = type === 'COMMERCIAL' ? '' : 'none'; renderItems(); };
+  $('#lt', m).onclick = e => { const c = e.target.closest('[data-v]'); if (!c) return; temp = c.dataset.v; $$('#lt .chip', m).forEach(x => x.classList.toggle('on', x === c)); };
+  $('#ls', m).onchange = e => { $('#lcw', m).style.display = e.target.value === 'FB_AD' ? '' : 'none'; $('#lrw', m).style.display = e.target.value === 'REFERRAL' ? '' : 'none'; };
+  rpc('api_crm_campaigns').then(c => { const dl = $('#clist', m); if (dl) dl.innerHTML = c.map(x => `<option value="${esc(x)}">`).join(''); }).catch(() => {});
+  $('#lrq', m).oninput = debounce(async e => { refId = null; const q = e.target.value; if (q.length < 2) { $('#lrr', m).innerHTML = ''; return; }
+    const r = await rpc('api_search_customers', {p_q:q}); $('#lrr', m).innerHTML = r.slice(0, 5).map(c => `<button class="list-btn small" data-cid="${c.customer_id}" data-cn="${esc(c.full_name)}">${esc(c.full_name)} <span class="muted">${esc(c.contact_no || '')}</span></button>`).join(''); }, 300);
+  $('#lrr', m).onclick = e => { const c = e.target.closest('[data-cid]'); if (!c) return; refId = +c.dataset.cid; $('#lrq', m).value = c.dataset.cn; $('#lrr', m).innerHTML = ''; };
+  $('#lok', m).onclick = ev => act(ev.target, async () => {
+    const src = $('#ls', m).value;
+    const p = {id:l.id || null, name:$('#ln', m).value, phone:$('#lp', m).value, customer_type:type, business_name:type === 'COMMERCIAL' ? $('#lb', m).value : '', business_kind:type === 'COMMERCIAL' ? $('#lk', m).value : '',
+      barangay:$('#lbr', m).value, address:$('#la', m).value, source:src, campaign_ref:src === 'FB_AD' ? $('#lc', m).value : null, referred_by_customer:src === 'REFERRAL' ? refId : null,
+      temp, notes:$('#lno', m).value, items:items.filter(i => i.product_id).map(i => ({product_id:i.product_id, qty:i.qty, est_tanks_per_week:i.est}))};
+    const r = await rpc('api_crm_lead_save', {p});
+    m.remove();
+    if (r.duplicate) toast('May bukas nang lead na may parehong number: ' + r.name + '. Binuksan ko iyon.');
+    else toast('Na-save ang lead.');
+    done(r);
+  });
+}
+
+async function leadDetail(v, id) {
+  const d = await rpc('api_crm_lead_detail', {p_id:id}), l = d.lead;
+  v.innerHTML = `<div id="crmw"><div class="row" style="gap:10px;align-items:center"><button class="btn ghost" id="back" aria-label="Balik" style="min-width:46px;min-height:46px;font-size:1.4rem;padding:0;line-height:1">←</button><h2 style="margin:0">${esc(l.business_name || l.name)}</h2></div>
+  <div class="row" style="gap:6px;margin:6px 0">${stagePill(l.stage)} ${tempPill(l.temp)} <span class="pill mute">score ${l.score}</span> ${l.customer_type === 'COMMERCIAL' ? '<span class="pill ap">🏪 Negosyo</span>' : '<span class="pill mute">🏠 Bahay</span>'}${l.is_demo ? ' <span class="pill warn">demo</span>' : ''}${d.dnc ? ' <span class="pill bad">Huwag kontakin</span>' : ''}</div>
+  <div class="small muted">${l.business_name ? esc(l.name) + ' · ' : ''}${esc(LBL(SOURCES, l.source))}${l.campaign_ref ? ' (' + esc(l.campaign_ref) + ')' : ''}${l.referrer_name ? ' · ni-refer ni ' + esc(l.referrer_name) : ''} · ${esc([l.barangay, l.address].filter(Boolean).join(', ') || 'walang address')}</div>
+  <div class="row" style="margin:10px 0">${telBtn(l.phone)}<button class="btn sm pri" id="dact">✍ Itala ang usapan</button><button class="btn sm" id="dq">🧾 Quotation</button><button class="btn sm" id="dst">Palitan ang stage</button><button class="btn sm ghost" id="ded">I-edit</button><button class="btn sm ghost" id="dkb">Script</button></div>
+  ${d.items.length ? `<div class="card"><b>Kailangan</b>${d.items.map(i => `<div class="small">${i.qty} × ${esc(i.name || '—')} (${i.refill_or_new === 'NEW_TANK' ? 'bagong tangke' : 'refill'})${i.est_tanks_per_week ? ' · tantiya ' + i.est_tanks_per_week + ' tangke/linggo' : ''}</div>`).join('')}</div>` : ''}
+  ${d.followups.length ? `<div class="sec"><h2>Follow-up</h2></div>${d.followups.map(f => fuCard(Object.assign({who:l.business_name || l.name, phone:l.phone, lead_id:null, overdue:new Date(f.due_at) < new Date()}, f))).join('')}` : ''}
+  <div class="sec"><h2>Quotation</h2></div>
+  ${d.quotes.length ? d.quotes.map(q => `<div class="card"><div class="row between"><b>${esc(q.quote_no)} · ${peso(q.total)}</b><span class="pill ${Q_ST[q.status][1]}">${Q_ST[q.status][0]}</span></div>
+    <div class="small">${q.lines.map(x => x.qty + ' × ' + esc(x.name) + ' @ ' + pesoS(x.price)).join('<br>')}${num(q.discount) > 0 ? '<br>Discount: ' + peso(q.discount) : ''}</div><div class="small muted">Valid hanggang ${fdate(q.valid_until)}</div>
+    <div class="row" style="margin-top:8px"><button class="btn sm ghost" data-qcopy="${q.id}">Kopyahin</button>${q.status === 'DRAFT' ? `<button class="btn sm" data-qs="SENT" data-q="${q.id}">Naipadala na</button>` : ''}${['DRAFT','SENT'].includes(q.status) ? `<button class="btn sm good" data-qs="ACCEPTED" data-q="${q.id}">Tinanggap → gawing order</button><button class="btn sm ghost" data-qs="REJECTED" data-q="${q.id}">Hindi tinanggap</button>` : ''}${q.online_order_id ? '<a class="btn sm" href="#orders">Tingnan ang order</a>' : ''}</div></div>`).join('') : '<div class="card empty">Wala pa. Pindutin ang Quotation sa taas.</div>'}
+  ${l.customer_id ? `<div class="sec"><h2>Mga order (mula sa ERP)</h2></div><div class="card">${d.orders.length ? d.orders.map(o => `<div class="row between small"><span>${fdate(o.date)} · ${esc(o.invoice_no)}</span><b class="num">${peso(o.total)}</b></div>`).join('') : '<span class="small muted">Wala pang benta.</span>'}
+    ${d.reorder ? `<div class="small" style="margin-top:6px">Susunod na refill: <b>${fdate(d.reorder.next_due)}</b> (kada ${d.reorder.interval_days} araw${d.reorder.is_estimate ? ', estimate' : ''})</div>` : ''}
+    ${d.loyalty ? `<div class="small" style="margin-top:6px">Loyalty: <b>${d.loyalty.available}</b> / ${d.loyalty.every} order ${d.loyalty.ready ? '<button class="btn sm pri" id="dred">Ibinigay na ang reward</button>' : ''}</div>` : ''}</div>` : ''}
+  <div class="sec"><h2>Kasaysayan</h2></div><div class="card">${d.activities.map(a => `<div class="item"><div><div class="nm small">${esc(LBL(ACT_KIND, a.kind) === a.kind ? ({STAGE:'Stage', QUOTE:'Quotation', REMINDER:'Paalala', WALK_IN:'Walk-in'}[a.kind] || a.kind) : LBL(ACT_KIND, a.kind))}: ${esc(a.summary || '')}</div>${a.outcome ? `<div class="small muted">${esc(a.outcome)}</div>` : ''}</div><div class="small muted" style="text-align:right">${dtm(a.at)}<br>${esc(a.by || '')}</div></div>`).join('') || '<span class="small muted">Wala pa.</span>'}</div></div>`;
+  const w = $('#crmw');
+  $('#back').onclick = () => { S.lead.id = null; vLeads($('#view')); };
+  const again = () => leadDetail($('#view'), id);
+  $('#ded').onclick = () => leadModal(Object.assign({}, l, {items:d.items}), again);
+  $('#dkb').onclick = () => { const m = modal('<h3>Mga script</h3><div id="mkb"></div>'); kbList($('#mkb', m), false); };
+  $('#dact').onclick = () => activityModal(l, again);
+  $('#dq').onclick = () => quoteModal(l, d.items, again);
+  $('#dst').onclick = () => stageModal(l, again);
+  const rd = $('#dred'); if (rd) rd.onclick = ev => act(ev.target, async () => { await rpc('api_crm_loyalty_redeem', {p_customer:l.customer_id, p_note:null}); toast('Naitala ang reward.'); again(); });
+  bindFu(w, again);
+  w.addEventListener('click', e => {
+    const qc = e.target.closest('[data-qcopy]'); if (qc) { const q = d.quotes.find(x => x.id === +qc.dataset.qcopy); return copyText(quoteText(q, l)); }
+    const qs = e.target.closest('[data-qs]'); if (qs) act(qs, async () => { const r = await rpc('api_crm_quote_status', {p_id:+qs.dataset.q, p_status:qs.dataset.qs}); toast(r.order_no ? 'Ginawang order: ' + r.order_no + '. Tapusin sa Online → Gawing benta.' : 'Na-update.'); again(); });
+  });
+}
+const quoteText = (q, l) => `BABAH LPG Trading — Quotation ${q.quote_no}\nPara kay: ${l.business_name || l.name}\n${q.lines.map(x => `${x.qty} x ${x.name} @ ${pesoS(x.price)} = ${pesoS(x.line_total)}`).join('\n')}${num(q.discount) > 0 ? `\nDiscount: ${pesoS(q.discount)}` : ''}\nKabuuan: ${pesoS(q.total)}\nValid hanggang ${fdate(q.valid_until)}. Libreng delivery sa Taguig.\nGas mo, sagot ng Babah!`;
+function activityModal(l, done) {
+  const m = modal(`<h3>Itala ang usapan</h3><div class="chips" id="ak">${ACT_KIND.map((x, i) => `<button class="chip ${i === 0 ? 'on' : ''}" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>
+    <label class="f" style="margin-top:8px">Ano ang napag-usapan?<input id="as" placeholder="hal. Tinanong ang presyo ng 50kg"></label>
+    <label class="f" style="margin-top:8px">Resulta<input id="ao" placeholder="hal. Oorder sa Sabado"></label>
+    <div class="row" style="margin:10px 0 4px"><span class="small muted">Kailan ang susunod na follow-up?</span></div>
+    <div class="chips" id="an">${[['','Wala'],[addDays(1),'Bukas'],[addDays(3),'3 araw'],[addDays(7),'1 linggo']].map((x, i) => `<button class="chip ${i === 0 ? 'on' : ''}" data-d="${x[0]}">${x[1]}</button>`).join('')}</div>
+    <input type="date" id="ad" style="margin-top:6px">
+    <label class="f" style="margin-top:8px">Uri ng follow-up<select id="af">${opts(FU_KIND.filter(x => x[0] !== 'REORDER'), 'CALLBACK')}</select></label>
+    <div class="row" style="margin-top:12px"><button class="btn pri grow" id="aok">I-save</button></div>`);
+  let kind = 'CALL';
+  $('#ak', m).onclick = e => { const c = e.target.closest('[data-v]'); if (!c) return; kind = c.dataset.v; $$('#ak .chip', m).forEach(x => x.classList.toggle('on', x === c)); };
+  $('#an', m).onclick = e => { const c = e.target.closest('[data-d]'); if (!c) return; $('#ad', m).value = c.dataset.d; $$('#an .chip', m).forEach(x => x.classList.toggle('on', x === c)); };
+  $('#aok', m).onclick = ev => act(ev.target, async () => { await rpc('api_crm_activity_add', {p_lead:l.id, p_kind:kind, p_summary:$('#as', m).value, p_outcome:$('#ao', m).value, p_next:atNine($('#ad', m).value), p_next_kind:$('#af', m).value}); m.remove(); toast('Naitala.'); done(); });
+}
+function stageModal(l, done) {
+  const m = modal(`<h3>Palitan ang stage</h3><label class="f">Bagong stage<select id="ss">${opts(STAGES, l.stage)}</select></label>
+    <label class="f" id="slw" style="margin-top:8px;display:none">Bakit hindi natuloy?<select id="sl">${opts([['','— pumili —']].concat(LOST_R), '')}</select></label>
+    <label class="f" style="margin-top:8px">Tala<input id="sn"></label>
+    <p class="small muted">Kapag "Kumpirmadong order", kusang gagawa ng customer sa ERP kung wala pa.</p>
+    <div class="row"><button class="btn pri grow" id="sok">I-save</button></div>`);
+  const tog = () => { $('#slw', m).style.display = $('#ss', m).value === 'LOST' ? '' : 'none'; };
+  $('#ss', m).onchange = tog;
+  $('#sok', m).onclick = ev => act(ev.target, async () => { await rpc('api_crm_lead_stage', {p_id:l.id, p_stage:$('#ss', m).value, p_lost_reason:$('#sl', m).value || null, p_note:$('#sn', m).value}); m.remove(); toast('Na-update ang stage.'); done(); });
+}
+function quoteModal(l, reqItems, done) {
+  const items = reqItems.length ? reqItems.map(i => ({product_id:i.product_id, qty:i.qty})) : [{product_id:null, qty:1}];
+  const m = modal(`<h3>Bagong quotation</h3><p class="small muted">Kinukuha ang presyo sa system (presyo ngayong araw). Ang discount na lampas sa limit ng may-ari ay maghihintay ng approval.</p>
+    <div id="qi"></div><button class="btn sm ghost" id="qa">+ Dagdag produkto</button>
+    <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:8px"><label class="f">Discount (₱)<input id="qd" type="number" min="0" value="0"></label><div class="stat"><div class="k">Kabuuan</div><div class="v" id="qt">₱0</div></div></div>
+    <label class="f" style="margin-top:8px">Dahilan ng discount / tala<input id="qn"></label>
+    <div class="row" style="margin-top:12px"><button class="btn pri grow" id="qok">Gawin ang quotation</button></div>`);
+  const price = id => num(((S.setup.products || []).find(p => p.id === id) || {}).default_price);
+  const tot = () => { const g = items.reduce((a, i) => a + (i.product_id ? price(i.product_id) * i.qty : 0), 0); $('#qt', m).textContent = pesoS(Math.max(0, g - num($('#qd', m).value))); };
+  const ren = () => { $('#qi', m).innerHTML = items.map((it, i) => `<div class="row" style="margin-bottom:6px;flex-wrap:nowrap"><select data-ip="${i}" style="flex:1"><option value="">— pumili —</option>${prodOpts(it.product_id)}</select><input data-iq="${i}" type="number" min="1" value="${it.qty}" style="width:70px"></div>`).join(''); tot(); };
+  ren();
+  $('#qi', m).oninput = $('#qi', m).onchange = e => { const t = e.target; if (t.dataset.ip) items[+t.dataset.ip].product_id = +t.value || null; if (t.dataset.iq) items[+t.dataset.iq].qty = Math.max(1, +t.value || 1); tot(); };
+  $('#qd', m).oninput = tot;
+  $('#qa', m).onclick = () => { items.push({product_id:null, qty:1}); ren(); };
+  $('#qok', m).onclick = ev => act(ev.target, async () => {
+    const it = items.filter(i => i.product_id); if (!it.length) throw new Error('Pumili ng produkto.');
+    const q = await rpc('api_crm_quote_create', {p_lead:l.id, p_items:it, p_discount:num($('#qd', m).value), p_notes:$('#qn', m).value});
+    m.remove();
+    if (q.status === 'WAITING_APPROVAL') toast('Nagawa ang ' + q.quote_no + '. Hinihintay ang approval ng may-ari sa discount.');
+    else { toast('Nagawa ang ' + q.quote_no + '.'); copyText(quoteText(q, l)); }
+    done();
+  });
+}
+
+/* ----- INBOX (Messenger) ----- */
+async function vInbox(v) {
+  const st = S.inbox = S.inbox || {id:null};
+  if (st.id) return inboxThread(v, st.id);
+  const r = await rpc('api_crm_inbox');
+  v.innerHTML = `<div id="crmw"><h2>Inbox (Messenger)</h2>
+  ${r.length ? r.map(c => `<button class="list-btn" data-c="${c.id}"><div class="row between"><b>${esc(c.who || 'Customer')}</b><span class="row" style="gap:4px">${c.needs_human ? '<span class="pill bad">kailangan ng tao</span>' : ''}${c.unread ? `<span class="pill warn">${c.unread} bago</span>` : ''}</span></div>
+    <div class="small muted">${esc(c.last_text || '')}</div><div class="small muted">${dtm(c.last_msg_at)} · ${c.can_reply ? 'puwedeng sagutin' : 'lampas 24 oras: tumawag o mag-text'}</div></button>`).join('')
+  : `<div class="card empty">Wala pang mensahe.</div><div class="notice info">Lalabas dito ang mga message sa Facebook Page kapag naikonekta na ang Messenger. Kailangan ito ng Meta app at pahintulot mula sa Facebook. Ang may-ari ang makakakita ng status sa <b>Benta Ulat → Ahente</b>.</div>`}</div>`;
+  $('#crmw').onclick = e => { const c = e.target.closest('[data-c]'); if (c) { st.id = +c.dataset.c; vInbox($('#view')); } };
+}
+async function inboxThread(v, id) {
+  const d = await rpc('api_crm_thread', {p_conv:id}), c = d.conversation;
+  v.innerHTML = `<div class="row" style="gap:10px;align-items:center"><button class="btn ghost" id="back" style="min-width:46px;min-height:46px;font-size:1.4rem;padding:0">←</button><h2 style="margin:0">${esc(c.customer_name || 'Customer')}</h2></div>
+  <div class="row" style="margin:6px 0">${c.lead_id ? `<button class="btn sm ghost" id="olead">Buksan ang lead</button>` : ''}${c.needs_human ? '<span class="pill bad">Posibleng safety concern: tawagan agad at ipaalam sa may-ari</span>' : ''}</div>
+  <div class="card" id="msgs" style="max-height:55vh;overflow:auto">${d.messages.map(x => `<div style="display:flex;justify-content:${x.dir === 'IN' ? 'flex-start' : 'flex-end'};margin:6px 0"><div style="max-width:80%;padding:8px 11px;border-radius:14px;background:${x.dir === 'IN' ? 'var(--surface2)' : 'var(--accent)'};color:${x.dir === 'IN' ? 'var(--ink)' : '#fff'}">${esc(x.body)}<div style="font-size:.7rem;opacity:.75;margin-top:2px">${dtm(x.at)}${x.by ? ' · ' + esc(x.by) : ''}${x.ai ? ' · AI draft' : ''}${x.status === 'FAILED' ? ' · ⚠ hindi naipadala' : x.status === 'QUEUED' ? ' · ipinapadala…' : ''}</div></div></div>`).join('') || '<span class="small muted">Wala pang mensahe.</span>'}</div>
+  ${c.can_reply ? `<textarea id="mt" placeholder="Isulat ang sagot…" style="width:100%;min-height:80px"></textarea>
+  <div class="row" style="margin-top:8px"><button class="btn" id="mai">✨ AI draft</button><button class="btn ghost" id="mkb">Script</button><button class="btn pri grow" id="ms">Ipadala</button></div>
+  <p class="small muted">Ang AI ay gumagawa lang ng draft. Basahin at itama bago ipadala.</p>` : '<div class="notice warn">Lampas 24 oras na mula sa huling message ng customer, kaya hindi na pinapayagan ng Facebook ang sagot dito. Tumawag o mag-text na lang.</div>'}`;
+  const box = $('#msgs'); box.scrollTop = box.scrollHeight;
+  let aiUsed = false;
+  $('#back').onclick = () => { S.inbox.id = null; vInbox($('#view')); };
+  const ol = $('#olead'); if (ol) ol.onclick = () => openLead(c.lead_id);
+  const kb = $('#mkb'); if (kb) kb.onclick = () => { const m = modal('<h3>Mga script</h3><div id="mkbl"></div>'); kbList($('#mkbl', m), false).then(() => { $('#mkbl', m).onclick = e => { const b = e.target.closest('[data-copy]'); if (!b) return; const t = $$('#mkbl .card', m).find(x => x.contains(b)).querySelector('.small').textContent; $('#mt').value = t; aiUsed = false; m.remove(); }; }); };
+  const ai = $('#mai'); if (ai) ai.onclick = ev => act(ev.target, async () => { const r = await fnCall('sales-copilot', {conversation_id:id}); if (r.safety) { toast('Posibleng safety concern. Hindi gagawa ng sagot ang AI. Tawagan ang customer at ipaalam sa may-ari.', true); return; } $('#mt').value = r.text || ''; aiUsed = true; });
+  const sb2 = $('#ms'); if (sb2) sb2.onclick = ev => act(ev.target, async () => { const t = $('#mt').value.trim(); if (!t) throw new Error('Walang laman ang mensahe.'); const r = await fnCall('messenger-send', {conversation_id:id, text:t, ai:aiUsed}); toast(r.sent ? 'Naipadala.' : 'Naitala pero hindi naipadala: ' + (r.reason || ''), !r.sent); inboxThread($('#view'), id); });
+}
+
+/* ----- BENTA ULAT (owner) ----- */
+async function vSales(v) {
+  const st = S.sales = S.sales || {tab:'kpi'};
+  const tabs = [['kpi','Ulat'],['ads','Ads'],['rev','Approval'],['agents','Ahente'],['kb','Script'],['set','Settings']];
+  v.innerHTML = `<h2>Benta Ulat</h2><div class="chips" id="stabs" style="margin-top:8px">${tabs.map(t => `<button class="chip ${st.tab === t[0] ? 'on' : ''}" data-t="${t[0]}">${t[1]}</button>`).join('')}</div><div id="sbody"><div class="loading">Loading…</div></div>`;
+  $('#stabs').onclick = e => { const c = e.target.closest('[data-t]'); if (c) { st.tab = c.dataset.t; vSales($('#view')); } };
+  const b = $('#sbody');
+  if (st.tab === 'kpi') {
+    st.from = st.from || manilaToday().slice(0, 8) + '01'; st.to = st.to || manilaToday();
+    const k = await rpc('api_crm_kpis', {p_from:st.from, p_to:st.to});
+    const conv = k.leads ? Math.round(100 * k.won / k.leads) : null;
+    b.innerHTML = `<div class="row" style="margin-bottom:8px"><input type="date" id="kf" value="${st.from}" style="width:auto"><span>hanggang</span><input type="date" id="kt" value="${st.to}" style="width:auto"></div>
+    ${k.test_mode === 'on' ? '<div class="notice warn">Naka-test mode pa ang system: sample na data pa ang mga numero dito, hindi totoong benta.</div>' : ''}
+    <div class="sec"><h2>Benta (mula sa ERP)</h2></div>
+    <div class="grid"><div class="stat ar"><div class="k">Benta</div><div class="v">${peso(k.revenue)}</div></div><div class="stat"><div class="k">Tubo (gross)</div><div class="v">${peso(k.gross_profit)}</div></div>
+      <div class="stat"><div class="k">Bilang ng benta</div><div class="v">${k.sales_count}</div></div><div class="stat"><div class="k">Average na order</div><div class="v">${peso(k.avg_order)}</div></div>
+      <div class="stat"><div class="k">Benta sa negosyo</div><div class="v">${peso(k.commercial_revenue)}</div></div><div class="stat"><div class="k">Suki rate (60 araw)</div><div class="v">${k.repeat_rate_60d == null ? '—' : k.repeat_rate_60d + '%'}</div></div></div>
+    <div class="sec"><h2>Leads</h2></div>
+    <div class="grid"><div class="stat"><div class="k">Bagong lead</div><div class="v">${k.leads}</div></div><div class="stat"><div class="k">Kwalipikado</div><div class="v">${k.qualified}</div></div>
+      <div class="stat"><div class="k">Naging order</div><div class="v">${k.won}</div></div><div class="stat"><div class="k">Conversion</div><div class="v">${conv == null ? '—' : conv + '%'}</div></div>
+      <div class="stat"><div class="k">Hindi natuloy</div><div class="v">${k.lost}</div></div><div class="stat"><div class="k">Nabawi dahil sa paalala</div><div class="v">${k.recovered_orders}</div><div class="small muted">sa ${k.reminders_done} paalala</div></div>
+      <div class="stat"><div class="k">Referral na lead</div><div class="v">${k.referral_leads}</div></div><div class="stat"><div class="k">Loyalty na naibigay</div><div class="v">${k.loyalty_redeemed}</div></div></div>
+    <div class="sec"><h2>Saan galing ang lead</h2></div>
+    <div class="card scroll"><table><thead><tr><th>Pinagmulan</th><th class="r">Lead</th><th class="r">Naging order</th><th class="r">Halaga</th></tr></thead><tbody>${k.by_source.map(s => `<tr><td>${esc(LBL(SOURCES, s.source))}</td><td class="r num">${s.leads}</td><td class="r num">${s.won}</td><td class="r num">${peso(s.value)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Wala pa.</td></tr>'}</tbody></table></div>
+    <div class="sec"><h2>Bakit hindi natuloy</h2></div>
+    <div class="card">${Object.keys(k.lost_reasons).length ? Object.entries(k.lost_reasons).sort((a, b2) => b2[1] - a[1]).map(([r2, n]) => `<div class="row between small"><span>${esc(LBL(LOST_R, r2))}</span><b>${n}</b></div>`).join('') : '<span class="small muted">Wala pa.</span>'}</div>`;
+    const re = () => { st.from = $('#kf').value; st.to = $('#kt').value; vSales($('#view')); };
+    $('#kf').onchange = re; $('#kt').onchange = re;
+  } else if (st.tab === 'ads') {
+    const k = await rpc('api_crm_marketing', {p_from:null, p_to:null});
+    b.innerHTML = `<div class="card"><b>Itala ang gastos sa ads</b><p class="small muted" style="margin:2px 0 8px">Kopyahin ang "Amount spent" sa Ads Manager. Gamitin ang parehong pangalan ng campaign sa paggawa ng lead (Saan galing → FB ad).</p>
+      <div class="grid" style="grid-template-columns:1fr 1fr"><label class="f">Petsa<input type="date" id="ad1" value="${manilaToday()}"></label><label class="f">Halaga (₱)<input type="number" id="ad3" min="0"></label></div>
+      <label class="f" style="margin-top:8px">Campaign<input id="ad2" placeholder="hal. Dec Refill Promo"></label><div class="row" style="margin-top:10px"><button class="btn pri grow" id="adok">I-save</button></div></div>
+    <div class="sec"><h2>Ngayong buwan, kada campaign</h2></div>
+    <div class="card scroll"><table><thead><tr><th>Campaign</th><th class="r">Gastos</th><th class="r">Lead</th><th class="r">Order</th><th class="r">Benta</th><th class="r">₱/lead</th><th class="r">₱/order</th></tr></thead><tbody>
+    ${k.campaigns.map(c => `<tr><td>${esc(c.campaign)}</td><td class="r num">${pesoS(c.spend)}</td><td class="r num">${c.leads}</td><td class="r num">${c.won}</td><td class="r num">${pesoS(c.revenue)}</td><td class="r num">${c.cost_per_lead == null ? '—' : pesoS(c.cost_per_lead)}</td><td class="r num">${c.cost_per_order == null ? '—' : pesoS(c.cost_per_order)}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">Wala pang naitala.</td></tr>'}</tbody></table></div>
+    <p class="small muted">Ang "Benta" ay galing sa totoong benta sa ERP ng mga lead mula sa campaign, hindi sa ulat ng Facebook.</p>`;
+    $('#adok').onclick = ev => act(ev.target, async () => { await rpc('api_crm_ad_spend_add', {p_date:$('#ad1').value, p_campaign:$('#ad2').value, p_amount:num($('#ad3').value), p_note:null, p_platform:'META'}); toast('Na-save.'); vSales($('#view')); });
+  } else if (st.tab === 'rev') {
+    const r = await rpc('api_crm_reviews', {p_status:'PENDING'});
+    const K = {DISCOUNT:'Discount', CREDIT:'Credit', PRICE_OVERRIDE:'Ibang presyo', BULK_SEND:'Maramihang mensahe', AGREEMENT:'Kasunduan', REFUND:'Refund', SAFETY:'Safety', OTHER:'Iba pa'};
+    b.innerHTML = `<p class="small muted">Ang may tatak na <b>naghihintay</b> ay hindi matutuloy hangga't hindi mo inaaprubahan. Ang iba ay naitala na at ipinapaalam lang sa iyo.</p>
+    ${r.length ? r.map(x => `<div class="card"><div class="row between"><b>${esc(K[x.kind] || x.kind)}${x.amount ? ' · ' + peso(x.amount) : ''}</b>${x.blocking ? '<span class="pill bad">naghihintay</span>' : '<span class="pill mute">para malaman mo</span>'}</div>
+      <div class="small">${esc(x.lead_name || '')}${x.quote_no ? ' · ' + esc(x.quote_no) : ''}</div><div class="small muted">${esc(x.reason || '')} · ${esc(x.requested_name || 'system')} · ${dtm(x.created_at)}</div>
+      <div class="row" style="margin-top:8px">${x.blocking ? `<button class="btn good grow" data-rv="${x.id}" data-ok="1">Aprubahan</button><button class="btn bad grow" data-rv="${x.id}" data-ok="0">Hindi</button>` : `<button class="btn grow" data-rv="${x.id}" data-ok="1">Nakita ko</button><button class="btn ghost" data-rv="${x.id}" data-ok="0">Mali ito</button>`}${x.lead_id ? `<button class="btn ghost" data-lead="${x.lead_id}">Lead</button>` : ''}</div></div>`).join('') : '<div class="card empty">Walang naghihintay.</div>'}`;
+    b.onclick = e => { const l = e.target.closest('[data-lead]'); if (l) return openLead(+l.dataset.lead);
+      const x = e.target.closest('[data-rv]'); if (x) act(x, async () => { await rpc('api_crm_review_decide', {p_id:+x.dataset.rv, p_approve:x.dataset.ok === '1', p_note:null}); toast('Naitala.'); vSales($('#view')); }); };
+  } else if (st.tab === 'agents') {
+    const a = await rpc('api_crm_agents');
+    b.innerHTML = `<div class="card"><div class="row between"><b>AI na tumutulong sumagot (Copilot)</b><span class="pill ${a.ai_mode === 'COPILOT' ? 'good' : 'mute'}">${a.ai_mode === 'COPILOT' ? 'NAKA-ON' : 'NAKA-OFF'}</span></div>
+      <p class="small muted">Gumagawa lang ito ng draft na sagot sa Messenger gamit ang aprubadong script at presyo sa system. Tao pa rin ang nagpapadala. May bayad ang AI kada gamit; may limit na ${a.ai_daily_limit} draft kada araw.</p>
+      <div class="row">${a.ai_mode === 'COPILOT' ? '<button class="btn bad grow" id="aioff">⛔ I-OFF ang AI (emergency stop)</button>' : '<button class="btn pri grow" id="aion">I-ON ang AI Copilot</button>'}</div></div>
+    <div class="grid"><div class="stat"><div class="k">AI draft (24 oras)</div><div class="v">${a.drafts_24h}</div></div><div class="stat"><div class="k">Naipadalang galing sa AI (7 araw)</div><div class="v">${a.ai_sent_7d}</div></div>
+      <div class="stat"><div class="k">Pumalya (24 oras)</div><div class="v" style="color:${a.failed_24h + a.sent_failed_24h ? 'var(--bad)' : 'inherit'}">${a.failed_24h + a.sent_failed_24h}</div></div>
+      <div class="stat"><div class="k">Huling message sa Messenger</div><div class="v" style="font-size:1rem">${a.messenger_last_in ? dtm(a.messenger_last_in) : 'Hindi pa konektado'}</div></div></div>
+    <div class="sec"><h2>Mga ahente</h2></div>${a.agents.map(g => `<div class="card row between"><div><b>${esc(g.name)}</b><div class="small muted">${esc(g.job)}</div></div><span class="pill ${g.status === 'ON' || g.status === 'COPILOT' ? 'good' : 'mute'}">${g.status === 'COPILOT' ? 'ON' : esc(g.status)}</span></div>`).join('')}
+    <div class="sec"><h2>Huling ginawa ng AI</h2></div><div class="card">${a.recent.map(x => `<div class="row between small"><span>${esc(x.agent)} · ${esc(x.action)}${x.error ? ' · ' + esc(x.error) : ''}</span><span class="pill ${x.status === 'DONE' ? 'good' : x.status === 'FAILED' ? 'bad' : 'mute'}">${esc(x.status)}</span></div>`).join('') || '<span class="small muted">Wala pa.</span>'}</div>
+    <div class="notice info">Messenger: kailangan ng Meta app, Page access token at pahintulot mula sa Facebook bago ito gumana. AI: kailangan ng Anthropic API key. Hangga't wala ang mga ito, nakahanda ang screen pero walang papasok o lalabas na mensahe.</div>`;
+    const on = $('#aion'), off = $('#aioff');
+    if (on) on.onclick = ev => act(ev.target, async () => { await rpc('api_crm_setting_set', {p_key:'ai_mode', p_value:'COPILOT'}); toast('Naka-ON na ang AI Copilot.'); vSales($('#view')); });
+    if (off) off.onclick = ev => act(ev.target, async () => { await rpc('api_crm_setting_set', {p_key:'ai_mode', p_value:'OFF'}); toast('Naka-OFF na ang AI.'); vSales($('#view')); });
+  } else if (st.tab === 'kb') {
+    await kbList(b, true);
+  } else if (st.tab === 'set') {
+    const r = await rpc('api_crm_settings');
+    const L = {reorder_default_days_residential:'Refill (bahay), araw', reorder_default_days_commercial:'Refill (negosyo), araw', reorder_lead_days:'Ilang araw bago ang refill magpapaalala', loyalty_every:'Reward kada ilang order', loyalty_reward:'Ano ang reward', quote_discount_review_limit:'Discount na kailangan ng approval mo (₱, lampas dito)', quote_valid_days:'Ilang araw valid ang quotation', ai_daily_limit:'Limit ng AI draft kada araw', messenger_page_name:'Pangalan ng FB Page'};
+    b.innerHTML = r.filter(x => x.key !== 'ai_mode').map(x => `<div class="card"><label class="f">${esc(L[x.key] || x.key)}<div class="row" style="flex-wrap:nowrap"><input data-k="${x.key}" value="${esc(x.value)}" style="flex:1"><button class="btn sm pri" data-save="${x.key}">I-save</button></div></label><div class="small muted">${esc(x.note || '')}</div></div>`).join('');
+    b.onclick = e => { const s = e.target.closest('[data-save]'); if (s) act(s, async () => { await rpc('api_crm_setting_set', {p_key:s.dataset.save, p_value:$(`[data-k="${s.dataset.save}"]`, b).value}); toast('Na-save.'); }); };
+  }
 }
 
 /* ---------- DASHBOARD ---------- */
