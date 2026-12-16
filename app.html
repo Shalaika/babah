@@ -284,7 +284,7 @@ th{font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--mu
 td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 td.r,th.r{text-align:right}
 .scroll{overflow-x:auto}
-.chip.sm{padding:5px 12px;font-size:.85rem;min-height:0}.tankbar{margin:6px 0 4px;padding:8px 10px;border:2px solid var(--line);border-radius:16px;background:var(--surface)}.tbtn{flex:1;border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:14px;padding:10px 8px;font-weight:800;font-size:.95rem;cursor:pointer;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.tbtn small{font-weight:600;color:var(--muted);font-size:.72rem}.tbtn.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface));color:var(--accent)}.tbtn.on.lend{border-color:#9a4b00;color:#9a4b00;background:#fff3e0}.tbtn.on small{color:inherit}
+.payseg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.payseg button{border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:14px;padding:8px 4px;font-weight:800;font-size:.95rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:54px;cursor:pointer}.payseg button small{font-weight:600;font-size:.68rem;color:var(--muted)}.payseg button.on{color:var(--ink)}.payseg [data-a=payfull].on{background:var(--good-bg);border-color:var(--good);color:var(--good)}.payseg [data-a=paynone].on{background:var(--warn-bg);border-color:var(--warn);color:var(--warn)}.payseg [data-a=paypart].on{background:var(--ap-bg);border-color:var(--ap);color:var(--ap)}.payseg button.on small{color:inherit}.chip.sm{padding:5px 12px;font-size:.85rem;min-height:0}.tankbar{margin:6px 0 4px;padding:8px 10px;border:2px solid var(--line);border-radius:16px;background:var(--surface)}.tbtn{flex:1;border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:14px;padding:10px 8px;font-weight:800;font-size:.95rem;cursor:pointer;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.tbtn small{font-weight:600;color:var(--muted);font-size:.72rem}.tbtn.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface));color:var(--accent)}.tbtn.on.lend{border-color:#9a4b00;color:#9a4b00;background:#fff3e0}.tbtn.on small{color:inherit}
 .cartgrid{display:grid;gap:8px;margin-top:6px}.cartgrid .item{margin-top:0!important;padding:8px 12px!important}.cartgrid .item .lt{color:var(--ink)}.cartgrid .xchip{padding:4px 10px;min-height:30px;font-size:.78rem}
 @media(max-width:700px){
 .ptiles{grid-template-columns:1fr!important;gap:6px!important}
@@ -403,7 +403,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '152';
+const APP_VER = '153';
 (function () {
   const check = async () => {
     try {
@@ -817,7 +817,7 @@ async function vSell(v) {
     </div>
   </div>
   <div class="card">
-    <div id="paySeg" class="seg alt compact"><button data-a="payfull">Bayad na lahat</button><button data-a="paynone">Utang muna</button><button data-a="paypart">Bahagi lang</button></div>
+    <div id="paySeg" class="payseg"><button data-a="payfull">✅ Bayad na<small>buo ang bayad</small></button><button data-a="paynone">📝 Utang<small>wala pang bayad</small></button><button data-a="paypart">➗ Hati<small>may bayad, may utang</small></button></div>
     <div class="grid" style="margin-top:8px">
       <label class="f" id="paidWrap" style="display:none">Magkano ang binayad ngayon? (₱)<input id="paid" inputmode="decimal" placeholder="₱"></label>
       <div id="mchips" class="chips" style="grid-column:1/-1;margin:0">${METHODS.map(m => `<button class="chip ${s.method === m[0] ? 'on' : ''}" data-a="method" data-v="${m[0]}">${m[1]}</button>`).join('')}</div><select id="method" style="display:none">${opts(METHODS, s.method)}</select>
