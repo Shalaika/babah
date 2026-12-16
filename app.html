@@ -399,7 +399,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '148';
+const APP_VER = '149';
 (function () {
   const check = async () => {
     try {
@@ -506,15 +506,15 @@ const TABS = [
   ['sell','Benta','Bagong Benta','Mag-benta ng LPG, cash o utang',() => has('CASHIER','MANAGER','ENCODER','STAFF')],
   ['collect','Singil','Tumanggap ng Bayad','Bayad ng customer sa utang nila',() => has('CASHIER','MANAGER','ACCOUNTANT','STAFF')],
   ['orders','Online','Online Order','Order ng customer mula sa link (view at order)',() => has('CASHIER','MANAGER','ENCODER','STAFF')],
-  ['today','Ngayon','Ngayong Araw (benta)','Hot lead, follow-up at paalala sa refill ngayon',() => has('CASHIER','MANAGER','ENCODER','STAFF')],
-  ['leads','Leads','Leads at Pipeline','Bagong customer, quotation, follow-up, refill, referral',() => has('CASHIER','MANAGER','ENCODER','STAFF')],
-  ['inbox','Inbox','Inbox (Messenger)','Sagutin ang message ng customer, may AI draft',() => has('CASHIER','MANAGER','ENCODER','STAFF')],
+  ['today','Ngayon','Ngayong Araw (benta)','Hot lead, follow-up at paalala sa refill ngayon',() => has('MANAGER','ENCODER')],
+  ['leads','Leads','Leads at Pipeline','Bagong customer, quotation, follow-up, refill, referral',() => has('MANAGER','ENCODER')],
+  ['inbox','Inbox','Inbox (Messenger)','Sagutin ang message ng customer, may AI draft',() => has('MANAGER','ENCODER')],
   ['customers','Customer','Mga Customer','Hanapin o magdagdag ng customer',() => has('CASHIER','MANAGER','ENCODER','ACCOUNTANT','STAFF')],
-  ['suppliers','Supplier','Supplier at Stock','Pag-load ng LPG, tanggap ng stock, bayad sa supplier',() => has('MANAGER','LOADER','ENCODER','ACCOUNTANT','STAFF')],
-  ['stock','Stock','Bilang ng Stock','Bilangin ang puno at walang laman, itama ang kulang o sobra',() => has('MANAGER','LOADER','ENCODER','STAFF')],
+  ['suppliers','Supplier','Supplier at Stock','Pag-load ng LPG, tanggap ng stock, bayad sa supplier',() => has('MANAGER','LOADER','ENCODER','ACCOUNTANT')],
+  ['stock','Stock','Bilang ng Stock','Bilangin ang puno at walang laman, itama ang kulang o sobra',() => has('MANAGER','LOADER','ENCODER')],
   ['hiram','Hiram','Hiram na Tangke','Sino ang may hawak ng tangke natin',() => has('CASHIER','MANAGER','ENCODER','STAFF','ACCOUNTANT')],
   ['expenses','Gastos','Gastos at Kabuuan ng Araw','Itala ang gastos, tingnan ang kabuuan ng araw',() => has('CASHIER','MANAGER','ENCODER','STAFF','ACCOUNTANT')],
-  ['approvals','Approval','Mga Approval','Hiling na kailangan ng pahintulot',() => has('CASHIER','MANAGER','ENCODER','STAFF')],
+  ['approvals','Approval','Mga Approval','Hiling na kailangan ng pahintulot',() => has('CASHIER','MANAGER','ENCODER')],
   ['dashboard','Ulat','Dashboard (Ulat)','Utang, bayad, kita at stock',() => has('MANAGER','ACCOUNTANT')],
   ['sales','Benta Ulat','Benta Ulat (sales at ads)','Lead, conversion, ads, approval, AI at script',() => has()],
   ['records','Talaan','Talaan (lahat ng detalye)','Lahat ng tala na parang Excel, may search at download',() => has('MANAGER','ACCOUNTANT')],
