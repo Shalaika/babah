@@ -399,7 +399,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '149';
+const APP_VER = '150';
 (function () {
   const check = async () => {
     try {
@@ -510,8 +510,8 @@ const TABS = [
   ['leads','Leads','Leads at Pipeline','Bagong customer, quotation, follow-up, refill, referral',() => has('MANAGER','ENCODER')],
   ['inbox','Inbox','Inbox (Messenger)','Sagutin ang message ng customer, may AI draft',() => has('MANAGER','ENCODER')],
   ['customers','Customer','Mga Customer','Hanapin o magdagdag ng customer',() => has('CASHIER','MANAGER','ENCODER','ACCOUNTANT','STAFF')],
-  ['suppliers','Supplier','Supplier at Stock','Pag-load ng LPG, tanggap ng stock, bayad sa supplier',() => has('MANAGER','LOADER','ENCODER','ACCOUNTANT')],
-  ['stock','Stock','Bilang ng Stock','Bilangin ang puno at walang laman, itama ang kulang o sobra',() => has('MANAGER','LOADER','ENCODER')],
+  ['suppliers','Supplier','Supplier at Stock','Pag-load ng LPG, tanggap ng stock, bayad sa supplier',() => has('MANAGER','LOADER','ENCODER','ACCOUNTANT','STAFF')],
+  ['stock','Stock','Bilang ng Stock','Bilangin ang puno at walang laman, itama ang kulang o sobra',() => has('MANAGER','LOADER','ENCODER','STAFF')],
   ['hiram','Hiram','Hiram na Tangke','Sino ang may hawak ng tangke natin',() => has('CASHIER','MANAGER','ENCODER','STAFF','ACCOUNTANT')],
   ['expenses','Gastos','Gastos at Kabuuan ng Araw','Itala ang gastos, tingnan ang kabuuan ng araw',() => has('CASHIER','MANAGER','ENCODER','STAFF','ACCOUNTANT')],
   ['approvals','Approval','Mga Approval','Hiling na kailangan ng pahintulot',() => has('CASHIER','MANAGER','ENCODER')],
