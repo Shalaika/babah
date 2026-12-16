@@ -309,7 +309,7 @@ main{padding-bottom:150px}
 .ptile .tn{font-size:.95rem}.ptile .tp{font-size:1.1rem}.ptile .ts{font-size:.72rem;padding:1px 8px}
 .cartgrid .item{padding:6px 10px!important}
 .stepper{gap:4px}.stepper button{width:44px;height:44px;font-size:1.4rem}.stepper .qty{width:48px;height:44px}
-.tankbar{padding:6px 8px}.tbtn{min-height:48px;font-size:.9rem;padding:6px 4px}
+.tankbar{padding:6px 8px}.tbtn{min-height:44px;font-size:.9rem;padding:4px}.tbtn small{display:none}
 .chips .chip{padding:7px 12px;font-size:.88rem}
 #psearch{min-height:44px}
 }
@@ -415,7 +415,7 @@ main{padding-bottom:150px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '157';
+const APP_VER = '158';
 (function () {
   const check = async () => {
     try {
@@ -985,8 +985,8 @@ function renderLines() {
   const hiddenOos = (!sq.length && !s.showOOS) ? shown.filter(p => !inStock(p)) : [];
   if (!sq.length && !s.showOOS) shown = shown.filter(inStock);
   const cart = prods.filter(p => (s.items[p.id] || 0) > 0);
-  const cartHtml = (cart.length ? `<div class="small muted" style="margin:0 0 2px">🛒 Napili (${cart.length})</div>` + '<div class="cartgrid">' + cart.map(cartRow).join('') + '</div>' + (cart.some(p => p.kind === 'LPG_REFILL') ? (() => { const rq = cart.filter(p => p.kind === 'LPG_REFILL').reduce((a, p) => a + (s.items[p.id] || 0), 0), ln = s.tank === 'lend'; return `<div class="tankbar"><div style="font-weight:800;font-size:.95rem;margin:0 0 4px">Nagbigay ba ng walang laman na tangke ang customer?</div><div class="row" style="gap:8px"><button class="tbtn ${!ln ? 'on' : ''}" data-a="tank" data-v="swap">✅ May ibinigay na empty<small>palit-tangke</small></button><button class="tbtn ${ln ? 'on lend' : ''}" data-a="tank" data-v="lend">📦 Walang ibinigay<small>utang na tangke</small></button></div>${ln ? '' : cart.filter(p => p.kind === 'LPG_REFILL').map(p => `<label class="row" style="gap:6px;margin-top:6px;align-items:center"><span class="small muted" style="white-space:nowrap">Brand ng empty${cart.filter(x => x.kind === 'LPG_REFILL').length > 1 ? ' (' + esc(prodName(p)) + ')' : ''}:</span><select class="grow" data-swapas="${p.id}">${S.setup.products.filter(x => x.kind === 'LPG_REFILL').map(x => `<option value="${x.id}" ${swapTarget(s, p.id) === x.id ? 'selected' : ''}>${esc(prodName(x))}</option>`).join('')}</select></label>`).join('')}<div style="margin-top:4px;font-size:.85rem;font-weight:700;color:${ln ? '#9a4b00' : 'var(--good,#15803d)'}">${ln ? '⚠ Dadalhin ng customer ang ' + rq + ' tangke nang walang kapalit. Uutang siya — ibabalik niya mamaya.' : '✔ Tatanggapin mo ang ' + rq + ' walang laman na tangke.'}</div></div>`; })() : '') : '');
-  box.innerHTML = (cartHtml ? cartHtml + '<div style="height:14px;border-bottom:1px solid var(--line,#e5e7eb);margin-bottom:12px"></div>' : '') + (showFavs ? `<div class="small muted" style="margin:0 0 4px">⭐ Madalas bilhin</div><div class="ptiles">${favs.map(tile).join('')}</div>` : '')
+  const cartHtml = (cart.length ? `<div class="small muted" style="margin:0 0 2px">🛒 Napili (${cart.length})</div>` + '<div class="cartgrid">' + cart.map(cartRow).join('') + '</div>' + (cart.some(p => p.kind === 'LPG_REFILL') ? (() => { const rq = cart.filter(p => p.kind === 'LPG_REFILL').reduce((a, p) => a + (s.items[p.id] || 0), 0), ln = s.tank === 'lend'; return `<div class="tankbar"><div style="font-weight:800;font-size:.9rem;margin:0 0 4px">May ibinigay na empty na tangke?</div><div class="row" style="gap:8px"><button class="tbtn ${!ln ? 'on' : ''}" data-a="tank" data-v="swap">✅ Meron<small>palit-tangke</small></button><button class="tbtn ${ln ? 'on lend' : ''}" data-a="tank" data-v="lend">📦 Wala<small>utang na tangke</small></button></div>${ln ? '' : cart.filter(p => p.kind === 'LPG_REFILL').map(p => `<label class="row" style="gap:6px;margin-top:6px;align-items:center"><span class="small muted" style="white-space:nowrap">Empty na${cart.filter(x => x.kind === 'LPG_REFILL').length > 1 ? ' (' + esc(prodName(p)) + ')' : ''}:</span><select class="grow" data-swapas="${p.id}">${S.setup.products.filter(x => x.kind === 'LPG_REFILL').map(x => `<option value="${x.id}" ${swapTarget(s, p.id) === x.id ? 'selected' : ''}>${esc(prodName(x))}</option>`).join('')}</select></label>`).join('')}<div style="${ln ? 'margin-top:4px;' : 'display:none;'}font-size:.85rem;font-weight:700;color:#9a4b00">${ln ? '⚠ Utang na tangke: ' + rq + ' — ibabalik niya.' : ''}</div></div>`; })() : '') : '');
+  box.innerHTML = (cartHtml ? cartHtml + '<div style="height:6px;border-bottom:1px solid var(--line,#e5e7eb);margin-bottom:8px"></div>' : '') + (showFavs ? `<div class="small muted" style="margin:0 0 4px">⭐ Madalas bilhin</div><div class="ptiles">${favs.map(tile).join('')}</div>` : '')
     + `<div class="chips" style="margin-top:8px">${['ALL'].concat(brands).map(b => `<button class="chip ${s.brand === b ? 'on' : ''}" data-a="brand" data-v="${esc(b)}">${b === 'ALL' ? 'Lahat' : esc(b)}${b !== 'ALL' && picked(b) ? ' <span class="dot">' + picked(b) + '</span>' : ''}</button>`).join('')}</div>`
     + `<div class="ptiles">${shown.map(tile).join('') || '<div class="muted small" style="grid-column:1/-1;padding:8px 0">Walang nahanap. Subukan ang ibang salita o brand.</div>'}</div>`
     + (hiddenOos.length ? `<button class="btn sm ghost" data-a="oos" style="margin-top:8px">Ipakita pati ang ubos na stock (${hiddenOos.length})</button>` : (s.showOOS && !sq.length ? '<button class="btn sm ghost" data-a="oos" style="margin-top:8px">− Itago ang ubos na</button>' : ''));
