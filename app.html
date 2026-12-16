@@ -424,7 +424,7 @@ body.kb .sbar,body.kb nav.tabs{display:none!important}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '167';
+const APP_VER = '168';
 (function () {
   const check = async () => {
     try {
@@ -1311,7 +1311,7 @@ function newCustomerModal(done, pre) {
   <form id="ncf"><label class="f">Buong pangalan<input id="ncn" required value="${esc(pre || '')}"></label><br>
   <label class="f">Numero ng cellphone (puwedeng wala)<input id="ncp" inputmode="tel"></label><br>
   <label class="f">Address (puwedeng wala)<input id="nca"></label><br>
-  <label class="f">Uri ng customer (nakakaapekto sa presyo)<select id="ncc">${opts([['REGULAR', 'Household (pambahay)'], ['COMMERCIAL', 'Commercial (negosyo)'], ['RESELLER', 'Reseller']], 'REGULAR')}</select></label><br>
+  <label class="f" style="${has('MANAGER') ? '' : 'display:none'}">Uri ng customer (nakakaapekto sa presyo)<select id="ncc">${opts([['REGULAR', 'Household (pambahay)'], ['COMMERCIAL', 'Commercial (negosyo)'], ['RESELLER', 'Reseller']], 'REGULAR')}</select></label><br>
   <div class="row"><button class="btn pri grow" type="submit">I-save ang customer</button><button class="btn ghost" type="button" id="ncx">Kanselahin</button></div></form>
   <p class="small muted" style="margin-bottom:0">Cash lang muna ang bagong customer. Ang may-ari ang magbibigay ng limit sa utang.</p>`);
   $('#ncx', m).onclick = () => m.remove();
@@ -1319,7 +1319,7 @@ function newCustomerModal(done, pre) {
     const name = $('#ncn', m).value.trim();
     const id = await rpc('api_register_customer', {p_name:name, p_contact:$('#ncp', m).value.trim(), p_address:$('#nca', m).value.trim() || null, p_category:$('#ncc', m).value});
     const list = await rpc('api_search_customers', {p_q:name}); const c = list.find(x => x.customer_id === id);
-    m.remove(); toast('Customer saved'); done({id, name, code:c ? c.code : '', category:$('#ncc', m) ? $('#ncc', m).value : 'REGULAR'});
+    m.remove(); toast('Customer saved'); done({id, name, code:c ? c.code : '', category:has('MANAGER') && $('#ncc', m) ? $('#ncc', m).value : 'REGULAR'});
   }); };
 }
 
@@ -1418,7 +1418,7 @@ async function custDetail(v, id) {
   const d = await rpc('api_customer_detail', {p_id:id}), cr = d.credit || {}, chk = d.check || {};
   const chips = (chk.warnings || []).map(w => `<span class="pill ${/SUSPENDED|NOT_ALLOWED|DISABLED|NO_CREDIT/.test(w) ? 'bad' : 'warn'}">${esc(WARN[w] || w)}</span>`).join(' ');
   v.innerHTML = `<div class="row" style="gap:10px;align-items:center"><button class="btn ghost" id="back" aria-label="Balik" style="min-width:46px;min-height:46px;font-size:1.4rem;padding:0;line-height:1">←</button><h2 style="margin:0">${esc(d.customer.full_name)}</h2></div>
-  <div class="row" style="gap:6px;margin:6px 0">${has('MANAGER','ENCODER','STAFF') ? '<button class="btn sm" id="editc">✎ I-edit</button>' : ''}${has('MANAGER') ? '<button class="btn sm ghost" id="delc">🗑 Burahin</button>' : ''}</div>
+  <div class="row" style="gap:6px;margin:6px 0">${has('MANAGER','ENCODER') ? '<button class="btn sm" id="editc">✎ I-edit</button>' : ''}${has('MANAGER') ? '<button class="btn sm ghost" id="delc">🗑 Burahin</button>' : ''}</div>
   <div class="muted small">${esc(d.customer.code)} · ${esc(d.customer.contact_no || '')} · ${esc(d.customer.address || 'No address')}</div>
   <div class="grid" style="margin:12px 0"><div class="stat ar"><div class="k">Owes</div><div class="v">${peso(d.balance.receivable)}</div></div>
     <div class="stat"><div class="k">Overdue</div><div class="v">${peso(d.balance.overdue_receivable)}</div></div>
