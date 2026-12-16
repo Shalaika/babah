@@ -424,7 +424,7 @@ body.kb .sbar,body.kb nav.tabs{display:none!important}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '165';
+const APP_VER = '166';
 (function () {
   const check = async () => {
     try {
@@ -546,6 +546,7 @@ const TABS = [
   ['setup','Setup','Setup','Branch, empleyado, produkto, presyo, backup',() => has()]
 ].map(t => ({id:t[0], label:t[1], title:t[2], hint:t[3], ok:t[4]}));
 const branchName = id => (S.setup.branches.find(b => b.id === id) || {}).name || '—';
+const defPrice = (p, c) => { const cat = c && c.category, cp = p.cat_prices && cat ? p.cat_prices[cat] : null; return cp != null ? cp : p.default_price; };
 const prodName = p => `${p.brand} ${Number(p.size_kg)}kg${p.kind === 'CYLINDER_OUTRIGHT' ? ' (cylinder)' : ''}`;
 const costOf = (branch, product) => num((S.stock.find(s => s.branch_id === branch && s.product_id === product) || {}).cost);
 const stockOf = (branch, product) => (S.stock.find(s => s.branch_id === branch && s.product_id === product) || {qty:0}).qty;
@@ -830,7 +831,7 @@ function sellProfit() {
 }
 function sellTotals() {
   const s = S.sell; let gross = 0;
-  for (const p of S.setup.products) { const q = s.items[p.id] || 0; if (q > 0) gross += q * num(s.prices[p.id] ?? p.default_price); }
+  for (const p of S.setup.products) { const q = s.items[p.id] || 0; if (q > 0) gross += q * num(s.prices[p.id] ?? defPrice(p, s.customer)); }
   const disc = s.final !== '' ? Math.min(Math.max(gross - num(s.final), 0), gross) : Math.min(num(s.discount), gross), total = gross - disc;
   const paid = s.paid === null ? total : Math.min(Math.max(num(s.paid), 0), total);
   return {gross, disc, total, paid, balance: Math.round((total - paid) * 100) / 100};
@@ -968,7 +969,7 @@ function renderCustBox() {
   b.style.margin = '0 0 6px';
   const sel = s.customer;
   b.innerHTML = `
-    ${sel ? `<div class="notice info" style="padding:6px 10px;margin:0;display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:8px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>${esc(sel.full_name)}</b>${sel.receivable > 0 ? ' · <b style="color:var(--bad)">utang ' + peso(sel.receivable) + '</b>' : ''}</span><button class="btn sm ghost" data-a="clearcust" style="flex:none">Palitan</button></div>` : `
+    ${sel ? `<div class="notice info" style="padding:6px 10px;margin:0;display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:8px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>${esc(sel.full_name)}</b>${sel.category && !['REGULAR', 'WALK_IN'].includes(sel.category) ? ' <span class="pill mute">' + esc((CATEGORIES.find(x => x[0] === sel.category) || [])[1] || sel.category) + '</span>' : ''}${sel.receivable > 0 ? ' · <b style="color:var(--bad)">utang ' + peso(sel.receivable) + '</b>' : ''}</span><button class="btn sm ghost" data-a="clearcust" style="flex:none">Palitan</button></div>` : `
     <div class="row"><input id="cq" class="grow" placeholder="👤 Pangalan ng customer (hanapin o i-type)" value="${esc(s.q)}"><button class="btn sm ghost" data-a="newcust">+ Bago</button></div>
     ${s.q && s.q.trim().length > 1 && !s.results.some(c => (c.full_name || '').toLowerCase() === s.q.trim().toLowerCase()) ? `<button class="list-btn" data-a="newcust" style="margin-top:8px">➕ Bagong customer: <b>${esc(s.q.trim())}</b><div class="small muted">Pangalan lang ang kailangan — cash lang muna</div></button>` : ''}
     <div id="cres" style="margin-top:8px">${s.results.map((c, i) => `<button class="list-btn" data-a="pickcust" data-i="${i}"><b>${esc(c.full_name)}</b> <span class="muted small">${esc(c.code)} · ${esc(c.contact_no || '')}</span>
@@ -992,7 +993,7 @@ function renderLines() {
   const brands = [...new Set(prods.map(p => p.brand))];
   if (!s.brand || (s.brand !== 'ALL' && !brands.includes(s.brand))) s.brand = 'ALL';
   const picked = b => prods.filter(p => p.brand === b && (s.items[p.id] || 0) > 0).length;
-  const priceOf = p => s.prices[p.id] ?? p.default_price ?? '';
+  const priceOf = p => s.prices[p.id] ?? defPrice(p, s.customer) ?? '';
   const tile = p => {
     const q = s.items[p.id] || 0, st = stockOf(s.branch, p.id);
     const pr = num(priceOf(p));
@@ -1004,7 +1005,7 @@ function renderLines() {
   const cartRow = p => {
     const q = s.items[p.id] || 0, edit = s.editPrice[p.id];
     return `<div class="item"><div><div class="nm">${esc(prodName(p))}</div>
-      <div class="pr small">${edit ? `<span class="muted">₱</span><input class="price num" data-price="${p.id}" inputmode="decimal" placeholder="Presyo" value="${esc(priceOf(p))}">` : `<span class="num">${peso(num(priceOf(p)))}</span> <button class="plink" data-a="editprice" data-p="${p.id}" aria-label="baguhin ang presyo">✎</button>`}${edit ? '' : ` <span class="muted">× ${q} =</span> <b class="num lt">${peso(q * num(priceOf(p)))}</b>`}</div></div>
+      <div class="pr small">${edit ? `<span class="muted">₱</span><input class="price num" data-price="${p.id}" inputmode="decimal" placeholder="Presyo" value="${esc(priceOf(p))}">` : `<span class="num">${peso(num(priceOf(p)))}</span> ${has('MANAGER') ? `<button class="plink" data-a="editprice" data-p="${p.id}" aria-label="baguhin ang presyo">✎</button>` : ''}`}${edit ? '' : ` <span class="muted">× ${q} =</span> <b class="num lt">${peso(q * num(priceOf(p)))}</b>`}</div></div>
       <div class="stepper"><button data-a="dec" data-p="${p.id}" aria-label="bawas">−</button><input class="qty num" data-qty="${p.id}" inputmode="numeric" value="${q}" aria-label="bilang"><button data-a="inc" data-p="${p.id}" aria-label="dagdag">+</button></div>
 </div>`;
   };
@@ -1068,7 +1069,7 @@ function renderRecap(force) {
   const ps = S.setup.products.filter(p => (s.items[p.id] || 0) > 0);
   const rq = ps.filter(p => p.kind === 'LPG_REFILL').reduce((a, p) => a + (s.items[p.id] || 0), 0), ln = s.tank === 'lend';
   box.innerHTML = `<div style="display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:8px"><b style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">👤 ${esc(s.customer ? s.customer.full_name : '—')}</b><button class="btn sm ghost" data-a="stepback" style="flex:none">✎ Baguhin</button></div>`
-    + ps.map(p => { const q = s.items[p.id]; return `<div class="row between small" style="margin-top:5px;gap:8px"><span>${q} × ${esc(prodName(p))}</span><span style="display:flex;align-items:center;gap:6px">${s.editPrice[p.id] ? `<span class="muted">₱</span><input class="price num" data-price="${p.id}" inputmode="decimal" value="${esc(s.prices[p.id] ?? p.default_price ?? '')}" style="width:90px;min-height:36px">` : `<b class="num">${peso(q * num(s.prices[p.id] ?? p.default_price))}</b><button class="plink" data-a="editprice2" data-p="${p.id}" aria-label="baguhin ang presyo">✎</button>`}</span></div>`; }).join('')
+    + ps.map(p => { const q = s.items[p.id]; return `<div class="row between small" style="margin-top:5px;gap:8px"><span>${q} × ${esc(prodName(p))}</span><span style="display:flex;align-items:center;gap:6px">${s.editPrice[p.id] ? `<span class="muted">₱</span><input class="price num" data-price="${p.id}" inputmode="decimal" value="${esc(s.prices[p.id] ?? defPrice(p, s.customer) ?? '')}" style="width:90px;min-height:36px">` : `<b class="num">${peso(q * num(s.prices[p.id] ?? defPrice(p, s.customer)))}</b>${has('MANAGER') ? `<button class="plink" data-a="editprice2" data-p="${p.id}" aria-label="baguhin ang presyo">✎</button>` : ''}`}</span></div>`; }).join('')
     + (rq ? `<div class="small" style="margin-top:7px;font-weight:700;color:${ln ? '#9a4b00' : 'var(--good)'}">${ln ? '⚠ Utang na tangke: ' + rq : '✔ Palit-tangke: ' + rq + ' empty ang tinanggap'}</div>` : '');
 }
 function renderSummary() {
@@ -1163,8 +1164,8 @@ function bindSell(v) {
     else if (a === 'paypart' && s.partial) { s.partial = false; s.paid = null; $('#paid').value = ''; $('#paidWrap').style.display = 'none'; renderSummary(); }
     else if (a === 'paynone') { s.paid = 0; s.partial = false; $('#paid').value = '0'; $('#paidWrap').style.display = 'none'; renderSummary(); }
     else if (a === 'paypart') { s.partial = true; if (s.paid === null || num(s.paid) === 0) { s.paid = ''; $('#paid').value = ''; } $('#paidWrap').style.display = ''; $('#paid').focus(); renderSummary(); }
-    else if (a === 'clearcust') { s.customer = null; s.check = null; s.approvalId = null; renderCustBox(); renderSummary(); }
-    else if (a === 'pickcust') { s.customer = s.results[+b.dataset.i]; s.check = null; renderCustBox(); renderSummary(); }
+    else if (a === 'clearcust') { s.customer = null; s.check = null; s.approvalId = null; renderCustBox(); renderLines(); renderSummary(); }
+    else if (a === 'pickcust') { s.customer = s.results[+b.dataset.i]; s.check = null; renderCustBox(); renderLines(); renderSummary(); }
     else if (a === 'newcust') { newCustomerModal(c => { s.customer = {customer_id:c.id, full_name:c.name, code:c.code, receivable:0}; s.q = ''; s.results = []; renderCustBox(); renderSummary(); renderLines(); }, s.q); }
     else if (a === 'askapproval') await act(b, async () => { await submitSale('approval'); });
     else if (a === 'checkapproval') await act(b, checkApproval);
@@ -1235,7 +1236,7 @@ function confirmSaleModal(t, items, cid) {
 }
 async function submitSale(confirmed) {
   const s = S.sell, t = sellTotals();
-  const items = S.setup.products.filter(p => (s.items[p.id] || 0) > 0).map(p => ({product_id:p.id, qty:s.items[p.id], unit_price:num(s.prices[p.id] ?? p.default_price)}));
+  const items = S.setup.products.filter(p => (s.items[p.id] || 0) > 0).map(p => ({product_id:p.id, qty:s.items[p.id], unit_price:num(s.prices[p.id] ?? defPrice(p, s.customer))}));
   if (!s.customer) throw new Error('Ilagay muna ang pangalan ng customer sa itaas.');
   if (!items.length) throw new Error('Add at least one item.');
   if (items.some(i => !(i.unit_price >= 0) || s.prices[i.product_id] === '')) throw new Error('Every item needs a price.');
@@ -2493,6 +2494,9 @@ async function vSetup(v) {
     <form id="fp" class="grid" style="margin-top:10px;align-items:end"><label class="f">Brand<input id="pb" placeholder="hal. Gasul" required></label><label class="f">Laki (kg)<input id="pz" inputmode="decimal" placeholder="11" required></label>
     <label class="f">Uri<select id="pk"><option value="LPG_REFILL">LPG refill</option><option value="CYLINDER_OUTRIGHT">Tangke (bili na)</option></select></label>
     <label class="f">Presyo (₱)<input id="pp" inputmode="decimal" required></label><button class="btn pri">Dagdag produkto</button></form></div>
+  <div class="card"><h3>Presyo ayon sa customer</h3><p class="small muted" style="margin-top:0">Ang presyo sa taas ay para sa Household (Regular). Dito ilagay ang ibang presyo para sa Commercial at Reseller. Iwanang blangko kung pareho sa Household. Kusa itong lalabas sa Benta ayon sa uri ng customer, at hindi na mababago ng staff ang presyo.</p>
+    <div class="scroll"><table><thead><tr><th>Produkto</th><th class="r">Household</th><th>Commercial</th><th>Reseller</th></tr></thead><tbody>${st.products.filter(p => p.kind === 'LPG_REFILL').map(p => `<tr><td>${esc(prodName(p))}</td><td class="r num">${p.default_price != null ? pesoS(p.default_price) : '—'}</td>${['COMMERCIAL', 'RESELLER'].map(c => `<td><input class="price num" data-cp="${p.id}|${c}" inputmode="decimal" value="${(p.cat_prices || {})[c] ?? ''}" placeholder="₱" style="width:84px"></td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    <button class="btn pri" id="catSave" style="margin-top:10px">I-save ang mga presyo</button></div>
   <div class="card"><h3>Mga empleyado</h3><div class="scroll"><table><thead><tr><th>Pangalan</th><th>Tungkulin</th><th>Branch</th><th>Username</th><th></th></tr></thead><tbody>
   ${st.employees.map(e => `<tr><td>${esc(e.full_name)}</td><td>${esc(ROLE_LABEL[e.role] || e.role)}</td><td>${esc(branchName(e.branch_id))}</td><td class="small">${esc(e.email || '')}</td>
     <td class="r" style="white-space:nowrap">${e.is_active ? '' : '<span class="pill bad">Patay</span> '}<button class="btn sm ghost" data-rp="${e.id}">I-reset ang password</button> ${e.role !== 'OWNER' && !e.is_active ? `<button class="btn sm ghost" data-tg="${e.id}" data-on="0">Ibalik</button> ` : ''}${e.role !== 'OWNER' && e.id !== S.me.id ? `<button class="btn sm danger" data-del="emp|${e.id}|${esc(e.full_name)}">🗑 Burahin</button>` : ''}</td></tr>`).join('')}</tbody></table></div>
@@ -2502,6 +2506,11 @@ async function vSetup(v) {
     <label class="f">Username (pang-login nila)<input id="ee" type="text" required autocapitalize="none" spellcheck="false" placeholder="hal. maria"></label><label class="f">Unang password (8+)<input id="ep" minlength="8" required></label><button class="btn pri">Dagdag empleyado</button></form>
     <p class="small muted" style="margin-bottom:0">Walang ipapadalang email. Ibigay nang personal ang username at unang password.</p></div>`;
   v.insertAdjacentHTML('beforeend', `<div class="card"><h3>Backup (Excel)</h3><p class="small muted">Isang Excel file na may lahat ng talaan: customer, invoice, bayad, ledger, loading ng supplier at journal. Mag-save ng kopya sa Google Drive bawat linggo.</p><button class="btn pri" id="bk">I-download ang backup</button></div>`);
+  $('#catSave').onclick = ev => act(ev.target, async () => {
+    let n = 0;
+    for (const inp of $$('[data-cp]', v)) { const [pid, cat] = inp.dataset.cp.split('|'), pr = S.setup.products.find(x => x.id === +pid), cur = (pr && pr.cat_prices || {})[cat], val = inp.value.trim() === '' ? null : num(inp.value);
+      if ((cur == null ? null : +cur) === val) continue; await rpc('api_set_category_price', {p_product:+pid, p_category:cat, p_price:val}); n++; }
+    await refreshBase(); toast(n ? 'Na-save ang ' + n + ' presyo' : 'Walang nabago'); });
   $('#bk').onclick = ev => act(ev.target, async () => {
     if (!window.XLSX) throw new Error('Excel tool did not load. Check your internet and refresh.');
     const data = await rpc('api_export_all'); const wb = XLSX.utils.book_new(); let n = 0;
