@@ -424,7 +424,7 @@ body.kb .sbar,body.kb nav.tabs{display:none!important}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '166';
+const APP_VER = '167';
 (function () {
   const check = async () => {
     try {
@@ -467,7 +467,7 @@ const WARN = {
 };
 const ROLE_LABEL = {OWNER:'Owner', MANAGER:'Manager', CASHIER:'Cashier', LOADER:'Loader', ENCODER:'Encoder', ACCOUNTANT:'Accountant', STAFF:'Staff (all-around)'};
 const METHODS = [['CASH','Cash'],['GCASH','GCash'],['MAYA','Maya'],['BANK_TRANSFER','Bank transfer']];
-const CATEGORIES = [['WALK_IN','Walk-in'],['REGULAR','Regular'],['WHOLESALE','Wholesale'],['RESELLER','Reseller'],['COMMERCIAL','Commercial'],['DELIVERY','Delivery']];
+const CATEGORIES = [['WALK_IN','Walk-in'],['REGULAR','Household'],['WHOLESALE','Wholesale'],['RESELLER','Reseller'],['COMMERCIAL','Commercial'],['DELIVERY','Delivery']];
 const CHANNELS = [['COUNTER','Counter'],['DELIVERY','Delivery'],['WHOLESALE','Wholesale'],['RESELLER','Reseller']];
 
 function toast(msg, err) {
@@ -1156,7 +1156,7 @@ function bindSell(v) {
           <div class="row" style="gap:8px;flex-direction:column;align-items:stretch"><button class="btn pri" id="hfind" style="min-height:50px">🔎 May account na siya — hanapin</button><button class="btn" id="hnew" style="min-height:50px">➕ Bagong customer</button></div>`);
         pm.addEventListener('mousedown', e => { if (e.target === pm) e.stopImmediatePropagation(); }, true);
         $('#hfind', pm).onclick = () => { pm.remove(); s.mode = 'reg'; s.customer = null; s.check = null; s.lend[id] = 0; renderCustBox(); renderSummary(); renderLines(); const q = $('#cq'); if (q) { q.focus(); q.scrollIntoView({block:'center'}); } toast('Hanapin ang customer, tapos pindutin ulit ang “Hiram ang tangke”.'); };
-        $('#hnew', pm).onclick = () => { pm.remove(); newCustomerModal(c => { s.mode = 'reg'; s.customer = {customer_id:c.id, full_name:c.name, code:c.code, receivable:0}; s.check = null; renderCustBox(); renderSummary(); bump(); }); };
+        $('#hnew', pm).onclick = () => { pm.remove(); newCustomerModal(c => { s.mode = 'reg'; s.customer = {customer_id:c.id, full_name:c.name, code:c.code, receivable:0, category:c.category}; s.check = null; renderCustBox(); renderSummary(); bump(); }); };
         return; }
       bump(); }
     else if (a === 'payfull') { s.paid = null; s.partial = false; $('#paid').value = ''; $('#paidWrap').style.display = 'none'; renderSummary(); }
@@ -1166,7 +1166,7 @@ function bindSell(v) {
     else if (a === 'paypart') { s.partial = true; if (s.paid === null || num(s.paid) === 0) { s.paid = ''; $('#paid').value = ''; } $('#paidWrap').style.display = ''; $('#paid').focus(); renderSummary(); }
     else if (a === 'clearcust') { s.customer = null; s.check = null; s.approvalId = null; renderCustBox(); renderLines(); renderSummary(); }
     else if (a === 'pickcust') { s.customer = s.results[+b.dataset.i]; s.check = null; renderCustBox(); renderLines(); renderSummary(); }
-    else if (a === 'newcust') { newCustomerModal(c => { s.customer = {customer_id:c.id, full_name:c.name, code:c.code, receivable:0}; s.q = ''; s.results = []; renderCustBox(); renderSummary(); renderLines(); }, s.q); }
+    else if (a === 'newcust') { newCustomerModal(c => { s.customer = {customer_id:c.id, full_name:c.name, code:c.code, receivable:0, category:c.category}; s.q = ''; s.results = []; renderCustBox(); renderSummary(); renderLines(); }, s.q); }
     else if (a === 'askapproval') await act(b, async () => { await submitSale('approval'); });
     else if (a === 'checkapproval') await act(b, checkApproval);
     else if (a === 'resetapproval') { s.approvalId = null; s.approvalState = null; renderCredit(); }
@@ -1311,7 +1311,7 @@ function newCustomerModal(done, pre) {
   <form id="ncf"><label class="f">Buong pangalan<input id="ncn" required value="${esc(pre || '')}"></label><br>
   <label class="f">Numero ng cellphone (puwedeng wala)<input id="ncp" inputmode="tel"></label><br>
   <label class="f">Address (puwedeng wala)<input id="nca"></label><br>
-  <label class="f">Uri<select id="ncc">${opts(CATEGORIES, 'REGULAR')}</select></label><br>
+  <label class="f">Uri ng customer (nakakaapekto sa presyo)<select id="ncc">${opts([['REGULAR', 'Household (pambahay)'], ['COMMERCIAL', 'Commercial (negosyo)'], ['RESELLER', 'Reseller']], 'REGULAR')}</select></label><br>
   <div class="row"><button class="btn pri grow" type="submit">I-save ang customer</button><button class="btn ghost" type="button" id="ncx">Kanselahin</button></div></form>
   <p class="small muted" style="margin-bottom:0">Cash lang muna ang bagong customer. Ang may-ari ang magbibigay ng limit sa utang.</p>`);
   $('#ncx', m).onclick = () => m.remove();
@@ -1319,7 +1319,7 @@ function newCustomerModal(done, pre) {
     const name = $('#ncn', m).value.trim();
     const id = await rpc('api_register_customer', {p_name:name, p_contact:$('#ncp', m).value.trim(), p_address:$('#nca', m).value.trim() || null, p_category:$('#ncc', m).value});
     const list = await rpc('api_search_customers', {p_q:name}); const c = list.find(x => x.customer_id === id);
-    m.remove(); toast('Customer saved'); done({id, name, code:c ? c.code : ''});
+    m.remove(); toast('Customer saved'); done({id, name, code:c ? c.code : '', category:$('#ncc', m) ? $('#ncc', m).value : 'REGULAR'});
   }); };
 }
 
