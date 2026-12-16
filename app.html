@@ -286,7 +286,16 @@ td.r,th.r{text-align:right}
 .scroll{overflow-x:auto}
 .payseg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.payseg button{border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:14px;padding:8px 4px;font-weight:800;font-size:.95rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:54px;cursor:pointer}.payseg button small{font-weight:600;font-size:.68rem;color:var(--muted)}.payseg button.on{color:var(--ink)}.payseg [data-a=payfull].on{background:var(--good-bg);border-color:var(--good);color:var(--good)}.payseg [data-a=paynone].on{background:var(--warn-bg);border-color:var(--warn);color:var(--warn)}.payseg [data-a=paypart].on{background:var(--ap-bg);border-color:var(--ap);color:var(--ap)}.payseg button.on small{color:inherit}.stephd{display:flex;align-items:center;gap:8px;margin:0 0 8px}.stephd i{font-style:normal;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--surface);display:grid;place-items:center;font-weight:800;font-size:.9rem}.stephd b{font-size:1.02rem;flex:1}.stephd .ck{display:none;color:var(--good);font-weight:900;font-size:1.2rem}.stephd.done i{background:var(--good)}.stephd.done .ck{display:block}.sbar .need{font-size:.85rem;font-weight:800;color:var(--bad);margin-top:2px}#submitSale.dim{opacity:.55}.chip.sm{padding:5px 12px;font-size:.85rem;min-height:0}.tankbar{margin:6px 0 4px;padding:8px 10px;border:2px solid var(--line);border-radius:16px;background:var(--surface)}.tbtn{flex:1;border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:14px;padding:10px 8px;font-weight:800;font-size:.95rem;cursor:pointer;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.tbtn small{font-weight:600;color:var(--muted);font-size:.72rem}.tbtn.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface));color:var(--accent)}.tbtn.on.lend{border-color:#9a4b00;color:#9a4b00;background:#fff3e0}.tbtn.on small{color:inherit}
 .cartgrid{display:grid;gap:8px;margin-top:6px}.cartgrid .item{margin-top:0!important;padding:8px 12px!important}.cartgrid .item .lt{color:var(--ink)}.cartgrid .xchip{padding:4px 10px;min-height:30px;font-size:.78rem}
+#backBtn,#nextBtn,#recap{display:none}
+#submitSale.dim,#nextBtn.dim{background:var(--line)!important;color:var(--muted)!important;border-color:var(--line)!important;opacity:1}
+#backBtn{width:46px;padding:0;font-size:1.8rem;line-height:1}#nextBtn{min-width:132px}
 @media(max-width:700px){
+#sw.sw1 #totCard,#sw.sw1 #payCard,#sw.sw1 #creditBox,#sw.sw1 #submitSale,#sw.sw1 #backBtn,#sw.sw1 #calcBtn{display:none!important}
+#sw.sw2 #custCard,#sw.sw2 #prodCard,#sw.sw2 #nextBtn{display:none!important}
+#sw.sw2 #recap{display:block}
+.sbar .pfl{display:none}
+#sw.sw1 #nextBtn,#sw.sw2 #backBtn{display:inline-flex;align-items:center;justify-content:center}
+main{padding-bottom:150px}
 .payseg{gap:6px}.payseg button{min-height:44px!important;font-size:.9rem!important;padding:6px 2px!important}.payseg button small{display:none}
 #totCard{padding:8px 12px!important}#totCard .row b.num{font-size:1.15rem!important}
 .ptiles{grid-template-columns:1fr!important;gap:6px!important}
@@ -405,7 +414,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '155';
+const APP_VER = '156';
 (function () {
   const check = async () => {
     try {
@@ -778,7 +787,7 @@ async function vHome(v) {
 /* ---------- SELL ---------- */
 function newSell() {
   return {mode:'reg', customer:null, items:{}, prices:{}, discount:'', paid:null, method:'CASH', ref:'', branch:S.me.branch_id,
-          channel:'COUNTER', tend:'', final:'', reason:'', editPrice:{}, swap:{}, swapAs:{}, lend:{}, tank:'swap', approvalId:null, approvalState:null, check:null, reqId:uuid(), done:null, results:[], q:'', showReg:false};
+          channel:'COUNTER', tend:'', final:'', reason:'', editPrice:{}, swap:{}, swapAs:{}, lend:{}, tank:'swap', approvalId:null, approvalState:null, check:null, reqId:uuid(), done:null, results:[], q:'', showReg:false, step:1};
 }
 function sellProfit() {
   const s = S.sell; let cost = 0, missing = false;
@@ -797,15 +806,16 @@ async function vSell(v) {
   const s = S.sell;
   if (s.done) { return renderSellDone(v); }
   const branches = S.setup.branches;
-  v.innerHTML = `
+  v.innerHTML = `<div id="sw" class="${s.step === 2 ? 'sw2' : 'sw1'}">
   <h2 class="sellh">Bagong benta <small class="muted" style="font-size:.7rem;font-weight:500">v${APP_VER}</small></h2>
   ${s.orderId ? `<div class="notice info">🛒 Online order: <b>${esc(s.orderInfo)}</b> — i-save para matapos ang order.</div>` : ''}
-  <div class="card">
+  <div class="card" id="custCard">
     <div class="stephd" id="st1"><i>1</i><b>Sino ang customer?</b><span class="ck">✓</span></div>
     <div id="custBox" style="margin:8px 0"></div>
     <div class="chips" style="margin-top:0;flex-wrap:wrap;overflow:visible"><button class="chip sm ${s.channel === 'COUNTER' ? 'on' : ''}" data-a="chan" data-v="COUNTER">🚶 Walk-in</button><button class="chip sm ${s.channel === 'DELIVERY' ? 'on' : ''}" data-a="chan" data-v="DELIVERY">🚚 Ide-deliver</button></div>
   </div>
-  <div class="card"><div class="stephd" id="st2"><i>2</i><b>Ano ang binili?</b><span class="ck">✓</span></div><input id="psearch" type="search" placeholder="🔍 Hanapin ang produkto — o i-tap sa baba (+1)" style="width:100%;min-height:44px;margin:0 0 2px"><div id="lines"></div></div>
+  <div class="card" id="prodCard"><div class="stephd" id="st2"><i>2</i><b>Ano ang binili?</b><span class="ck">✓</span></div><input id="psearch" type="search" placeholder="🔍 Hanapin ang produkto — o i-tap sa baba (+1)" style="width:100%;min-height:44px;margin:0 0 2px"><div id="lines"></div></div>
+  <div class="card" id="recap"></div>
   <div class="card" id="totCard">
     <div class="row between"><b>Total</b><b class="num" id="grossOut" style="font-size:1.3rem">₱0.00</b></div>
     <details class="more" id="tawadD" ${window.matchMedia('(max-width:700px)').matches ? '' : 'open'} style="margin-top:4px"><summary>＋ May tawad?</summary><div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><span class="small muted">Bawas:</span>${[10,20,50,100].map(x => `<button class="btn sm" data-a="tawad" data-v="${x}">−₱${x}</button>`).join('')}<button class="btn sm ghost" data-a="tawad" data-v="0">Walang tawad</button></div><label class="f" style="margin-top:6px">O i-type ang final na presyo (₱)<input id="final" inputmode="decimal" placeholder="Iwanang blangko kung walang tawad"></label></details>
@@ -819,7 +829,7 @@ async function vSell(v) {
       <div id="sukliOut" class="sukliOut"></div>
     </div>
   </div>
-  <div class="card">
+  <div class="card" id="payCard">
     <div class="stephd" id="st4"><i>3</i><b>Paano ang bayad?</b><span class="ck">✓</span></div>
     <div id="paySeg" class="payseg"><button data-a="payfull">✅ Bayad na<small>buo ang bayad</small></button><button data-a="paynone">📝 Utang<small>wala pang bayad</small></button><button data-a="paypart">➗ Hati<small>may bayad, may utang</small></button></div>
     <div class="grid" style="margin-top:8px">
@@ -835,8 +845,8 @@ async function vSell(v) {
     </details>
   </div>
   <div id="creditBox"></div>
-  <div class="sbar"><div id="sumBox"></div><button class="btn" id="calcBtn" data-a="calc" aria-label="Sukli" hidden>🧮<br><small>Sukli</small></button><button class="btn pri" id="submitSale">I-save</button></div>`;
-  renderCustBox(); renderLines(); renderSummary(); bindSell(v);
+  <div class="sbar"><button class="btn" id="backBtn" data-a="stepback" aria-label="Bumalik">‹</button><div id="sumBox"></div><button class="btn" id="calcBtn" data-a="calc" aria-label="Sukli" hidden>🧮<br><small>Sukli</small></button><button class="btn pri" id="nextBtn" data-a="stepnext">Susunod ›</button><button class="btn pri" id="submitSale">I-save</button></div></div>`;
+  renderCustBox(); renderLines(); renderSummary(); bindSell(v); applyStep();
   $('#psearch').value = s.psq || ''; if (s.final !== '') $('#tawadD').open = true; if (s.partial) $('#paidWrap').style.display = ''; $('#paid').value = s.paid === null ? '' : s.paid; $('#tend').value = s.tend; $('#ref').value = s.ref; $('#final').value = s.final;
   toggleRef(); bindProof('proof', 'proofPrev', s);
 }
@@ -978,7 +988,7 @@ function renderLines() {
   box.innerHTML = (cartHtml ? cartHtml + '<div style="height:14px;border-bottom:1px solid var(--line,#e5e7eb);margin-bottom:12px"></div>' : '') + (showFavs ? `<div class="small muted" style="margin:0 0 4px">⭐ Madalas bilhin</div><div class="ptiles">${favs.map(tile).join('')}</div>` : '')
     + `<div class="chips" style="margin-top:8px">${['ALL'].concat(brands).map(b => `<button class="chip ${s.brand === b ? 'on' : ''}" data-a="brand" data-v="${esc(b)}">${b === 'ALL' ? 'Lahat' : esc(b)}${b !== 'ALL' && picked(b) ? ' <span class="dot">' + picked(b) + '</span>' : ''}</button>`).join('')}</div>`
     + `<div class="ptiles">${shown.map(tile).join('') || '<div class="muted small" style="grid-column:1/-1;padding:8px 0">Walang nahanap. Subukan ang ibang salita o brand.</div>'}</div>`
-    + (hiddenOos.length ? `<button class="btn sm ghost" data-a="oos" style="margin-top:8px">+ ${hiddenOos.length} na ubos na ang stock</button>` : (s.showOOS && !sq.length ? '<button class="btn sm ghost" data-a="oos" style="margin-top:8px">− Itago ang ubos na</button>' : ''));
+    + (hiddenOos.length ? `<button class="btn sm ghost" data-a="oos" style="margin-top:8px">Ipakita pati ang ubos na stock (${hiddenOos.length})</button>` : (s.showOOS && !sq.length ? '<button class="btn sm ghost" data-a="oos" style="margin-top:8px">− Itago ang ubos na</button>' : ''));
   const ch = box.querySelector('.chips'), on = ch && ch.querySelector('.chip.on'); if (on) ch.scrollLeft = on.offsetLeft - ch.clientWidth / 2 + on.clientWidth / 2;
 }
 function calcModal() {
@@ -1012,16 +1022,35 @@ function sellMissing(s, t) {
   if (t.balance > 0 && s.partial && !(num(s.paid) >= 0 && s.paid !== '' && s.paid !== null)) return '③ Ilagay kung magkano ang binayad';
   return '';
 }
+function step1Missing(s, t) {
+  if (!s.customer) return '① Ilagay ang customer';
+  if (!S.setup.products.some(p => (s.items[p.id] || 0) > 0)) return '② Pumili ng produkto';
+  if (t.total <= 0) return 'Ilagay ang presyo';
+  return '';
+}
+function applyStep() { const w = $('#sw'); if (!w) return; const two = S.sell.step === 2; w.classList.toggle('sw2', two); w.classList.toggle('sw1', !two); }
+function renderRecap() {
+  const s = S.sell, box = $('#recap'); if (!box) return;
+  const ps = S.setup.products.filter(p => (s.items[p.id] || 0) > 0);
+  const rq = ps.filter(p => p.kind === 'LPG_REFILL').reduce((a, p) => a + (s.items[p.id] || 0), 0), ln = s.tank === 'lend';
+  box.innerHTML = `<div style="display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:8px"><b style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">👤 ${esc(s.customer ? s.customer.full_name : '—')}</b><button class="btn sm ghost" data-a="stepback" style="flex:none">✎ Baguhin</button></div>`
+    + ps.map(p => { const q = s.items[p.id]; return `<div class="row between small" style="margin-top:5px;gap:8px"><span>${q} × ${esc(prodName(p))}</span><b class="num">${peso(q * num(s.prices[p.id] ?? p.default_price))}</b></div>`; }).join('')
+    + (rq ? `<div class="small" style="margin-top:7px;font-weight:700;color:${ln ? '#9a4b00' : 'var(--good)'}">${ln ? '⚠ Utang na tangke: ' + rq : '✔ Palit-tangke: ' + rq + ' empty ang tinanggap'}</div>` : '');
+}
 function renderSummary() {
   const s = S.sell, t = sellTotals(), box = $('#sumBox'); if (!box) return;
   const miss = sellMissing(s, t);
   const sh = (id, ok) => { const e = $('#' + id); if (e) e.classList.toggle('done', !!ok); };
   sh('st1', !!s.customer); sh('st2', t.total > 0); sh('st4', t.total > 0 && !miss);
   const sb = $('#submitSale'); if (sb) sb.classList.toggle('dim', !!miss);
+  const m1 = step1Missing(s, t), nb = $('#nextBtn'); if (nb) nb.classList.toggle('dim', !!m1);
+  const s1 = window.matchMedia('(max-width:700px)').matches && s.step !== 2, shownMiss = s1 ? m1 : miss;
+  const nItems = S.setup.products.reduce((a, p) => a + (s.items[p.id] || 0), 0);
+  renderRecap();
   const credit = t.balance > 0;
   box.innerHTML = `<div class="t num">${peso(t.total)}</div>
-    ${miss ? `<div class="need">${miss}</div>` : `<div class="s num">Bayad ${peso(t.paid)} · <b style="color:${credit ? 'var(--accent)' : 'var(--good)'}">${credit ? 'Utang ' + peso(t.balance) : 'Bayad na'}</b></div>`}
-    ${has('MANAGER') && t.total > 0 ? (() => { const pf = sellProfit(); return pf.missing ? '<div class="small muted">Tubo: walang puhunan pa</div>' : `<div class="small num" style="font-weight:800;color:${pf.profit >= 0 ? 'var(--good)' : 'var(--bad)'}">Tubo ${peso(pf.profit)}</div>`; })() : ''}
+    ${shownMiss ? `<div class="need">${shownMiss}</div>` : s1 ? `<div class="s">${nItems} piraso · susunod: bayad</div>` : credit ? `<div class="s num">Bayad ${peso(t.paid)} · <b style="color:var(--accent)">Utang ${peso(t.balance)}</b></div>` : `<div class="s"><b style="color:var(--good)">✅ Bayad na</b></div>`}
+    ${has('MANAGER') && t.total > 0 ? (() => { const pf = sellProfit(); return pf.missing ? '<div class="small muted pfl">Tubo: walang puhunan pa</div>' : `<div class="small num pfl" style="font-weight:800;color:${pf.profit >= 0 ? 'var(--good)' : 'var(--bad)'}">Tubo ${peso(pf.profit)}</div>`; })() : ''}
     ${num(s.tend) >= t.paid && num(s.tend) > 0 && s.method === 'CASH' ? `<div class="num" style="font-weight:800;color:var(--good)">Sukli ${peso(num(s.tend) - t.paid)}</div>` : ''}`;
   document.querySelectorAll('[data-a=payfull]').forEach(b => b.classList.toggle('on', !s.partial && s.paid === null));
   document.querySelectorAll('[data-a=paynone]').forEach(b => b.classList.toggle('on', !s.partial && s.paid !== null && num(s.paid) === 0));
@@ -1065,6 +1094,12 @@ function bindSell(v) {
     else if (a === 'method') { s.method = b.dataset.v; $('#method').value = s.method; document.querySelectorAll('#mchips .chip').forEach(x => x.classList.toggle('on', x.dataset.v === s.method)); toggleRef(); renderSukli(); renderSummary(); }
     else if (a === 'oos') { s.showOOS = !s.showOOS; renderLines(); }
     else if (a === 'calc') calcModal();
+    else if (a === 'stepnext') {
+      const m = step1Missing(s, sellTotals());
+      if (m) { toast(m.replace(/^[①②③] /, '')); if (!s.customer) { const q = $('#cq'); if (q) { q.focus(); q.scrollIntoView({block:'center'}); } } return; }
+      s.step = 2; applyStep(); renderSummary(); window.scrollTo({top:0});
+    }
+    else if (a === 'stepback') { s.step = 1; applyStep(); renderSummary(); window.scrollTo({top:0}); }
     else if (a === 'add') { const id = +b.dataset.p; s.items[id] = (s.items[id] || 0) + 1; renderLines(); renderSummary(); }
     else if (a === 'editprice') { const id = +b.dataset.p; s.editPrice[id] = true; renderLines(); const i = document.querySelector('[data-price="' + id + '"]'); if (i) i.focus(); }
     else if (a === 'tawad') { const t = sellTotals(), x = Number(b.dataset.v); s.final = x ? String(Math.max(0, t.gross - x)) : ''; $('#final').value = s.final; renderSummary(); }
