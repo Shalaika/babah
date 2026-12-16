@@ -284,7 +284,7 @@ th{font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--mu
 td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 td.r,th.r{text-align:right}
 .scroll{overflow-x:auto}
-.payseg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.payseg button{border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:14px;padding:8px 4px;font-weight:800;font-size:.95rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:54px;cursor:pointer}.payseg button small{font-weight:600;font-size:.68rem;color:var(--muted)}.payseg button.on{color:var(--ink)}.payseg [data-a=payfull].on{background:var(--good-bg);border-color:var(--good);color:var(--good)}.payseg [data-a=paynone].on{background:var(--warn-bg);border-color:var(--warn);color:var(--warn)}.payseg [data-a=paypart].on{background:var(--ap-bg);border-color:var(--ap);color:var(--ap)}.payseg button.on small{color:inherit}.chip.sm{padding:5px 12px;font-size:.85rem;min-height:0}.tankbar{margin:6px 0 4px;padding:8px 10px;border:2px solid var(--line);border-radius:16px;background:var(--surface)}.tbtn{flex:1;border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:14px;padding:10px 8px;font-weight:800;font-size:.95rem;cursor:pointer;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.tbtn small{font-weight:600;color:var(--muted);font-size:.72rem}.tbtn.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface));color:var(--accent)}.tbtn.on.lend{border-color:#9a4b00;color:#9a4b00;background:#fff3e0}.tbtn.on small{color:inherit}
+.payseg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.payseg button{border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:14px;padding:8px 4px;font-weight:800;font-size:.95rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:54px;cursor:pointer}.payseg button small{font-weight:600;font-size:.68rem;color:var(--muted)}.payseg button.on{color:var(--ink)}.payseg [data-a=payfull].on{background:var(--good-bg);border-color:var(--good);color:var(--good)}.payseg [data-a=paynone].on{background:var(--warn-bg);border-color:var(--warn);color:var(--warn)}.payseg [data-a=paypart].on{background:var(--ap-bg);border-color:var(--ap);color:var(--ap)}.payseg button.on small{color:inherit}.stephd{display:flex;align-items:center;gap:8px;margin:0 0 8px}.stephd i{font-style:normal;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--surface);display:grid;place-items:center;font-weight:800;font-size:.9rem}.stephd b{font-size:1.02rem;flex:1}.stephd .ck{display:none;color:var(--good);font-weight:900;font-size:1.2rem}.stephd.done i{background:var(--good)}.stephd.done .ck{display:block}.sbar .need{font-size:.85rem;font-weight:800;color:var(--bad);margin-top:2px}#submitSale.dim{opacity:.55}.chip.sm{padding:5px 12px;font-size:.85rem;min-height:0}.tankbar{margin:6px 0 4px;padding:8px 10px;border:2px solid var(--line);border-radius:16px;background:var(--surface)}.tbtn{flex:1;border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:14px;padding:10px 8px;font-weight:800;font-size:.95rem;cursor:pointer;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.tbtn small{font-weight:600;color:var(--muted);font-size:.72rem}.tbtn.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface));color:var(--accent)}.tbtn.on.lend{border-color:#9a4b00;color:#9a4b00;background:#fff3e0}.tbtn.on small{color:inherit}
 .cartgrid{display:grid;gap:8px;margin-top:6px}.cartgrid .item{margin-top:0!important;padding:8px 12px!important}.cartgrid .item .lt{color:var(--ink)}.cartgrid .xchip{padding:4px 10px;min-height:30px;font-size:.78rem}
 @media(max-width:700px){
 .payseg{gap:6px}.payseg button{min-height:44px!important;font-size:.9rem!important;padding:6px 2px!important}.payseg button small{display:none}
@@ -405,7 +405,7 @@ td.r,th.r{text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '154';
+const APP_VER = '155';
 (function () {
   const check = async () => {
     try {
@@ -801,10 +801,11 @@ async function vSell(v) {
   <h2 class="sellh">Bagong benta <small class="muted" style="font-size:.7rem;font-weight:500">v${APP_VER}</small></h2>
   ${s.orderId ? `<div class="notice info">🛒 Online order: <b>${esc(s.orderInfo)}</b> — i-save para matapos ang order.</div>` : ''}
   <div class="card">
+    <div class="stephd" id="st1"><i>1</i><b>Sino ang customer?</b><span class="ck">✓</span></div>
     <div id="custBox" style="margin:8px 0"></div>
     <div class="chips" style="margin-top:0;flex-wrap:wrap;overflow:visible"><button class="chip sm ${s.channel === 'COUNTER' ? 'on' : ''}" data-a="chan" data-v="COUNTER">🚶 Walk-in</button><button class="chip sm ${s.channel === 'DELIVERY' ? 'on' : ''}" data-a="chan" data-v="DELIVERY">🚚 Ide-deliver</button></div>
   </div>
-  <div class="card"><input id="psearch" type="search" placeholder="🔍 Hanapin ang produkto — o i-tap sa baba (+1)" style="width:100%;min-height:44px;margin:0 0 2px"><div id="lines"></div></div>
+  <div class="card"><div class="stephd" id="st2"><i>2</i><b>Ano ang binili?</b><span class="ck">✓</span></div><input id="psearch" type="search" placeholder="🔍 Hanapin ang produkto — o i-tap sa baba (+1)" style="width:100%;min-height:44px;margin:0 0 2px"><div id="lines"></div></div>
   <div class="card" id="totCard">
     <div class="row between"><b>Total</b><b class="num" id="grossOut" style="font-size:1.3rem">₱0.00</b></div>
     <details class="more" id="tawadD" ${window.matchMedia('(max-width:700px)').matches ? '' : 'open'} style="margin-top:4px"><summary>＋ May tawad?</summary><div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><span class="small muted">Bawas:</span>${[10,20,50,100].map(x => `<button class="btn sm" data-a="tawad" data-v="${x}">−₱${x}</button>`).join('')}<button class="btn sm ghost" data-a="tawad" data-v="0">Walang tawad</button></div><label class="f" style="margin-top:6px">O i-type ang final na presyo (₱)<input id="final" inputmode="decimal" placeholder="Iwanang blangko kung walang tawad"></label></details>
@@ -819,6 +820,7 @@ async function vSell(v) {
     </div>
   </div>
   <div class="card">
+    <div class="stephd" id="st4"><i>3</i><b>Paano ang bayad?</b><span class="ck">✓</span></div>
     <div id="paySeg" class="payseg"><button data-a="payfull">✅ Bayad na<small>buo ang bayad</small></button><button data-a="paynone">📝 Utang<small>wala pang bayad</small></button><button data-a="paypart">➗ Hati<small>may bayad, may utang</small></button></div>
     <div class="grid" style="margin-top:8px">
       <label class="f" id="paidWrap" style="display:none">Magkano ang binayad ngayon? (₱)<input id="paid" inputmode="decimal" placeholder="₱"></label>
@@ -1001,11 +1003,24 @@ function renderSukli() {
   const tend = num(s.tend), out = $('#sukliOut');
   out.innerHTML = !tend ? '' : tend >= t.paid ? `Sukli: <b class="num">${peso(tend - t.paid)}</b>` : `<span style="color:var(--bad)">Kulang pa ${peso(t.paid - tend)}</span>`;
 }
+function sellMissing(s, t) {
+  if (!s.customer) return '① Ilagay ang customer';
+  if (!S.setup.products.some(p => (s.items[p.id] || 0) > 0)) return '② Pumili ng produkto';
+  if (t.total <= 0) return 'Ilagay ang presyo';
+  if (t.disc > 0 && !s.reason) return 'Pumili ng dahilan ng tawad';
+  if (t.paid > 0 && s.method !== 'CASH' && !String(s.ref || '').trim()) return '③ Ilagay ang reference no. ng bayad';
+  if (t.balance > 0 && s.partial && !(num(s.paid) >= 0 && s.paid !== '' && s.paid !== null)) return '③ Ilagay kung magkano ang binayad';
+  return '';
+}
 function renderSummary() {
   const s = S.sell, t = sellTotals(), box = $('#sumBox'); if (!box) return;
+  const miss = sellMissing(s, t);
+  const sh = (id, ok) => { const e = $('#' + id); if (e) e.classList.toggle('done', !!ok); };
+  sh('st1', !!s.customer); sh('st2', t.total > 0); sh('st4', t.total > 0 && !miss);
+  const sb = $('#submitSale'); if (sb) sb.classList.toggle('dim', !!miss);
   const credit = t.balance > 0;
   box.innerHTML = `<div class="t num">${peso(t.total)}</div>
-    <div class="s num">Bayad ${peso(t.paid)} · <b style="color:${credit ? 'var(--accent)' : 'var(--good)'}">${credit ? 'Utang ' + peso(t.balance) : 'Bayad na'}</b></div>
+    ${miss ? `<div class="need">${miss}</div>` : `<div class="s num">Bayad ${peso(t.paid)} · <b style="color:${credit ? 'var(--accent)' : 'var(--good)'}">${credit ? 'Utang ' + peso(t.balance) : 'Bayad na'}</b></div>`}
     ${has('MANAGER') && t.total > 0 ? (() => { const pf = sellProfit(); return pf.missing ? '<div class="small muted">Tubo: walang puhunan pa</div>' : `<div class="small num" style="font-weight:800;color:${pf.profit >= 0 ? 'var(--good)' : 'var(--bad)'}">Tubo ${peso(pf.profit)}</div>`; })() : ''}
     ${num(s.tend) >= t.paid && num(s.tend) > 0 && s.method === 'CASH' ? `<div class="num" style="font-weight:800;color:var(--good)">Sukli ${peso(num(s.tend) - t.paid)}</div>` : ''}`;
   document.querySelectorAll('[data-a=payfull]').forEach(b => b.classList.toggle('on', !s.partial && s.paid === null));
