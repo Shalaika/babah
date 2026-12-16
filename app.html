@@ -287,6 +287,7 @@ td.r,th.r{text-align:right}
 .payseg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.payseg button{border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:14px;padding:8px 4px;font-weight:800;font-size:.95rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:54px;cursor:pointer}.payseg button small{font-weight:600;font-size:.68rem;color:var(--muted)}.payseg button.on{color:var(--ink)}.payseg [data-a=payfull].on{background:var(--good-bg);border-color:var(--good);color:var(--good)}.payseg [data-a=paynone].on{background:var(--warn-bg);border-color:var(--warn);color:var(--warn)}.payseg [data-a=paypart].on{background:var(--ap-bg);border-color:var(--ap);color:var(--ap)}.payseg button.on small{color:inherit}.stephd{display:flex;align-items:center;gap:8px;margin:0 0 8px}.stephd i{font-style:normal;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--surface);display:grid;place-items:center;font-weight:800;font-size:.9rem}.stephd b{font-size:1.02rem;flex:1}.stephd .ck{display:none;color:var(--good);font-weight:900;font-size:1.2rem}.stephd.done i{background:var(--good)}.stephd.done .ck{display:block}.sbar .need{font-size:.85rem;font-weight:800;color:var(--bad);margin-top:2px}#submitSale.dim{opacity:.55}.chip.sm{padding:5px 12px;font-size:.85rem;min-height:0}.tankbar{margin:6px 0 4px;padding:8px 10px;border:2px solid var(--line);border-radius:16px;background:var(--surface)}.tbtn{flex:1;border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:14px;padding:10px 8px;font-weight:800;font-size:.95rem;cursor:pointer;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.tbtn small{font-weight:600;color:var(--muted);font-size:.72rem}.tbtn.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface));color:var(--accent)}.tbtn.on.lend{border-color:#9a4b00;color:#9a4b00;background:#fff3e0}.tbtn.on small{color:inherit}
 .cartgrid{display:grid;gap:8px;margin-top:6px}.cartgrid .item{margin-top:0!important;padding:8px 12px!important}.cartgrid .item .lt{color:var(--ink)}.cartgrid .xchip{padding:4px 10px;min-height:30px;font-size:.78rem}
 #backBtn,#nextBtn,#recap{display:none}
+.payseg.two{grid-template-columns:1fr 1fr}
 #submitSale.dim,#nextBtn.dim{background:var(--line)!important;color:var(--muted)!important;border-color:var(--line)!important;opacity:1}
 #backBtn{width:46px;padding:0;font-size:1.8rem;line-height:1}#nextBtn{min-width:132px}
 @media(max-width:700px){
@@ -414,7 +415,7 @@ main{padding-bottom:150px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '156';
+const APP_VER = '157';
 (function () {
   const check = async () => {
     try {
@@ -831,10 +832,10 @@ async function vSell(v) {
   </div>
   <div class="card" id="payCard">
     <div class="stephd" id="st4"><i>3</i><b>Paano ang bayad?</b><span class="ck">✓</span></div>
-    <div id="paySeg" class="payseg"><button data-a="payfull">✅ Bayad na<small>buo ang bayad</small></button><button data-a="paynone">📝 Utang<small>wala pang bayad</small></button><button data-a="paypart">➗ Hati<small>may bayad, may utang</small></button></div>
+    <div id="mchips" class="chips" style="margin:0 0 8px;flex-wrap:wrap;overflow:visible">${METHODS.map(m => `<button class="chip ${s.method === m[0] ? 'on' : ''}" data-a="method" data-v="${m[0]}">${m[1]}</button>`).join('')}</div><select id="method" style="display:none">${opts(METHODS, s.method)}</select>
+    <div id="paySeg" class="payseg two"><button data-a="paynone">📝 Utang<small>wala pang bayad</small></button><button data-a="paypart">➗ Hati<small>may bayad, may utang</small></button></div>
     <div class="grid" style="margin-top:8px">
       <label class="f" id="paidWrap" style="display:none">Magkano ang binayad ngayon? (₱)<input id="paid" inputmode="decimal" placeholder="₱"></label>
-      <div id="mchips" class="chips" style="grid-column:1/-1;margin:0">${METHODS.map(m => `<button class="chip ${s.method === m[0] ? 'on' : ''}" data-a="method" data-v="${m[0]}">${m[1]}</button>`).join('')}</div><select id="method" style="display:none">${opts(METHODS, s.method)}</select>
       <label class="f" id="refWrap">Reference no.<input id="ref" placeholder="GCash/Maya/bank ref"></label>
       <div id="proofWrap" style="grid-column:1/-1;display:none"><div class="grid">${proofField('proof', 'proofPrev')}</div></div>
     </div>
@@ -1055,6 +1056,7 @@ function renderSummary() {
   document.querySelectorAll('[data-a=payfull]').forEach(b => b.classList.toggle('on', !s.partial && s.paid === null));
   document.querySelectorAll('[data-a=paynone]').forEach(b => b.classList.toggle('on', !s.partial && s.paid !== null && num(s.paid) === 0));
   document.querySelectorAll('[data-a=paypart]').forEach(b => b.classList.toggle('on', !!s.partial));
+  const mc = $('#mchips'); if (mc) mc.style.opacity = (!s.partial && s.paid !== null && num(s.paid) === 0) ? '.4' : '';
   const cb = $('#calcBtn'); if (cb) cb.hidden = !(t.total > 0 && s.method === 'CASH');
   renderCredit(); renderSukli();
 }
@@ -1091,7 +1093,7 @@ function bindSell(v) {
     else if (a === 'brand') { s.brand = b.dataset.v; renderLines(); }
     else if (a === 'chan') { s.channel = b.dataset.v; document.querySelectorAll('[data-a=chan]').forEach(x => x.classList.toggle('on', x.dataset.v === s.channel)); renderSummary(); }
     else if (a === 'reason') { s.reason = b.dataset.v; renderSukli(); }
-    else if (a === 'method') { s.method = b.dataset.v; $('#method').value = s.method; document.querySelectorAll('#mchips .chip').forEach(x => x.classList.toggle('on', x.dataset.v === s.method)); toggleRef(); renderSukli(); renderSummary(); }
+    else if (a === 'method') { if (!s.partial && s.paid !== null) { s.paid = null; $('#paid').value = ''; } s.method = b.dataset.v; $('#method').value = s.method; document.querySelectorAll('#mchips .chip').forEach(x => x.classList.toggle('on', x.dataset.v === s.method)); toggleRef(); renderSukli(); renderSummary(); }
     else if (a === 'oos') { s.showOOS = !s.showOOS; renderLines(); }
     else if (a === 'calc') calcModal();
     else if (a === 'stepnext') {
@@ -1121,6 +1123,8 @@ function bindSell(v) {
         return; }
       bump(); }
     else if (a === 'payfull') { s.paid = null; s.partial = false; $('#paid').value = ''; $('#paidWrap').style.display = 'none'; renderSummary(); }
+    else if (a === 'paynone' && !s.partial && s.paid !== null && num(s.paid) === 0) { s.paid = null; $('#paid').value = ''; renderSummary(); }
+    else if (a === 'paypart' && s.partial) { s.partial = false; s.paid = null; $('#paid').value = ''; $('#paidWrap').style.display = 'none'; renderSummary(); }
     else if (a === 'paynone') { s.paid = 0; s.partial = false; $('#paid').value = '0'; $('#paidWrap').style.display = 'none'; renderSummary(); }
     else if (a === 'paypart') { s.partial = true; if (s.paid === null || num(s.paid) === 0) { s.paid = ''; $('#paid').value = ''; } $('#paidWrap').style.display = ''; $('#paid').focus(); renderSummary(); }
     else if (a === 'clearcust') { s.customer = null; s.check = null; s.approvalId = null; renderCustBox(); renderSummary(); }
