@@ -252,6 +252,8 @@ button.btn.danger{background:transparent;color:var(--bad);border:1px solid var(-
 .grow{flex:1 1 180px}
 .between{justify-content:space-between}
 .grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+#xf input,#xf select,.xhead input,.xhead select{width:100%;min-height:48px;box-sizing:border-box}
+#xf .grid{align-items:end}
 .grid2{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr))}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 label.f>input,label.f>select,label.f>textarea{text-transform:none;letter-spacing:0;font-weight:500;color:var(--ink);font-size:1rem}
@@ -422,7 +424,7 @@ body.kb .sbar,body.kb nav.tabs{display:none!important}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '163';
+const APP_VER = '164';
 (function () {
   const check = async () => {
     try {
@@ -1602,30 +1604,21 @@ async function vExpenses(v, branchId, date) {
       <div class="small muted">Idagdag ito sa cash na nauna. Ang GCash, Maya, at bank ay hiwalay: GCash ${peso(sumBy(sum.received, 'GCASH'))}, Maya ${peso(sumBy(sum.received, 'MAYA'))}, Bank ${peso(sumBy(sum.received, 'BANK_TRANSFER'))}.</div></div>
     <div class="card"><b>Delivery at Walk-in</b>${sum.by_channel.map(c => `<div class="total"><span>${esc(chn[c.channel] || c.channel)} · ${c.count}</span><span class="num">${peso(c.total)}</span></div>`).join('') || '<div class="muted small">Walang benta.</div>'}</div>`;
   }
-  const multiB = S.setup.branches.length > 1 && has('MANAGER'), curCat = S.expCat || EXP_CATS[0][0], curMeth = S.expMeth || 'CASH';
+  const multiB = S.setup.branches.length > 1 && has('MANAGER');
   v.innerHTML = `<h2 style="margin-bottom:6px">Gastos</h2>
-  <div class="row" style="gap:8px;margin-bottom:8px"><label class="f grow" style="margin:0"><input type="date" id="xd" value="${day}" max="${manilaToday()}" style="width:100%;min-height:44px"></label>
+  <div class="xhead" style="display:grid;grid-template-columns:${multiB ? '1fr 1fr' : '1fr'};gap:8px;margin-bottom:10px"><label class="f" style="margin:0"><input type="date" id="xd" value="${day}" max="${manilaToday()}"></label>
     <label class="f" style="margin:0;${multiB ? '' : 'display:none'}"><select id="xb">${opts(S.setup.branches.map(b => [b.id, b.name]), bid)}</select></label></div>
-  ${canAdd ? `<div class="card"><form id="xf">
-    <div class="stephd"><i>1</i><b>Anong gastos?</b></div>
-    <div id="xcats" class="chips" style="flex-wrap:wrap;overflow:visible;margin:0 0 6px">${EXP_CATS.map(c => `<button type="button" class="chip ${c[0] === curCat ? 'on' : ''}" data-xc="${esc(c[0])}">${esc(c[1])}</button>`).join('')}</div>
-    <select id="xc" style="display:none">${opts(EXP_CATS, curCat)}</select>
-    <div class="stephd" style="margin-top:6px"><i>2</i><b>Magkano?</b></div>
-    <input id="xa" inputmode="decimal" required placeholder="₱ 0" style="width:100%;min-height:56px;font-size:1.5rem;font-weight:800;margin-bottom:8px">
-    <div id="xmeths" class="chips" style="flex-wrap:wrap;overflow:visible;margin:0 0 6px">${METHODS.map(m => `<button type="button" class="chip ${m[0] === curMeth ? 'on' : ''}" data-xm="${m[0]}">${m[1]}</button>`).join('')}</div>
-    <select id="xm" style="display:none">${opts(METHODS, curMeth)}</select>
-    <input id="xn" placeholder="Tala (hal. Dave, pamasahe) — optional" style="width:100%;min-height:46px">
-    <button class="btn pri" type="submit" style="margin-top:10px;width:100%;min-height:54px;font-size:1.1rem">I-save ang gastos</button></form></div>` : ''}
+  ${canAdd ? `<div class="card"><form id="xf"><div class="grid">
+    <label class="f">Uri<select id="xc">${opts(EXP_CATS, S.expCat || '')}</select></label>
+    <label class="f">Halaga (₱)<input id="xa" inputmode="decimal" required placeholder="0"></label>
+    <label class="f">Paraan<select id="xm">${opts(METHODS, S.expMeth || 'CASH')}</select></label>
+    <label class="f">Para kanino / tala<input id="xn" placeholder="hal. Dave, pamasahe"></label></div>
+    <button class="btn pri" type="submit" style="margin-top:10px;width:100%;min-height:52px">I-save ang gastos</button></form></div>` : ''}
   <div class="sec"><h2>Mga gastos ngayong araw</h2><span class="tag">${peso(totalExp)}</span></div>
-  ${list.map(x => `<div class="card" style="padding:8px 12px;${x.voided ? 'opacity:.45;text-decoration:line-through' : ''}"><div class="row between" style="gap:8px;align-items:flex-start"><div style="min-width:0"><b>${esc(x.category)}</b><div class="small muted">${esc(x.method)} · ${esc(x.by_name || '')}</div>${x.description ? `<div class="small">${esc(x.description)}</div>` : ''}</div>
-    <div style="text-align:right;flex:none"><b class="num">${peso(x.amount)}</b>${!x.voided && has('MANAGER') ? `<div><button class="btn sm ghost" data-void="${x.id}">Void</button></div>` : ''}</div></div></div>`).join('') || '<div class="card muted">Wala pang gastos.</div>'}
+  <div class="card scroll"><table><thead><tr><th>Uri</th><th>Tala</th><th class="r">Halaga</th><th></th></tr></thead><tbody>
+  ${list.map(x => `<tr style="${x.voided ? 'opacity:.45;text-decoration:line-through' : ''}"><td>${esc(x.category)}<div class="small muted">${esc(x.method)} · ${esc(x.by_name || '')}</div></td><td class="small">${esc(x.description || '')}</td><td class="r num">${peso(x.amount)}</td>
+    <td>${!x.voided && has('MANAGER') ? `<button class="btn sm ghost" data-void="${x.id}">Void</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Wala pang gastos.</td></tr>'}</tbody></table></div>
   ${sumHtml}`;
-  v.onclick = e => {
-    const c = e.target.closest('[data-xc]'), m = e.target.closest('[data-xm]');
-    if (c) { $('#xc').value = c.dataset.xc; $$('#xcats .chip').forEach(x => x.classList.toggle('on', x === c)); }
-    if (m) { $('#xm').value = m.dataset.xm; $$('#xmeths .chip').forEach(x => x.classList.toggle('on', x === m)); }
-  };
-  v.oninput = null; v.onchange = null; v.onfocusin = null;
   $('#xd').onchange = e => vExpenses(v, bid, e.target.value || manilaToday());
   { const xb = $('#xb'); if (xb) xb.onchange = e => vExpenses(v, +e.target.value, day); }
   const xf = $('#xf'); if (xf) { let key = uuid(); xf.onsubmit = ev => { ev.preventDefault(); act($('button[type=submit]', xf), async () => {
