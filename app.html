@@ -424,7 +424,7 @@ body.kb .sbar,body.kb nav.tabs{display:none!important}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '168';
+const APP_VER = '169';
 (function () {
   const check = async () => {
     try {
@@ -741,7 +741,7 @@ async function vHome(v) {
     if ((X.top || []).length) cards.push(`<div class="stat"><div class="k">🔥 Pinakamabenta ${when}</div>${X.top.map((t, i) => `<div style="margin-top:4px"><b>${i + 1}. ${esc(t.nm)}</b> <span class="muted">· ${t.q} pc</span></div>`).join('')}</div>`);
     if ((X.methods || []).length > 1 || (X.methods || []).some(m => m.method !== 'CASH')) cards.push(`<div class="stat"><div class="k">Natanggap ayon sa paraan</div>${X.methods.map(m => `<div style="margin-top:4px"><b>${esc(m.method)}</b>: <span style="color:var(--good)">+${pesoS(m.in)}</span> <span style="color:var(--bad)">−${pesoS(m.out)}</span> = <b>${pn(num(m.in) - num(m.out))}</b></div>`).join('')}</div>`);
     return `<div class="txx">${alerts.map(x => `<div style="margin-bottom:8px">${x}</div>`).join('')}<div class="grid" style="margin:8px 0 12px">${cards.join('')}</div></div>`; })();
-  v.innerHTML = `${pending ? `<a class="notice info" href="#approvals" style="display:block;margin-bottom:8px;text-decoration:none;color:inherit"><b>${pending}</b> na hiling ang naghihintay ng approval →</a>` : ''}
+  v.innerHTML = `<div id="ucBox"></div>${pending ? `<a class="notice info" href="#approvals" style="display:block;margin-bottom:8px;text-decoration:none;color:inherit"><b>${pending}</b> na hiling ang naghihintay ng approval →</a>` : ''}
   <div class="tday"><button id="tprev" aria-label="Nakaraang araw">‹</button>
     <label class="tdl"><span>${esc(dlabel)}</span><i>▾</i><input type="date" id="tdate" value="${st.date}" max="${manilaToday()}"></label>
     <button id="tnext" aria-label="Susunod na araw" ${isToday ? 'disabled' : ''}>›</button></div>
@@ -769,6 +769,7 @@ async function vHome(v) {
   const tt = $('#ttoday'); if (tt) tt.onclick = () => go(manilaToday());
   $('#tdate').onchange = e => { if (e.target.value) go(e.target.value); };
   if ($('#myCash')) loadMyCash();
+  loadUcBanner();
   v.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { st.f = b.dataset.f; vHome(v); });
   v.querySelectorAll('.tx2').forEach(b => b.onclick = () => {
     const r = shown[+b.dataset.i], k = TX_KIND[r.kind] || ['•', r.kind, ''];
@@ -1311,7 +1312,7 @@ function newCustomerModal(done, pre) {
   <form id="ncf"><label class="f">Buong pangalan<input id="ncn" required value="${esc(pre || '')}"></label><br>
   <label class="f">Numero ng cellphone (puwedeng wala)<input id="ncp" inputmode="tel"></label><br>
   <label class="f">Address (puwedeng wala)<input id="nca"></label><br>
-  <label class="f" style="${has('MANAGER') ? '' : 'display:none'}">Uri ng customer (nakakaapekto sa presyo)<select id="ncc">${opts([['REGULAR', 'Household (pambahay)'], ['COMMERCIAL', 'Commercial (negosyo)'], ['RESELLER', 'Reseller']], 'REGULAR')}</select></label><br>
+  <label class="f">Uri ng customer (nakakaapekto sa presyo)<select id="ncc">${opts([['REGULAR', 'Household (pambahay)'], ['COMMERCIAL', 'Commercial (negosyo)'], ['RESELLER', 'Reseller']], 'REGULAR')}</select>${has('MANAGER') ? '' : '<div class="small muted" style="margin-top:4px">Ang may-ari ang magkukumpirma kapag Commercial o Reseller.</div>'}</label><br>
   <div class="row"><button class="btn pri grow" type="submit">I-save ang customer</button><button class="btn ghost" type="button" id="ncx">Kanselahin</button></div></form>
   <p class="small muted" style="margin-bottom:0">Cash lang muna ang bagong customer. Ang may-ari ang magbibigay ng limit sa utang.</p>`);
   $('#ncx', m).onclick = () => m.remove();
@@ -1319,7 +1320,7 @@ function newCustomerModal(done, pre) {
     const name = $('#ncn', m).value.trim();
     const id = await rpc('api_register_customer', {p_name:name, p_contact:$('#ncp', m).value.trim(), p_address:$('#nca', m).value.trim() || null, p_category:$('#ncc', m).value});
     const list = await rpc('api_search_customers', {p_q:name}); const c = list.find(x => x.customer_id === id);
-    m.remove(); toast('Customer saved'); done({id, name, code:c ? c.code : '', category:has('MANAGER') && $('#ncc', m) ? $('#ncc', m).value : 'REGULAR'});
+    m.remove(); toast('Customer saved'); done({id, name, code:c ? c.code : '', category:$('#ncc', m) ? $('#ncc', m).value : 'REGULAR'});
   }); };
 }
 
@@ -1402,13 +1403,22 @@ function renderCollectDone(v) {
 }
 
 /* ---------- CUSTOMERS ---------- */
+async function loadUcBanner() {
+  const box = $('#ucBox'); if (!box || !has('MANAGER')) return;
+  let r; try { r = await rpc('api_unconfirmed_customers'); } catch (e) { return; }
+  if (!$('#ucBox') || !r.length) { if ($('#ucBox')) $('#ucBox').innerHTML = ''; return; }
+  const lbl = c => (CATEGORIES.find(x => x[0] === c) || [])[1] || c;
+  $('#ucBox').innerHTML = `<div class="notice warn" style="margin-bottom:8px"><b>⚠ ${r.length} bagong customer ang pinili ng staff ang uri. Kumpirmahin.</b>${r.map(c => `<div class="row between" style="gap:8px;margin-top:8px;align-items:center"><span style="min-width:0"><b>${esc(c.full_name)}</b> <span class="pill mute">${esc(lbl(c.category))}</span></span><span style="white-space:nowrap"><button class="btn sm pri" data-ucok="${c.id}|${c.category}">✓ Tama</button> <button class="btn sm ghost" data-ucok="${c.id}|REGULAR">Household</button></span></div>`).join('')}</div>`;
+  $('#ucBox').onclick = e => { const b = e.target.closest('[data-ucok]'); if (!b) return; const [id, cat] = b.dataset.ucok.split('|'); act(b, async () => { await rpc('api_confirm_customer_category', {p_id:+id, p_category:cat}); toast('Na-kumpirma'); loadUcBanner(); }); };
+}
 async function vCustomers(v) {
   const st = S.cust = S.cust || {q:'', id:null};
   if (st.id) return custDetail(v, st.id);
   const load = async () => { const r = await rpc('api_search_customers', {p_q:st.q}); $('#clist').innerHTML = r.length ? r.map(c => `<button class="list-btn" data-id="${c.customer_id}"><div class="row between"><b>${esc(c.full_name)}</b><span class="num" style="font-weight:800;color:${c.receivable > 0 ? 'var(--accent)' : 'var(--muted)'}">${peso(c.receivable)}</span></div>
     <div class="small muted">${esc(c.code)} · ${esc(c.contact_no || '')} · ${esc((CATEGORIES.find(x => x[0] === c.category) || [])[1] || c.category)}${c.overdue_receivable > 0 ? ' · <b style="color:var(--bad)">overdue ' + peso(c.overdue_receivable) + '</b>' : ''}</div></button>`).join('') : '<div class="empty">No customers yet.</div>'; };
-  v.innerHTML = `<div class="row between"><h2>Customers</h2><button class="btn sm pri" id="nc">+ New customer</button></div>
+  v.innerHTML = `<div class="row between"><h2>Customers</h2><button class="btn sm pri" id="nc">+ New customer</button></div><div id="ucBox" style="margin-top:8px"></div>
     <div class="card" style="margin-top:10px"><input id="cq" placeholder="Search name, phone or code" value="${esc(st.q)}" autocomplete="off"><div id="clist" style="margin-top:10px"></div></div>`;
+  loadUcBanner();
   $('#cq').oninput = debounce(e => { st.q = e.target.value; load(); }, 300);
   $('#nc').onclick = () => newCustomerModal(c => { st.id = c.id; vCustomers($('#view')); });
   $('#clist').onclick = e => { const b = e.target.closest('[data-id]'); if (b) { st.id = +b.dataset.id; vCustomers($('#view')); } };
