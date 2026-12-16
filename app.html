@@ -422,7 +422,7 @@ main{padding-bottom:150px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '159';
+const APP_VER = '160';
 (function () {
   const check = async () => {
     try {
@@ -818,9 +818,8 @@ async function vSell(v) {
   <h2 class="sellh">Bagong benta <small class="muted" style="font-size:.7rem;font-weight:500">v${APP_VER}</small></h2>
   ${s.orderId ? `<div class="notice info">🛒 Online order: <b>${esc(s.orderInfo)}</b> — i-save para matapos ang order.</div>` : ''}
   <div class="card" id="custCard">
-    <div class="stephd" id="st1"><i>1</i><b>Sino ang customer?</b><span class="ck">✓</span></div>
+    <div class="stephd" id="st1"><i>1</i><b>Sino ang customer?</b><button class="chip sm on" id="chanBtn" data-a="chan2" style="flex:none">${s.channel === 'DELIVERY' ? '🚚 Ide-deliver' : '🚶 Walk-in'} ⇄</button><span class="ck">✓</span></div>
     <div id="custBox" style="margin:8px 0"></div>
-    <div class="chips" style="margin-top:0;flex-wrap:wrap;overflow:visible"><button class="chip sm ${s.channel === 'COUNTER' ? 'on' : ''}" data-a="chan" data-v="COUNTER">🚶 Walk-in</button><button class="chip sm ${s.channel === 'DELIVERY' ? 'on' : ''}" data-a="chan" data-v="DELIVERY">🚚 Ide-deliver</button></div>
   </div>
   <div class="card" id="prodCard"><div class="stephd" id="st2"><i>2</i><b>Ano ang binili?</b><span class="ck">✓</span></div><input id="psearch" type="search" placeholder="🔍 Hanapin ang produkto — o i-tap sa baba (+1)" style="width:100%;min-height:44px;margin:0 0 2px"><div id="lines"></div></div>
   <div class="card" id="recap"></div>
@@ -943,7 +942,7 @@ function renderCustBox() {
   b.style.margin = '0 0 6px';
   const sel = s.customer;
   b.innerHTML = `
-    ${sel ? `<div class="notice info row between" style="padding:6px 10px;margin:0"><span><b>${esc(sel.full_name)}</b> · ${esc(sel.code)} · may utang ${peso(sel.receivable)}</span><button class="btn sm ghost" data-a="clearcust">Palitan</button></div>` : `
+    ${sel ? `<div class="notice info" style="padding:6px 10px;margin:0;display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:8px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>${esc(sel.full_name)}</b>${sel.receivable > 0 ? ' · <b style="color:var(--bad)">utang ' + peso(sel.receivable) + '</b>' : ''}</span><button class="btn sm ghost" data-a="clearcust" style="flex:none">Palitan</button></div>` : `
     <div class="row"><input id="cq" class="grow" placeholder="👤 Pangalan ng customer (hanapin o i-type)" value="${esc(s.q)}"><button class="btn sm ghost" data-a="newcust">+ Bago</button></div>
     ${s.q && s.q.trim().length > 1 && !s.results.some(c => (c.full_name || '').toLowerCase() === s.q.trim().toLowerCase()) ? `<button class="list-btn" data-a="newcust" style="margin-top:8px">➕ Bagong customer: <b>${esc(s.q.trim())}</b><div class="small muted">Pangalan lang ang kailangan — cash lang muna</div></button>` : ''}
     <div id="cres" style="margin-top:8px">${s.results.map((c, i) => `<button class="list-btn" data-a="pickcust" data-i="${i}"><b>${esc(c.full_name)}</b> <span class="muted small">${esc(c.code)} · ${esc(c.contact_no || '')}</span>
@@ -1099,6 +1098,7 @@ function bindSell(v) {
     const b = e.target.closest('[data-a]'); if (!b) return; const s = S.sell, a = b.dataset.a;
     if (a === 'mode') { s.mode = b.dataset.v; s.customer = null; s.check = null; s.approvalId = null; s.approvalState = null; if (s.mode === 'walkin') { s.paid = null; s.partial = false; $('#paid').value = ''; $('#paidWrap').style.display = 'none'; } renderCustBox(); renderSummary(); vSellHead(); }
     else if (a === 'brand') { s.brand = b.dataset.v; renderLines(); }
+    else if (a === 'chan2') { s.channel = s.channel === 'DELIVERY' ? 'COUNTER' : 'DELIVERY'; b.textContent = (s.channel === 'DELIVERY' ? '🚚 Ide-deliver' : '🚶 Walk-in') + ' ⇄'; }
     else if (a === 'chan') { s.channel = b.dataset.v; document.querySelectorAll('[data-a=chan]').forEach(x => x.classList.toggle('on', x.dataset.v === s.channel)); renderSummary(); }
     else if (a === 'reason') { s.reason = b.dataset.v; renderSukli(); }
     else if (a === 'method') { if (!s.partial && s.paid !== null) { s.paid = null; $('#paid').value = ''; } s.method = b.dataset.v; $('#method').value = s.method; document.querySelectorAll('#mchips .chip').forEach(x => x.classList.toggle('on', x.dataset.v === s.method)); toggleRef(); renderSukli(); renderSummary(); }
