@@ -298,6 +298,7 @@ td.r,th.r{text-align:right}
 .sbar .pfl{display:none}
 #sw.sw1 #nextBtn,#sw.sw2 #backBtn{display:inline-flex;align-items:center;justify-content:center}
 main{padding-bottom:150px}
+body.kb .sbar,body.kb nav.tabs{display:none!important}
 .cartlist{display:none}
 .ptile.on{grid-template-columns:1fr auto auto!important}
 .ptile.on .ts,.ptile.on .tq{display:none!important}
@@ -422,7 +423,7 @@ main{padding-bottom:150px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '160';
+const APP_VER = '161';
 (function () {
   const check = async () => {
     try {
@@ -1167,6 +1168,11 @@ function bindSell(v) {
   $('#submitSale').onclick = ev => act(ev.target, () => submitSale(false));
 }
 function vSellHead() {}
+// Habang nagta-type (bukas ang keyboard) sa phone: itago ang ibabang bar at tabs para hindi lumutang sa gitna
+(() => { let tm = null; const isIn = e => e && /^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName) && !/^(checkbox|radio|button|file)$/.test(e.type || '');
+  document.addEventListener('focusin', e => { if (isIn(e.target)) { clearTimeout(tm); document.body.classList.add('kb'); } });
+  document.addEventListener('focusout', () => { clearTimeout(tm); tm = setTimeout(() => { if (!isIn(document.activeElement)) document.body.classList.remove('kb'); }, 250); });
+})();
 let apTimer = null;
 function stopApPoll() { if (apTimer) { clearInterval(apTimer); apTimer = null; } }
 function startApPoll() { if (apTimer) return; apTimer = setInterval(() => { if (!S.sell || !S.sell.approvalId || !$('#creditBox')) return stopApPoll(); checkApproval(true).catch(() => {}); }, 8000); }
