@@ -424,7 +424,7 @@ body.kb .sbar,body.kb nav.tabs{display:none!important}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const APP_VER = '169';
+const APP_VER = '170';
 (function () {
   const check = async () => {
     try {
@@ -823,7 +823,7 @@ async function loadMyCash() {
 /* ---------- SELL ---------- */
 function newSell() {
   return {mode:'reg', customer:null, items:{}, prices:{}, discount:'', paid:null, method:'CASH', ref:'', branch:S.me.branch_id,
-          channel:'COUNTER', tend:'', final:'', reason:'', editPrice:{}, swap:{}, swapAs:{}, lend:{}, tank:'swap', approvalId:null, approvalState:null, check:null, reqId:uuid(), done:null, results:[], q:'', showReg:false, step:1};
+          channel:'COUNTER', tend:'', final:'', reason:'', editPrice:{}, swap:{}, swapAs:{}, lend:{}, tank:'swap', approvalId:null, approvalState:null, check:null, reqId:uuid(), done:null, results:[], q:'', showReg:false, step:1, stamp:null, useReward:false};
 }
 function sellProfit() {
   const s = S.sell; let cost = 0, missing = false;
@@ -962,6 +962,12 @@ function verifyModal(done) {
   rpc('api_unverified_payments').then(draw).catch(e => { toast(e.message, true); m.remove(); });
 }
 
+async function loadStamp() {
+  const s = S.sell; s.stamp = null; if (!s.customer || s.mode === 'walkin') return;
+  const id = s.customer.customer_id;
+  try { const r = await rpc('api_stamp_status', {p_customer:id}); if (S.sell === s && s.customer && s.customer.customer_id === id) { s.stamp = r; renderCustBox(); } } catch (e) {}
+}
+function dropReward(s) { if (s.useReward) { s.useReward = false; s.discount = ''; s.reason = ''; } }
 function renderCustBox() {
   const s = S.sell, b = $('#custBox'); if (!b) return;
   document.querySelectorAll('[data-a=mode]').forEach(x => x.classList.toggle('on', x.dataset.v === s.mode));
@@ -970,7 +976,7 @@ function renderCustBox() {
   b.style.margin = '0 0 6px';
   const sel = s.customer;
   b.innerHTML = `
-    ${sel ? `<div class="notice info" style="padding:6px 10px;margin:0;display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:8px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>${esc(sel.full_name)}</b>${sel.category && !['REGULAR', 'WALK_IN'].includes(sel.category) ? ' <span class="pill mute">' + esc((CATEGORIES.find(x => x[0] === sel.category) || [])[1] || sel.category) + '</span>' : ''}${sel.receivable > 0 ? ' · <b style="color:var(--bad)">utang ' + peso(sel.receivable) + '</b>' : ''}</span><button class="btn sm ghost" data-a="clearcust" style="flex:none">Palitan</button></div>` : `
+    ${sel ? `<div class="notice info" style="padding:6px 10px;margin:0;display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:8px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>${esc(sel.full_name)}</b>${sel.category && !['REGULAR', 'WALK_IN'].includes(sel.category) ? ' <span class="pill mute">' + esc((CATEGORIES.find(x => x[0] === sel.category) || [])[1] || sel.category) + '</span>' : ''}${sel.receivable > 0 ? ' · <b style="color:var(--bad)">utang ' + peso(sel.receivable) + '</b>' : ''}</span><button class="btn sm ghost" data-a="clearcust" style="flex:none">Palitan</button></div>${(() => { const st = s.stamp; if (!st || s.mode === 'walkin') return ''; return s.useReward ? `<div class="notice" style="margin:6px 0 0;padding:6px 10px;background:#ecfdf3;color:#15803d;display:flex;align-items:center;justify-content:space-between;gap:8px"><b>🎁 Reward −${peso(st.discount)} ang ginagamit</b><button class="btn sm ghost" data-a="noreward" style="flex:none">Alisin</button></div>` : (st.ready && st.discount > 0 ? `<button class="btn pri" data-a="usereward" style="width:100%;min-height:44px;margin-top:6px">🎁 May reward na! Gamitin: −${peso(st.discount)}</button>` : `<div class="small muted" style="margin-top:4px">🎁 Stamp: <b>${st.stamps}/${st.need}</b> · ang ika-${st.need + 1} tangke ay may bawas</div>`); })()}` : `
     <div class="row"><input id="cq" class="grow" placeholder="👤 Pangalan ng customer (hanapin o i-type)" value="${esc(s.q)}"><button class="btn sm ghost" data-a="newcust">+ Bago</button></div>
     ${s.q && s.q.trim().length > 1 && !s.results.some(c => (c.full_name || '').toLowerCase() === s.q.trim().toLowerCase()) ? `<button class="list-btn" data-a="newcust" style="margin-top:8px">➕ Bagong customer: <b>${esc(s.q.trim())}</b><div class="small muted">Pangalan lang ang kailangan — cash lang muna</div></button>` : ''}
     <div id="cres" style="margin-top:8px">${s.results.map((c, i) => `<button class="list-btn" data-a="pickcust" data-i="${i}"><b>${esc(c.full_name)}</b> <span class="muted small">${esc(c.code)} · ${esc(c.contact_no || '')}</span>
@@ -1041,8 +1047,8 @@ function calcModal() {
 }
 function renderSukli() {
   const s = S.sell, t = sellTotals(), box = $('#sukliBox'); if (!box) return;
-  $('#grossOut').textContent = peso(t.gross); $('#discOut').textContent = t.disc > 0 ? `Tawad ₱${t.disc.toLocaleString('en-PH')} → babayaran: ${peso(t.total)}` : '';
-  const rb = $('#reasonBox'); if (rb) { rb.hidden = !(t.disc > 0); rb.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.v === s.reason)); }
+  $('#grossOut').textContent = peso(t.gross); $('#discOut').textContent = t.disc > 0 ? `${s.useReward ? '🎁 Reward' : 'Tawad'} ₱${t.disc.toLocaleString('en-PH')} → babayaran: ${peso(t.total)}` : '';
+  const rb = $('#reasonBox'); if (rb) { rb.hidden = !(t.disc > 0) || !!s.useReward; rb.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.v === s.reason)); }
   const show = s.method === 'CASH' && t.paid > 0; box.hidden = !show; if (!show) return;
   const tq = $('#tendQ'); if (tq) { const opts = [...new Set([100, 500, 1000].map(k => Math.ceil(t.paid / k) * k))].filter(v => v > t.paid).sort((x, y) => x - y).slice(0, 3); tq.innerHTML = '<button class="btn sm ghost" data-a="tend" data-v="exact">Eksakto</button>' + opts.map(v => `<button class="btn sm" data-a="tend" data-v="${v}">${v.toLocaleString('en-PH')}</button>`).join(''); }
   const tend = num(s.tend), out = $('#sukliOut');
@@ -1128,7 +1134,7 @@ function bindSell(v) {
     else if (a === 'brand') { s.brand = b.dataset.v; renderLines(); }
     else if (a === 'chan2') { s.channel = s.channel === 'DELIVERY' ? 'COUNTER' : 'DELIVERY'; b.textContent = (s.channel === 'DELIVERY' ? '🚚 Ide-deliver' : '🚶 Walk-in') + ' ⇄'; }
     else if (a === 'chan') { s.channel = b.dataset.v; document.querySelectorAll('[data-a=chan]').forEach(x => x.classList.toggle('on', x.dataset.v === s.channel)); renderSummary(); }
-    else if (a === 'reason') { s.reason = b.dataset.v; renderSukli(); }
+    else if (a === 'reason') { if (s.useReward) return; s.reason = b.dataset.v; renderSukli(); }
     else if (a === 'method') { if (!s.partial && s.paid !== null) { s.paid = null; $('#paid').value = ''; } s.method = b.dataset.v; $('#method').value = s.method; document.querySelectorAll('#mchips .chip').forEach(x => x.classList.toggle('on', x.dataset.v === s.method)); toggleRef(); renderSukli(); renderSummary(); }
     else if (a === 'oos') { s.showOOS = !s.showOOS; renderLines(); }
     else if (a === 'calc') calcModal();
@@ -1142,7 +1148,7 @@ function bindSell(v) {
     else if (a === 'stepback') { s.step = 1; applyStep(); renderSummary(); window.scrollTo({top:0}); }
     else if (a === 'add') { const id = +b.dataset.p; s.items[id] = (s.items[id] || 0) + 1; renderLines(); renderSummary(); }
     else if (a === 'editprice') { const id = +b.dataset.p; s.editPrice[id] = true; renderLines(); const i = document.querySelector('[data-price="' + id + '"]'); if (i) i.focus(); }
-    else if (a === 'tawad') { const t = sellTotals(), x = Number(b.dataset.v); s.final = x ? String(Math.max(0, t.gross - x)) : ''; $('#final').value = s.final; renderSummary(); }
+    else if (a === 'tawad') { if (s.useReward) { dropReward(s); renderCustBox(); } const t = sellTotals(), x = Number(b.dataset.v); s.final = x ? String(Math.max(0, t.gross - x)) : ''; $('#final').value = s.final; renderSummary(); }
     else if (a === 'tend') { const t = sellTotals(); s.tend = b.dataset.v === 'exact' ? String(t.paid) : b.dataset.v; $('#tend').value = s.tend; renderSummary(); }
     else if (a === 'inc' || a === 'dec') { const id = +b.dataset.p; s.items[id] = Math.max(0, (s.items[id] || 0) + (a === 'inc' ? 1 : -1)); clampXtra(s); renderLines(); renderSummary(); }
     else if (a === 'tank') {
@@ -1165,9 +1171,11 @@ function bindSell(v) {
     else if (a === 'paypart' && s.partial) { s.partial = false; s.paid = null; $('#paid').value = ''; $('#paidWrap').style.display = 'none'; renderSummary(); }
     else if (a === 'paynone') { s.paid = 0; s.partial = false; $('#paid').value = '0'; $('#paidWrap').style.display = 'none'; renderSummary(); }
     else if (a === 'paypart') { s.partial = true; if (s.paid === null || num(s.paid) === 0) { s.paid = ''; $('#paid').value = ''; } $('#paidWrap').style.display = ''; $('#paid').focus(); renderSummary(); }
-    else if (a === 'clearcust') { s.customer = null; s.check = null; s.approvalId = null; renderCustBox(); renderLines(); renderSummary(); }
-    else if (a === 'pickcust') { s.customer = s.results[+b.dataset.i]; s.check = null; renderCustBox(); renderLines(); renderSummary(); }
-    else if (a === 'newcust') { newCustomerModal(c => { s.customer = {customer_id:c.id, full_name:c.name, code:c.code, receivable:0, category:c.category}; s.q = ''; s.results = []; renderCustBox(); renderSummary(); renderLines(); }, s.q); }
+    else if (a === 'clearcust') { dropReward(s); s.stamp = null; s.customer = null; s.check = null; s.approvalId = null; renderCustBox(); renderLines(); renderSummary(); }
+    else if (a === 'pickcust') { dropReward(s); s.customer = s.results[+b.dataset.i]; s.check = null; renderCustBox(); renderLines(); renderSummary(); loadStamp(); }
+    else if (a === 'newcust') { newCustomerModal(c => { dropReward(s); s.customer = {customer_id:c.id, full_name:c.name, code:c.code, receivable:0, category:c.category}; s.q = ''; s.results = []; renderCustBox(); renderSummary(); renderLines(); loadStamp(); }, s.q); }
+    else if (a === 'usereward') { if (!s.stamp || !s.stamp.ready) return; s.useReward = true; s.final = ''; s.discount = String(s.stamp.discount); s.reason = 'LOYALTY'; const f = $('#final'); if (f) f.value = ''; renderCustBox(); renderSummary(); }
+    else if (a === 'noreward') { dropReward(s); const f = $('#final'); if (f) f.value = ''; renderCustBox(); renderSummary(); }
     else if (a === 'askapproval') await act(b, async () => { await submitSale('approval'); });
     else if (a === 'checkapproval') await act(b, checkApproval);
     else if (a === 'resetapproval') { s.approvalId = null; s.approvalState = null; renderCredit(); }
@@ -1177,7 +1185,7 @@ function bindSell(v) {
     if (t.id === 'paid') { s.paid = t.value === '' ? (s.partial ? 0 : null) : t.value; renderSummary(); }
     else if (t.id === 'psearch') { s.psq = t.value; renderLines(); }
     else if (t.id === 'tend') { s.tend = t.value; renderSummary(); }
-    else if (t.id === 'final') { s.final = t.value; renderSummary(); }
+    else if (t.id === 'final') { if (s.useReward && t.value !== '') { dropReward(s); renderCustBox(); } s.final = t.value; renderSummary(); }
     else if (t.id === 'ref') s.ref = t.value;
     else if (t.dataset.price) { s.prices[t.dataset.price] = t.value; renderSummary(); }
     else if (t.dataset.qty) { const n = parseInt(String(t.value).replace(/\D/g, ''), 10); s.items[t.dataset.qty] = isFinite(n) ? n : 0; renderSummary(); }
@@ -2248,7 +2256,7 @@ async function vSales(v) {
     await kbList(b, true);
   } else if (st.tab === 'set') {
     const r = await rpc('api_crm_settings');
-    const L = {reorder_default_days_residential:'Refill (bahay), araw', reorder_default_days_commercial:'Refill (negosyo), araw', reorder_lead_days:'Ilang araw bago ang refill magpapaalala', loyalty_every:'Reward kada ilang order', loyalty_reward:'Ano ang reward', quote_discount_review_limit:'Discount na kailangan ng approval mo (₱, lampas dito)', quote_valid_days:'Ilang araw valid ang quotation', ai_daily_limit:'Limit ng AI draft kada araw', messenger_page_name:'Pangalan ng FB Page'};
+    const L = {reorder_default_days_residential:'Refill (bahay), araw', reorder_default_days_commercial:'Refill (negosyo), araw', reorder_lead_days:'Ilang araw bago ang refill magpapaalala', loyalty_every:'Ang ika-____ tangke ang may reward', loyalty_discount:'Bawas ng reward (₱)', loyalty_reward:'Ano ang reward (pangalan)', quote_discount_review_limit:'Discount na kailangan ng approval mo (₱, lampas dito)', quote_valid_days:'Ilang araw valid ang quotation', ai_daily_limit:'Limit ng AI draft kada araw', messenger_page_name:'Pangalan ng FB Page'};
     b.innerHTML = r.filter(x => x.key !== 'ai_mode').map(x => `<div class="card"><label class="f">${esc(L[x.key] || x.key)}<div class="row" style="flex-wrap:nowrap"><input data-k="${x.key}" value="${esc(x.value)}" style="flex:1"><button class="btn sm pri" data-save="${x.key}">I-save</button></div></label><div class="small muted">${esc(x.note || '')}</div></div>`).join('');
     b.onclick = e => { const s = e.target.closest('[data-save]'); if (s) act(s, async () => { await rpc('api_crm_setting_set', {p_key:s.dataset.save, p_value:$(`[data-k="${s.dataset.save}"]`, b).value}); toast('Na-save.'); }); };
   }
